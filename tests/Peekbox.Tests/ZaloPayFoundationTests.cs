@@ -196,11 +196,11 @@ public class ZaloPayFoundationTests
     }
 
     [Fact]
-    public void A_payment_attempt_id_is_the_vietnam_day_the_order_and_the_milliseconds()
+    public void A_payment_attempt_id_is_the_vietnam_day_the_peekbox_mark_the_order_and_the_milliseconds()
     {
         var id = AppTransId.New(new DateOnly(2026, 11, 30), 42, DateTimeOffset.FromUnixTimeMilliseconds(1700000000123));
 
-        Assert.Equal("261130_42_1700000000123", id);
+        Assert.Equal("261130_pk42_1700000000123", id);
         Assert.True(AppTransId.New(new DateOnly(2026, 11, 30), int.MaxValue, DateTimeOffset.MaxValue.AddYears(-7000)).Length <= AppTransId.MaxLength);
     }
 

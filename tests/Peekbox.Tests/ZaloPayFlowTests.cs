@@ -143,7 +143,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
             var order = await OrderAsync(TokenOf(location));
             Assert.Equal((PaymentMethod.ZaloPay, PaymentStatus.Pending, OrderStatus.New), (order.PaymentMethod, order.PaymentStatus, order.Status));
             Assert.Equal(stock["tra-sen"] - 1, (await StockAsync())["tra-sen"]);
-            Assert.Matches(@"^\d{6}_" + order.Id + @"_\d{13}$", order.AppTransId);
+            Assert.Matches(@"^\d{6}_pk" + order.Id + @"_\d{13}$", order.AppTransId);
 
             var create = Assert.Single(fake.Creates);
             Assert.Equal((order.AppTransId, order.TotalVnd, Site + "/api/payments/zalopay/ipn", 1800), (create.Attempt, create.Amount, create.Callback, create.Expire));
@@ -484,6 +484,30 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
     }
 
     [Fact]
+    public async Task A_payment_of_another_shop_on_the_same_app_is_ignored_even_when_its_order_number_and_amount_match()
+    {
+        var stock = await StockAsync();
+        try
+        {
+            var fake = new FakeZaloPay();
+            await using var app = App(fake);
+            var (_, location) = await CheckoutAsync(app);
+            var order = await OrderAsync(TokenOf(location));
+            // another shop's id has the same shape without the mark: "yymmdd_<its order>_<ms>", here with our order's number
+            var foreign = $"{TodayInVietnam:yyMMdd}_{order.Id}_1700000000000";
+
+            var (body, _) = Callback(foreign, order.TotalVnd);
+            Assert.Equal((1, "success"), await PostCallbackAsync(fixture.Client(app), body));   // answered, so ZaloPay does not retry
+
+            Assert.Equal(PaymentStatus.Pending, (await OrderAsync(order.Token)).PaymentStatus);
+        }
+        finally
+        {
+            await TestOrders.RestoreStockAsync(fixture, stock);
+        }
+    }
+
+    [Fact]
     public async Task A_payment_that_arrives_after_the_order_was_cancelled_is_recorded_as_paid_and_the_admin_sees_a_refund_is_owed()
     {
         var stock = await StockAsync();
@@ -684,7 +708,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
         var unpaid = await AdminOrdersKit.OrderAsync(fixture, day, OrderStatus.New, PaymentMethod.ZaloPay, PaymentStatus.Pending);
         var noAttempt = await AdminOrdersKit.OrderAsync(fixture, day, OrderStatus.New, PaymentMethod.ZaloPay, PaymentStatus.Pending);
         var cash = await AdminOrdersKit.OrderAsync(fixture, day, OrderStatus.New, PaymentMethod.CashOnDelivery, PaymentStatus.Pending);
-        var attempt = $"{TodayInVietnam:yyMMdd}_{unpaid}_1700000000000";
+        var attempt = $"{TodayInVietnam:yyMMdd}_pk{unpaid}_1700000000000";
         await fixture.WithDbAsync(db => db.Orders.Where(o => o.Id == unpaid).ExecuteUpdateAsync(s => s.SetProperty(o => o.AppTransId, attempt)));
         var total = (await AdminOrdersKit.ReloadAsync(fixture, unpaid)).TotalVnd;
         string Url(int id) => $"/admin/orders?date={day:yyyy-MM-dd}&order={id}";

@@ -116,14 +116,18 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         : null;
 }
 
-// The id of one payment attempt: "yymmdd_orderId_milliseconds", the Vietnam date first (ZaloPay's rule), and a new one for every
-// attempt, so a retry never meets an id ZaloPay has already seen.
+// The id of one payment attempt: "yymmdd_pk<orderId>_milliseconds", the Vietnam date first (ZaloPay's rule), and a new one for every
+// attempt, so a retry never meets an id ZaloPay has already seen. "pk" is Peekbox's own mark (decision 2026-12-01): another shop on
+// the same ZaloPay app builds "yymmdd_<orderId>_<ms>", and ids must be unique per app, so without the mark two shops could meet.
 public static class AppTransId
 {
     public const int MaxLength = 40;
 
+    // What comes before the order number; the callback only maps an id back to an order when it carries it.
+    public const string Mark = "pk";
+
     public static string New(DateOnly vietnamDay, int orderId, DateTimeOffset now) =>
-        $"{vietnamDay:yyMMdd}_{orderId}_{now.ToUnixTimeMilliseconds()}";
+        $"{vietnamDay:yyMMdd}_{Mark}{orderId}_{now.ToUnixTimeMilliseconds()}";
 
     // When an attempt was made, read back from its id (null when the id is not one of ours).
     public static DateTimeOffset? TimeOf(string? appTransId) =>
