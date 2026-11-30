@@ -8,7 +8,7 @@ namespace Peekbox.Web.Controllers;
 
 // The cart (F37, F39, F40). There is one hamper per visitor, and it is in the cart once it holds an item (decision
 // 2026-11-16): no separate "in the cart" flag, so what the builder shows and what the cart shows can never differ.
-public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits) : Controller
+public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits, StatsCounters counters) : Controller
 {
     private const string CouponErrorKey = "couponError";
     private const string CouponTypedKey = "couponTyped";
@@ -19,6 +19,16 @@ public class CartController(BuilderLimits limits, HamperService hampers, RateLim
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
+        if (hamper is not null && box is { Lines.Count: > 0 })
+        {
+            // Wave 4c: the stats. The hamper reached the cart; and each item the warning named counts once for today (no visitor is recorded).
+            await counters.CartViewedAsync(hamper.Id, cancellationToken);
+            foreach (var line in box.OutOfDate)
+            {
+                await counters.AddAsync(StatsCounters.ExpiryBlockPrefix + line.Slug, cancellationToken);
+            }
+        }
+
         return View(new CartViewModel(
             box is { Lines.Count: > 0 } ? box : null, limits.ItemsOpen(hamper?.DeliveryDate),
             TempData[CouponErrorKey] as string, TempData[CouponTypedKey] as string));

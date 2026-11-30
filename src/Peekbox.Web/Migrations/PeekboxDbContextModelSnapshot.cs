@@ -430,6 +430,26 @@ namespace Peekbox.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Peekbox.Web.Data.DailyCounter", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long>("Count")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Day", "Name");
+
+                    b.ToTable("DailyCounters", t =>
+                        {
+                            t.HasCheckConstraint("CK_DailyCounters_Count", "\"Count\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Peekbox.Web.Data.DeliveryDay", b =>
                 {
                     b.Property<DateOnly>("Date")
@@ -490,6 +510,9 @@ namespace Peekbox.Web.Migrations
 
                     b.Property<long>("BudgetVnd")
                         .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("CartViewedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CouponCode")
                         .HasMaxLength(32)

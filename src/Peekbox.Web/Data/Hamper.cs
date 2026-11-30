@@ -32,6 +32,10 @@ public class Hamper
 
     // The ready hamper the box was filled from ("Dùng hộp này", F15), for "Bạn đang sửa Hộp …" on the builder. Cleared
     // when the box is emptied.
+    // When the visitor first opened the cart page with items in this hamper (wave 4c, for the stats funnel). Written once, by one conditional
+    // statement; null until then. It is a time on the hamper's own row, the random-token row the cookie already points to: no identifier is added.
+    public DateTimeOffset? CartViewedAt { get; set; }
+
     public int? StartedFromId { get; set; }
 
     public ReadyHamper? StartedFrom { get; set; }

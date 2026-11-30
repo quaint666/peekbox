@@ -47,6 +47,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
 | `/admin/reviews` | `GET,HEAD` | The reviews as tabs (`status`: `pending` (default), `approved`, `hidden`) with their counts (F30, wave 4b). Manager and Owner |
 | `/admin/reviews/{id:int}/decide` | `POST` | Approves or hides a review (`to`: `approved` or `hidden`), one conditional update (F30) |
+| `/admin/stats` | `GET,HEAD` | The stats: orders, revenue, average, items blocked by expiry, orders per day, the builder funnel, top items, and more; `range` is 7, 30 (default) or 90 days (wave 4c). Manager and Owner |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/export.csv` | `GET` | The items as a CSV file (slug, name, price, stock, expiry), formula-guarded (wave 4a). Manager and Owner |
 | `/admin/items/import` | `GET,HEAD` | The CSV import page (wave 4a). Manager and Owner |

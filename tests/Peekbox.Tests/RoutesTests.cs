@@ -47,6 +47,7 @@ public class RoutesTests(PeekboxFixture fixture)
         "/admin/reviews GET,HEAD",
         "/admin/reviews/{id:int}/decide POST",
         "/admin/settings GET,HEAD",
+        "/admin/stats GET,HEAD",
         "/admin/settings POST",
         "/admin/users GET,HEAD",
         "/admin/users/{id:int}/password POST",

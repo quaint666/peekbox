@@ -110,6 +110,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/cutoffs")]
     [InlineData("/admin/campaigns")]
     [InlineData("/admin/reviews")]
+    [InlineData("/admin/stats")]
     [InlineData("/admin/delivery")]
     [InlineData("/admin/delivery?date=2031-01-01")]
     [InlineData("/admin/items?item=1")]

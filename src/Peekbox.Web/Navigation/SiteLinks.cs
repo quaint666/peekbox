@@ -210,6 +210,9 @@ public static class SiteLinks
 
     public static string AdminReviewDecidePath(int id) => $"{AdminReviewsPath}/{id}/decide";
 
+    // The stats (wave 4c): `range` is 7, 30 or 90 days.
+    public const string AdminStatsPath = "/admin/stats";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";

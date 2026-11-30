@@ -31,6 +31,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
+    public DbSet<DailyCounter> DailyCounters => Set<DailyCounter>();
+
     public DbSet<Review> Reviews => Set<Review>();
 
     public DbSet<Campaign> Campaigns => Set<Campaign>();
@@ -129,6 +131,13 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<DailyCounter>(counter =>
+        {
+            counter.HasKey(c => new { c.Day, c.Name });
+            counter.Property(c => c.Name).HasMaxLength(DailyCounter.NameMaxLength);
+            counter.ToTable(table => table.HasCheckConstraint("CK_DailyCounters_Count", "\"Count\" >= 0"));
         });
 
         modelBuilder.Entity<Review>(review =>
