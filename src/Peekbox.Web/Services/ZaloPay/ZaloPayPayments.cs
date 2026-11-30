@@ -232,6 +232,6 @@ public sealed partial class ZaloPayPayments(
         return new CallbackAnswer(1, "success");
     }
 
-    [GeneratedRegex(@"^\d{6}_(\d{1,9})_\d{1,15}$")]
+    [GeneratedRegex(@"^\d{6}_" + AppTransId.Mark + @"(\d{1,9})_\d{1,15}$")]
     private static partial Regex AttemptOrderId();
 }
