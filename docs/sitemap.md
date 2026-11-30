@@ -30,6 +30,7 @@ Peekbox
     ├── Mã giảm giá .......................... /admin/coupons
     ├── Nhân viên (chủ cửa hàng) ............. /admin/users
     ├── Cài đặt (chủ cửa hàng) ............... /admin/settings
+    ├── Nhật ký thay đổi (chủ cửa hàng) ...... /admin/audit
     ├── Tài khoản ............................ /admin/account
     ├── Không có quyền (403) ................. /admin/denied
     └── later: campaigns, cutoffs, reviews, stats, CSV import (wave 4)

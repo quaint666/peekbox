@@ -7,7 +7,7 @@ namespace Peekbox.Web.Services;
 // The boxes of the settings form, as typed.
 public sealed record AdminSettingsForm(string? Phone, string? Email, string? Address, string? SupportHours, string? ZaloUrl, string? BannerOccasion, string? OrdersPerWindow);
 
-public sealed record SettingsSaveResult(bool Saved, IReadOnlyList<string> Problems);
+public sealed record SettingsSaveResult(bool Saved, IReadOnlyList<string> Problems, string Summary = "");
 
 // The settings of the admin (F59; Owner only): the five contact details, the banner and the orders a window takes. The number is
 // checked here, when it is saved, as the owner asked (before, a wrong value stopped the site at start).
@@ -66,6 +66,15 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
 
         var now = clock.GetUtcNow();
         var window = (int)perWindow!.Value;
+        var was = store.Current;
+        var changed = new List<string>();
+        if (phone != was.Shop.Phone) { changed.Add("điện thoại"); }
+        if (email != was.Shop.Email) { changed.Add("email"); }
+        if (address != was.Shop.Address) { changed.Add("địa chỉ"); }
+        if (hours != was.Shop.SupportHours) { changed.Add("giờ hỗ trợ"); }
+        if (zalo != was.Shop.ZaloUrl) { changed.Add("Zalo"); }
+        if (occasion != was.Banner?.OccasionId) { changed.Add("biểu ngữ"); }
+        if (window != was.OrdersPerWindow) { changed.Add($"số đơn mỗi khung giờ {was.OrdersPerWindow} → {window}"); }
         async Task<int> UpdateAsync() => await db.ShopSettings.Where(s => s.Id == ShopSettings.SingleId).ExecuteUpdateAsync(s => s
             .SetProperty(r => r.Phone, phone).SetProperty(r => r.Email, email).SetProperty(r => r.Address, address)
             .SetProperty(r => r.SupportHours, hours).SetProperty(r => r.ZaloUrl, zalo).SetProperty(r => r.BannerOccasion, occasion)
@@ -88,6 +97,6 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
         }
 
         store.Replace(await db.ShopSettings.AsNoTracking().SingleAsync(s => s.Id == ShopSettings.SingleId, cancellationToken));
-        return new SettingsSaveResult(true, []);
+        return new SettingsSaveResult(true, [], changed.Count == 0 ? "không đổi" : string.Join("; ", changed));
     }
 }

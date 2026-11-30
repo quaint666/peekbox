@@ -30,6 +30,7 @@ public class AdminSettingsController(AdminSettings settings) : AdminControllerBa
             return Page(form, result.Problems);
         }
 
+        await AuditAsync(AuditActions.SettingsSave, "settings", result.Summary);
         TempData[NoticeKey] = "Đã lưu cài đặt. Trang web đã dùng giá trị mới.";
         return LocalRedirect(SiteLinks.AdminSettingsPath);
     }

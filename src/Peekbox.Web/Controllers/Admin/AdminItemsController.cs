@@ -35,6 +35,11 @@ public class AdminItemsController(AdminItems items, BuilderLimits limits) : Admi
         switch (result.Outcome)
         {
             case ItemSave.Saved:
+                if (result.Summary.Length > 0)
+                {
+                    await AuditAsync(AuditActions.ItemSave, $"item:{id}", result.Summary);
+                }
+
                 TempData[NoticeKey] = "Đã lưu món hàng.";
                 return LocalRedirect(SiteLinks.AdminItems(filter.Search, filter.Status, filter.Category, id));
             case ItemSave.NotFound:

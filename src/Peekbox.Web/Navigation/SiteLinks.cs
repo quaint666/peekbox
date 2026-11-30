@@ -176,6 +176,18 @@ public static class SiteLinks
 
     public static string AdminDelivery(DateOnly day) => AdminDeliveryPath + "?date=" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    // The audit log (Owner only). The filter is "kind", not "action": "action" is a route value of MVC and would take its place.
+    public const string AdminAuditPath = "/admin/audit";
+
+    public static string AdminAudit(string? action, string? user, int page)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(action)) { parts.Add("kind=" + Uri.EscapeDataString(action)); }
+        if (!string.IsNullOrEmpty(user)) { parts.Add("user=" + Uri.EscapeDataString(user)); }
+        if (page > 1) { parts.Add("page=" + page.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminAuditPath : AdminAuditPath + "?" + string.Join("&", parts);
+    }
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";

@@ -29,6 +29,11 @@ public class AdminCouponsController(AdminCoupons coupons) : AdminControllerBase
         switch (result.Outcome)
         {
             case CouponSave.Saved:
+                if (result.Summary.Length > 0)
+                {
+                    await AuditAsync(id == 0 ? AuditActions.CouponCreate : AuditActions.CouponSave, $"coupon:{result.Id}", result.Summary);
+                }
+
                 TempData[NoticeKey] = id == 0 ? "Đã tạo mã giảm giá." : "Đã lưu mã giảm giá.";
                 return LocalRedirect(SiteLinks.AdminCouponsPath + "?coupon=" + result.Id);
             case CouponSave.NotFound:

@@ -14,6 +14,10 @@ public abstract class AdminControllerBase : Controller
 {
     protected string DisplayName => User.FindFirstValue(AdminClaims.DisplayName) ?? "";
 
+    // Writes one line of the audit log (wave 4a) for a change that just succeeded.
+    protected Task AuditAsync(string action, string target, string summary) =>
+        HttpContext.RequestServices.GetRequiredService<Peekbox.Web.Services.AdminAudit>().RecordAsync(User, action, target, summary, HttpContext.RequestAborted);
+
     protected string RoleLabel => AdminRoles.Label(AdminRoles.All.FirstOrDefault(User.IsInRole) ?? "");
 
 }

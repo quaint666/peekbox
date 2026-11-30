@@ -29,6 +29,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
 
+    public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -119,6 +121,16 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<AdminAuditEntry>(entry =>
+        {
+            entry.ToTable("AdminAuditLog");
+            entry.Property(e => e.UserName).HasMaxLength(AdminUser.UserNameMaxLength);
+            entry.Property(e => e.Action).HasMaxLength(40);
+            entry.Property(e => e.Target).HasMaxLength(100);
+            entry.Property(e => e.Summary).HasMaxLength(AdminAuditEntry.SummaryMaxLength);
+            entry.HasIndex(e => e.At);
         });
 
         modelBuilder.Entity<Ward>(ward =>

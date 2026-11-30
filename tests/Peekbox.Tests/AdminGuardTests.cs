@@ -112,6 +112,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/items?item=1")]
     [InlineData("/admin/coupons")]
     [InlineData("/admin/users")]
+    [InlineData("/admin/audit")]
     [InlineData("/admin/settings")]
     public async Task Without_a_sign_in_every_guarded_page_is_a_redirect_never_a_page(string path)
     {

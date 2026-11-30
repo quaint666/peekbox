@@ -263,3 +263,13 @@
     .admin-filters--items { grid-template-columns: 200px 200px minmax(0, 1fr) auto; }
     .admin-filters--items .admin-filters__apply { grid-column: auto; min-height: var(--tap-min); padding: 0 var(--space-5); }
 }
+
+/* The audit log: a filter row, a table that becomes cards on a phone (the orders screen's), and a pager. */
+.admin-filters--audit { grid-template-columns: 1fr 1fr; }
+.admin-audit__summary { color: var(--color-muted); }
+.admin-audit__pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); font-size: var(--text-sm); }
+@media (min-width: 900px) {
+    .admin-filters--audit { grid-template-columns: 220px 220px auto; }
+    .admin-filters--audit .admin-filters__apply { grid-column: auto; min-height: var(--tap-min); padding: 0 var(--space-5); }
+    .admin-audit__summary { text-align: left; }
+}

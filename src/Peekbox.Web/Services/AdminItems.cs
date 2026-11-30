@@ -30,9 +30,10 @@ public enum ItemSave
     Stale,     // the stock changed (an order, or another person) since the form was opened, so nothing was saved
 }
 
-public sealed record ItemSaveResult(ItemSave Outcome, IReadOnlyList<string> Problems)
+// Summary is the line for the audit log: what changed, old to new ("" when nothing changed).
+public sealed record ItemSaveResult(ItemSave Outcome, IReadOnlyList<string> Problems, string Summary = "")
 {
-    public static ItemSaveResult Of(ItemSave outcome) => new(outcome, []);
+    public static ItemSaveResult Of(ItemSave outcome, string summary = "") => new(outcome, [], summary);
 }
 
 // The items of the admin (F58): the list with its filters and the edit of one item. Staff may change the stock only; Manager and
@@ -181,6 +182,7 @@ public sealed class AdminItems(PeekboxDbContext db, BuilderLimits limits)
             return new ItemSaveResult(ItemSave.Invalid, problems);
         }
 
+        var before = await FindAsync(id, cancellationToken);
         var newStock = (int)stock!.Value;
         var was = (int)stockWas!.Value;
         var changeStock = newStock != was;
@@ -218,10 +220,34 @@ public sealed class AdminItems(PeekboxDbContext db, BuilderLimits limits)
 
         if (rows == 1)
         {
-            return ItemSaveResult.Of(ItemSave.Saved);
+            return ItemSaveResult.Of(ItemSave.Saved, Describe(before, canEditAll, name, brand, origin, weight, price, newStock, expiry, description));
         }
 
         return await ExistsAsync(id, cancellationToken) ? ItemSaveResult.Of(ItemSave.Stale) : ItemSaveResult.Of(ItemSave.NotFound);
+    }
+
+    // "Kẹo dừa: giá 55.000đ → 60.000đ; tồn kho 5 → 8" (the audit line); "" when nothing changed.
+    private static string Describe(AdminItemEdit? before, bool all, string name, string brand, string origin, int weight, long price, int stock, DateOnly? expiry, string description)
+    {
+        if (before is null)
+        {
+            return "";
+        }
+
+        var changes = new List<string>();
+        if (stock != before.Stock) { changes.Add($"tồn kho {before.Stock} → {stock}"); }
+        if (all)
+        {
+            if (price != before.PriceVnd) { changes.Add($"giá {Formatting.Vnd.Format(before.PriceVnd)} → {Formatting.Vnd.Format(price)}"); }
+            if (expiry != before.ExpiryDate) { changes.Add($"hạn dùng {Formatting.VnDate.Expiry(before.ExpiryDate)} → {Formatting.VnDate.Expiry(expiry)}"); }
+            if (weight != before.WeightGrams) { changes.Add($"khối lượng {before.WeightGrams} g → {weight} g"); }
+            if (name != before.Name) { changes.Add($"tên → {name}"); }
+            if (brand != before.Brand) { changes.Add("thương hiệu"); }
+            if (origin != before.Origin) { changes.Add("xuất xứ"); }
+            if (description != before.Description) { changes.Add("mô tả"); }
+        }
+
+        return changes.Count == 0 ? "" : $"{before.Name}: {string.Join("; ", changes)}";
     }
 
     private Task<bool> ExistsAsync(int id, CancellationToken cancellationToken) => db.Products.AnyAsync(p => p.Id == id, cancellationToken);

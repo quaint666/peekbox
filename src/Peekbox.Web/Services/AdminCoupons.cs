@@ -12,7 +12,7 @@ public sealed record AdminCouponForm(string? Code, string? Kind, string? Value, 
 
 public enum CouponSave { Saved, NotFound, Invalid }
 
-public sealed record CouponSaveResult(CouponSave Outcome, IReadOnlyList<string> Problems, int Id = 0);
+public sealed record CouponSaveResult(CouponSave Outcome, IReadOnlyList<string> Problems, int Id = 0, string Summary = "");
 
 // The coupons of the admin (F59; Manager and Owner). A code is made and edited, never deleted: orders keep the code they used.
 // An edit never writes the use counter, so a use taken by an order in the same moment is not lost.
@@ -122,13 +122,24 @@ public sealed class AdminCoupons(PeekboxDbContext db, BuilderLimits limits)
                 return new CouponSaveResult(CouponSave.Invalid, [$"Đã có mã {code}. Chọn mã khác."]);
             }
 
-            return new CouponSaveResult(CouponSave.Saved, [], coupon.Id);
+            return new CouponSaveResult(CouponSave.Saved, [], coupon.Id, $"{code}: {CouponRules.Label(coupon)}");
         }
 
+        var old = await db.Coupons.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
         var rows = await db.Coupons.Where(c => c.Id == id).ExecuteUpdateAsync(s => s
             .SetProperty(c => c.Kind, kind!.Value).SetProperty(c => c.Value, value).SetProperty(c => c.MinGoodsVnd, minGoods)
             .SetProperty(c => c.ValidFrom, from).SetProperty(c => c.ValidTo, to).SetProperty(c => c.MaxUses, maxUses), cancellationToken);
-        return new CouponSaveResult(rows == 1 ? CouponSave.Saved : CouponSave.NotFound, [], id);
+        var changes = new List<string>();
+        if (old is not null)
+        {
+            if (old.Kind != kind || old.Value != value) { changes.Add($"mức giảm {CouponRules.Label(old)} → {CouponRules.Label(new Coupon { Code = old.Code, Kind = kind!.Value, Value = value })}"); }
+            if (old.MinGoodsVnd != minGoods) { changes.Add($"tối thiểu {Formatting.Vnd.Format(old.MinGoodsVnd)} → {Formatting.Vnd.Format(minGoods)}"); }
+            if (old.ValidFrom != from) { changes.Add("ngày bắt đầu"); }
+            if (old.ValidTo != to) { changes.Add("ngày hết hạn"); }
+            if (old.MaxUses != maxUses) { changes.Add($"lượt tối đa {old.MaxUses?.ToString() ?? "không giới hạn"} → {maxUses?.ToString() ?? "không giới hạn"}"); }
+        }
+
+        return new CouponSaveResult(rows == 1 ? CouponSave.Saved : CouponSave.NotFound, [], id, old is null || changes.Count == 0 ? "" : $"{old.Code}: {string.Join("; ", changes)}");
     }
 
     // The words of the state column.
