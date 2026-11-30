@@ -46,6 +46,10 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, last delivery day, accent |
 | `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
+| `/admin/items/export.csv` | `GET` | The items as a CSV file (slug, name, price, stock, expiry), formula-guarded (wave 4a). Manager and Owner |
+| `/admin/items/import` | `GET,HEAD` | The CSV import page (wave 4a). Manager and Owner |
+| `/admin/items/import` | `POST` | Reads an uploaded CSV and shows every change and every problem; writes nothing (wave 4a) |
+| `/admin/items/import/apply` | `POST` | Writes the previewed changes in one transaction or none, refusing when a stock changed meanwhile (wave 4a) |
 | `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |
 | `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward, or cancel it (F70: items back to stock, the code's use back), and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |

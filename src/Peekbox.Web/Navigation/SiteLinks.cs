@@ -145,6 +145,13 @@ public static class SiteLinks
 
     public static string AdminItemSavePath(int id) => $"{AdminItemsPath}/{id}/save";
 
+    // Items from and to a CSV (wave 4a).
+    public const string AdminItemsExportPath = "/admin/items/export.csv";
+
+    public const string AdminItemsImportPath = "/admin/items/import";
+
+    public const string AdminItemsImportApplyPath = "/admin/items/import/apply";
+
     // The items list with its filters and the open item in the address.
     public static string AdminItems(string? search, string? status, string? category, int? item)
     {

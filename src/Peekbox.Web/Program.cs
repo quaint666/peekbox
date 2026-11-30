@@ -69,6 +69,7 @@ builder.Services.AddScoped<AdminCoupons>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<DeliverySheet>();
 builder.Services.AddScoped<AdminAudit>();
+builder.Services.AddScoped<AdminItemsCsv>();
 builder.Services.AddScoped<AdminCampaigns>();
 builder.Services.AddScoped<AdminDeliveryRules>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.

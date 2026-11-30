@@ -166,6 +166,8 @@ public class AdminItemsTests(PeekboxFixture fixture)
     [InlineData("price", "0")]
     [InlineData("price", "100000001")]
     [InlineData("price", "12x")]
+    [InlineData("price", "55.0")]      // not a thousands mark: it must not become 550
+    [InlineData("stock", "1.5")]       // nor 15
     [InlineData("weight", "0")]
     [InlineData("name", "   ")]
     [InlineData("expiry", "2031-02-30")]
