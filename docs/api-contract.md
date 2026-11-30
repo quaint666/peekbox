@@ -29,6 +29,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/` | `GET,HEAD` | The home page |
 | `/about` | `GET,HEAD` | About and commitments (F54) |
 | `/admin` | `GET` | Goes to the orders. Signed-in staff only |
+| `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
+| `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |
 | `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward, or cancel it (F70: items back to stock, the code's use back), and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
 | `/admin/orders/{id:int}/reverify` | `POST` | Ask ZaloPay again whether an unpaid order was paid (a callback that never came, a payment after a cancel). Signed-in staff only |

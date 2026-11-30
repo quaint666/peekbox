@@ -139,6 +139,22 @@ public static class SiteLinks
         return AdminOrdersPath + "?" + string.Join("&", parts);
     }
 
+    // F58: the items and their stock, and the form of one item.
+    public const string AdminItemsPath = "/admin/items";
+
+    public static string AdminItemSavePath(int id) => $"{AdminItemsPath}/{id}/save";
+
+    // The items list with its filters and the open item in the address.
+    public static string AdminItems(string? search, string? status, string? category, int? item)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
+        if (!string.IsNullOrEmpty(category)) { parts.Add("category=" + Uri.EscapeDataString(category)); }
+        if (item is { } i) { parts.Add("item=" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminItemsPath : AdminItemsPath + "?" + string.Join("&", parts);
+    }
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";
