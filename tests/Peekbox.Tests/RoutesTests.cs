@@ -113,7 +113,7 @@ public class RoutesTests(PeekboxFixture fixture)
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Contains("<h1>Có lỗi xảy ra</h1>", html);
+        Assert.Contains("<h1 class=\"not-found__title\" id=\"error-title\">Có lỗi xảy ra</h1>", html);
         Assert.DoesNotContain("Npgsql", html);
     }
 }

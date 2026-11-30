@@ -10,7 +10,7 @@ public sealed class ResumeBannerViewComponent(HamperService hampers) : ViewCompo
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var hamper = await hampers.FindAsync(HamperCookie.Read(Request), HttpContext.RequestAborted);
+        var hamper = OnErrorPage.Is(HttpContext) ? null : await hampers.FindAsync(HamperCookie.Read(Request), HttpContext.RequestAborted);
         if (hamper is null)
         {
             return Content(string.Empty);

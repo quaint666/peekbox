@@ -41,5 +41,5 @@ public class HomeController(HomeContent content, ReadyHampers hampers) : Control
     [Route(SiteLinks.ErrorPath)]
     [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error() => HttpContext.Features.Get<IExceptionHandlerPathFeature>() is null ? NotFound() : View();
+    public IActionResult Error() => HttpContext.Features.Get<IExceptionHandlerPathFeature>() is null ? NotFound() : View((object)HttpContext.TraceIdentifier);
 }
