@@ -10,8 +10,13 @@ namespace Peekbox.Tests;
 // The items screen (F58): the list and its filters, and the edit form. Staff change the stock only (the server ignores their other
 // boxes); the stock is written only if it is still what the form was opened with, and the parallel test fires real simultaneous saves.
 [Collection(DatabaseCollection.Name)]
-public class AdminItemsTests(PeekboxFixture fixture)
+public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
+    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+
     private async Task<Visitor> SignedInAsync(string role) =>
         await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, role));
 
@@ -24,7 +29,7 @@ public class AdminItemsTests(PeekboxFixture fixture)
             var category = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).FirstAsync();
             var product = new Product
             {
-                Slug = "t-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = name, Brand = "Hãng thử", Origin = "Việt Nam",
+                Slug = "zz-test-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = name, Brand = "Hãng thử", Origin = "Việt Nam",
                 WeightGrams = 200, ExpiryDate = expiry, PriceVnd = price, Stock = stock, Description = "Mô tả thử.", ImagePath = "/images/x.webp",
             };
             db.Products.Add(product);

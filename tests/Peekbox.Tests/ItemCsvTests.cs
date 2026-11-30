@@ -11,8 +11,13 @@ namespace Peekbox.Tests;
 // Items from and to a CSV (wave 4a). The parser on its own, the export (with its formula guard), and the import in two steps: the file is read
 // and shown first and nothing is written; the confirmation writes all of it or none of it, and refuses when a stock changed meanwhile.
 [Collection(DatabaseCollection.Name)]
-public class ItemCsvTests(PeekboxFixture fixture)
+public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
+    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+
     // ---- the parser ----
 
     [Fact]
@@ -91,7 +96,7 @@ public class ItemCsvTests(PeekboxFixture fixture)
 
     private async Task<(int Id, string Slug, string Name)> ItemAsync(int stock = 10, long price = 100_000, DateOnly? expiry = null, string? name = null)
     {
-        var slug = "t-" + Guid.NewGuid().ToString("N")[..12];
+        var slug = "zz-test-" + Guid.NewGuid().ToString("N")[..12];
         name ??= "Món CSV " + Guid.NewGuid().ToString("N")[..8];
         var id = await fixture.WithDbAsync(async db =>
         {

@@ -27,6 +27,8 @@ Peekbox
     ├── Đơn hàng ............................. /admin/orders
     ├── Phiếu giao hàng ...................... /admin/delivery
     ├── Món hàng ............................. /admin/items
+    │   ├── Xuất CSV ......................... /admin/items/export.csv
+    │   └── Nhập từ CSV ...................... /admin/items/import
     ├── Giới hạn giao hàng ................... /admin/cutoffs
     ├── Chiến dịch theo dịp .................. /admin/campaigns
     ├── Mã giảm giá .......................... /admin/coupons

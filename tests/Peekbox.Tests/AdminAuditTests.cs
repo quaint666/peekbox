@@ -12,8 +12,13 @@ namespace Peekbox.Tests;
 // The audit log (wave 4a): every admin change writes a line (who, what, to what, a summary); no password is ever in it; only an Owner
 // reads it; old lines are purged after a year.
 [Collection(DatabaseCollection.Name)]
-public class AdminAuditTests(PeekboxFixture fixture)
+public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
+    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+
     private async Task<(Visitor Visitor, string UserName)> SignedInAsync(string role = AdminRoles.Owner)
     {
         var name = await AdminTestKit.CreateUserAsync(fixture, role);
@@ -85,7 +90,7 @@ public class AdminAuditTests(PeekboxFixture fixture)
             var category = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).FirstAsync();
             var product = new Product
             {
-                Slug = "t-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = name, Brand = "Hãng thử", Origin = "Việt Nam",
+                Slug = "zz-test-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = name, Brand = "Hãng thử", Origin = "Việt Nam",
                 WeightGrams = 200, PriceVnd = price, Stock = stock, Description = "Mô tả thử.", ImagePath = "/images/x.webp",
             };
             db.Products.Add(product);
