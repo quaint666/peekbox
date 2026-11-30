@@ -95,7 +95,7 @@ async function webkit() {
   const port = await freePort();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "peekbox-wk-"));
   const env = cleanEnv({ XDG_CONFIG_HOME: `${home}/config`, XDG_DATA_HOME: `${home}/data`, XDG_CACHE_HOME: `${home}/cache`, XDG_STATE_HOME: `${home}/state`,
-    GSETTINGS_BACKEND: "keyfile", GDK_BACKEND: "x11", GTK_A11Y: "none", WEBKIT_DISABLE_DMABUF_RENDERER: "1", LIBGL_ALWAYS_SOFTWARE: "1" });
+    GSETTINGS_BACKEND: "keyfile", GDK_BACKEND: "x11", GTK_A11Y: "none", LIBGL_ALWAYS_SOFTWARE: "1" });
   // a tall private screen, so a window of any page height fits; nothing opens on the real display
   const child = spawn("dbus-run-session", ["--", "xvfb-run", "-a", "-s", "-screen 0 1700x6000x24", "WebKitWebDriver", "--host=127.0.0.1", `--port=${port}`], { env, stdio: "ignore", detached: true });
   const api = `http://127.0.0.1:${port}`;
