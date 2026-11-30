@@ -69,7 +69,7 @@ CSS with tokens; there is no React, no bundler and no Tailwind)
    as a workflow: an advanced workflow cannot upload while it is on), vulnerable NuGet or npm packages, workflow actions
    pinned by commit. Dependabot covers every package system in use (Actions, NuGet, npm, Docker); its ignore rules match
    `docs/decisions.md`; digest pins still update.
-9. **The browser floor.** The oldest supported browser is in `docs/decisions.md` (2026-11-21); check every feature in use
+9. **The browser floor.** The oldest supported browser is in `docs/decisions.md` (2026-11-21, iOS raised 2026-11-30); check every feature in use
    against it with `@mdn/browser-compat-data` and `web-features`, and say what a browser below it sees.
 10. **Errors the page throws.** Open every page in Chromium, Firefox and WebKit and read the console and `pageerror`
     events: a script error on a form or a view transition is a finding even when nothing looks wrong. Also stop the
