@@ -7,7 +7,11 @@ namespace Peekbox.Web.Services;
 // What the checkout form sends once its fields have passed the checks (names trimmed, phones as 10 digits).
 public sealed record OrderRequest(
     string SenderName, string SenderPhone, string SenderEmail, string RecipientName, string RecipientPhone,
-    int WardId, string Street, DeliveryWindow Window, PaymentMethod Payment, string? CardMessage = null, bool HidePrices = false);
+    int WardId, string Street, DeliveryWindow Window, PaymentMethod Payment, string? CardMessage = null, bool HidePrices = false,
+    InvoiceRequest? Invoice = null);
+
+// F45 (wave 4b): who the company invoice is for, already checked (TaxCode normalised).
+public sealed record InvoiceRequest(string Company, string TaxCode, string Address);
 
 public enum PlaceOutcome
 {
@@ -174,6 +178,9 @@ public sealed class OrderService(PeekboxDbContext db, HamperService hampers, Bui
             DeliveryWindow = request.Window,
             CardMessage = request.CardMessage,
             HidePrices = request.HidePrices,
+            InvoiceCompanyName = request.Invoice?.Company,
+            InvoiceTaxCode = request.Invoice?.TaxCode,
+            InvoiceAddress = request.Invoice?.Address,
             GoodsVnd = box.Quote.GoodsVnd,
             PackagingName = box.Packaging.Name,
             PackagingFeeVnd = box.Packaging.FeeVnd,

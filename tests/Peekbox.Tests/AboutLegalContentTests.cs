@@ -76,7 +76,7 @@ public class AboutLegalContentTests
         Assert.Equal("1. Phạm vi áp dụng", Legal.Terms.Sections[0].Heading);
         Assert.Equal("1. Ai chịu trách nhiệm về thông tin của bạn", Legal.Privacy.Sections[0].Heading);
         Assert.Equal("7. Quyền của bạn", Legal.Privacy.Sections[6].Heading);
-        Assert.Equal(["Cập nhật lần cuối: 21/11/2026"], Legal.Terms.Lead);
+        Assert.Equal(["Cập nhật lần cuối: 01/12/2026"], Legal.Terms.Lead);
         Assert.Equal(["Cập nhật lần cuối: 01/12/2026"], Legal.Privacy.Lead);
     }
 

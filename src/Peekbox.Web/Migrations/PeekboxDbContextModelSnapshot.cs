@@ -653,6 +653,18 @@ namespace Peekbox.Web.Migrations
                     b.Property<bool>("HidePrices")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("InvoiceAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("InvoiceCompanyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InvoiceTaxCode")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
                     b.Property<long>("PackagingFeeVnd")
                         .HasColumnType("bigint");
 
@@ -747,6 +759,8 @@ namespace Peekbox.Web.Migrations
                             t.HasCheckConstraint("CK_Orders_AdminNote", "\"AdminNote\" IS NULL OR char_length(\"AdminNote\") BETWEEN 1 AND 500");
 
                             t.HasCheckConstraint("CK_Orders_CardMessage", "\"CardMessage\" IS NULL OR char_length(\"CardMessage\") BETWEEN 1 AND 200");
+
+                            t.HasCheckConstraint("CK_Orders_Invoice", "(\"InvoiceCompanyName\" IS NULL AND \"InvoiceTaxCode\" IS NULL AND \"InvoiceAddress\" IS NULL) OR (\"InvoiceCompanyName\" IS NOT NULL AND \"InvoiceTaxCode\" IS NOT NULL AND \"InvoiceAddress\" IS NOT NULL AND char_length(\"InvoiceCompanyName\") BETWEEN 1 AND 200 AND \"InvoiceTaxCode\" ~ '^[0-9]{10}(-[0-9]{3})?$' AND char_length(\"InvoiceAddress\") BETWEEN 1 AND 300)");
 
                             t.HasCheckConstraint("CK_Orders_Money", "\"GoodsVnd\" >= 0 AND \"PackagingFeeVnd\" >= 0 AND \"DeliveryFeeVnd\" >= 0 AND \"DiscountVnd\" >= 0 AND \"DiscountVnd\" <= \"GoodsVnd\" AND \"TotalVnd\" = \"GoodsVnd\" + \"PackagingFeeVnd\" + \"DeliveryFeeVnd\" - \"DiscountVnd\"");
 

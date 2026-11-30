@@ -46,6 +46,16 @@ public class Order
 
     public bool HidePrices { get; set; }
 
+    // F45 (wave 4b): "I want a company invoice". All three are set together, or none (a database check says so); the tax code is stored
+    // normalised ("0123456789" or "0123456789-001"). The site only records the request: issuing the invoice is done outside it.
+    public string? InvoiceCompanyName { get; set; }
+
+    public string? InvoiceTaxCode { get; set; }
+
+    public string? InvoiceAddress { get; set; }
+
+    public bool InvoiceRequested => InvoiceCompanyName is not null;
+
     // Whole dong, tax included. TotalVnd = GoodsVnd + PackagingFeeVnd + DeliveryFeeVnd (a database check says so too).
     public long GoodsVnd { get; set; }
 
@@ -92,6 +102,13 @@ public static class OrderAdminRules
 }
 
 // F43: how long the card message may be, one number for the form, the column and its check.
+public static class InvoiceRules
+{
+    public const int CompanyMax = 200;
+    public const int TaxCodeMax = 14;
+    public const int AddressMax = 300;
+}
+
 public static class CardMessageRules
 {
     public const int MaxLength = 200;
