@@ -101,6 +101,15 @@ public sealed class OrderService(PeekboxDbContext db, HamperService hampers, Bui
             return new PlaceResult(PlaceOutcome.WindowFull);
         }
 
+        // Wave 4a: a day with its own rule. Closed takes nothing; Limited takes at most its number in the whole day. The lock above
+        // already serialises the orders of this day, so the count here cannot be passed by two at once.
+        if (await db.DeliveryDays.AsNoTracking().SingleOrDefaultAsync(d => d.Date == day, cancellationToken) is { } dayRule
+            && DeliveryCapacity.DayBlocked(dayRule, await capacity.Counted.CountAsync(o => o.DeliveryDate == day, cancellationToken)))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return new PlaceResult(PlaceOutcome.WindowFull);
+        }
+
         // F38: a code that stopped working (it expired, the box fell under its minimum) sends the visitor back to the cart,
         // which says why. A working one takes a use now: "Uses < MaxUses" in the UPDATE makes it all or nothing, so two orders
         // racing for the last use cannot both win.

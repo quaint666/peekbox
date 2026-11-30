@@ -188,6 +188,9 @@ public static class SiteLinks
         return parts.Count == 0 ? AdminAuditPath : AdminAuditPath + "?" + string.Join("&", parts);
     }
 
+    // The delivery limits: the general rule and the days with their own rule (wave 4a).
+    public const string AdminCutoffsPath = "/admin/cutoffs";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";

@@ -382,6 +382,56 @@ namespace Peekbox.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Peekbox.Web.Data.DeliveryDay", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("Limit")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("DeliveryDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_DeliveryDays_Limit", "(\"Kind\" = 'Limited' AND \"Limit\" BETWEEN 1 AND 1000) OR (\"Kind\" <> 'Limited' AND \"Limit\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.DeliveryRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("CutoffTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("MinDaysAhead")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DeliveryRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_DeliveryRules_Row", "\"Id\" = 1 AND \"MinDaysAhead\" BETWEEN 1 AND 14");
+                        });
+                });
+
             modelBuilder.Entity("Peekbox.Web.Data.Hamper", b =>
                 {
                     b.Property<int>("Id")
