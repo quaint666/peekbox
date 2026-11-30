@@ -13,6 +13,8 @@ public static class AdminNav
 
     public static readonly AdminNavItem Orders = new("orders", "Đơn hàng", SiteLinks.AdminOrdersPath, Everyone);
 
+    public static readonly AdminNavItem Delivery = new("delivery", "Phiếu giao", SiteLinks.AdminDeliveryPath, Everyone);
+
     public static readonly AdminNavItem Items = new("items", "Món hàng", SiteLinks.AdminItemsPath, Everyone);
 
     public static readonly AdminNavItem Coupons = new("coupons", "Mã giảm giá", SiteLinks.AdminCouponsPath, [AdminRoles.Owner, AdminRoles.Manager]);
@@ -23,7 +25,7 @@ public static class AdminNav
 
     public static readonly AdminNavItem Account = new("account", "Tài khoản", SiteLinks.AdminAccountPath, Everyone);
 
-    public static readonly IReadOnlyList<AdminNavItem> All = [Orders, Items, Coupons, Users, Settings, Account];
+    public static readonly IReadOnlyList<AdminNavItem> All = [Orders, Delivery, Items, Coupons, Users, Settings, Account];
 
     public static IReadOnlyList<AdminNavItem> For(System.Security.Claims.ClaimsPrincipal user) =>
         All.Where(item => item.Roles.Any(user.IsInRole)).ToList();

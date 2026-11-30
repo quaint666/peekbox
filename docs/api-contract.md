@@ -36,6 +36,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/users` | `GET,HEAD` | The people who can sign in, and the open one (`user`) or the empty form (`create=true`) (F59). Owner only |
 | `/admin/users/{id:int}/save` | `POST` | Makes a person (id 0) or edits one: display name, role, on or off; the last active Owner cannot be demoted or switched off (F59) |
 | `/admin/users/{id:int}/password` | `POST` | The Owner types a new password for a person; their other sessions end (F59) |
+| `/admin/delivery` | `GET,HEAD` | The delivery sheet of one day (`date`, none means today), by window, to print: recipient, phone, address, items, card message, hide-prices flag, what to collect. Cancelled orders left out. Any signed-in staff |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |

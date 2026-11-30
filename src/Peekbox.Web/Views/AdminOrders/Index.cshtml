@@ -23,7 +23,7 @@
         <h1 class="admin-title">Đơn hàng</h1>
         @if (Model.List.DayCount is { } count)
         {
-            <p class="admin-orders__count">Giao ngày @VnDate.Day(filter.Date!.Value): <strong>@count đơn</strong></p>
+            <p class="admin-orders__count">Giao ngày @VnDate.Day(filter.Date!.Value): <strong>@count đơn</strong> · <a href="@SiteLinks.AdminDelivery(filter.Date!.Value)">Phiếu giao hàng</a></p>
         }
         else
         {

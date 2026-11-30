@@ -170,6 +170,11 @@ public static class SiteLinks
     // F59: the shop's settings (Owner only).
     public const string AdminSettingsPath = "/admin/settings";
 
+    // The delivery sheet of one day (date=yyyy-MM-dd; none means today), to print.
+    public const string AdminDeliveryPath = "/admin/delivery";
+
+    public static string AdminDelivery(DateOnly day) => AdminDeliveryPath + "?date=" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";
