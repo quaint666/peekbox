@@ -25,7 +25,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
     }
 
     private static string Token(HttpResponseMessage response) =>
-        Regex.Match(string.Join(";", response.Headers.GetValues("Set-Cookie")), @"peekbox_hamper=([^;]+)").Groups[1].Value;
+        Regex.Match(string.Join(";", response.Headers.GetValues("Set-Cookie")), Regex.Escape(HamperCookie.Name) + "=([^;]+)").Groups[1].Value;
 
     private Task<Hamper> HamperAsync(string token) => fixture.WithDbAsync(db => db.Hampers.AsNoTracking()
         .Include(h => h.Items).ThenInclude(l => l.Product).SingleAsync(h => h.Token == token));

@@ -1,6 +1,22 @@
+@model string
 @{
     ViewData["Title"] = "Có lỗi xảy ra";
 }
 
-<h1>Có lỗi xảy ra</h1>
-<p>Xin lỗi, đã có sự cố. Vui lòng thử lại sau.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/not-found.css" asp-append-version="true">
+}
+
+@* The page after an unexpected error (HomeController.Error), in the look of the 404 and 400 pages. The code is the request's trace
+   identifier: it is also in the log line of the error, so the owner can find the cause from what a visitor reads out. *@
+<section class="card not-found" aria-labelledby="error-title">
+    <p class="not-found__code" aria-hidden="true">500</p>
+    <h1 class="not-found__title" id="error-title">Có lỗi xảy ra</h1>
+    <p class="not-found__lead">Xin lỗi, đã có sự cố ở phía chúng tôi. Hãy thử lại sau ít phút, hoặc bắt đầu từ trang chủ.</p>
+    <div class="not-found__actions">
+        <a class="btn btn--primary" href="@SiteLinks.Home.Href">Về trang chủ</a>
+        <a class="btn btn--outline" href="@SiteLinks.Builder.Href">Tạo hộp quà</a>
+    </div>
+    <p class="not-found__help"><partial name="_SupportLine" /></p>
+    <p class="not-found__help">Mã sự cố: <code data-trace-id>@Model</code></p>
+</section>

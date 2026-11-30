@@ -12,7 +12,7 @@
     }
 
     var summary = $"{card.Name}: {card.Count} món, {card.Packaging.Name}, {Vnd.Format(card.Quote.TotalVnd)} đã gồm thuế. {card.ForWhom}.";
-    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var origin = Context.RequestServices.GetRequiredService<Peekbox.Web.Services.SiteAddress>().Origin(Context.Request);
     ViewData["Description"] = summary;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(
         Model.FromBuilder ? Crumbs.To(SiteLinks.Builder.Label, SiteLinks.Builder.Href + Anchors.Link(Anchors.Suggestions)) : Crumbs.To(occasion.Name, SiteLinks.Occasion(occasion.Id)),

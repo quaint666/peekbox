@@ -77,20 +77,20 @@ public class DeploymentTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_hamper_cookie_is_secure_when_the_proxy_says_https_and_not_otherwise()
+    public async Task The_hamper_cookie_is_secure_behind_the_proxy_and_without_one()
     {
         await using var behind = Strict("2");
         var secure = await SetCookieAsync(VisitorBehindProxy(behind, Chain("1.1.1.1")));
         var plain = await SetCookieAsync(new Visitor(fixture.Client(), null));
 
-        Assert.Contains("secure", secure);
-        Assert.DoesNotContain("secure", plain);
+        Assert.Contains("; secure", secure);
+        Assert.Contains("; secure", plain);   // the "__Host-" name needs it on every answer
     }
 
     private static async Task<string> SetCookieAsync(Visitor visitor)
     {
         var response = await visitor.PostAsync("/builder", new() { ["budget"] = "300000" });
-        return Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("peekbox_hamper=", StringComparison.Ordinal)).ToLowerInvariant();
+        return Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(HamperCookie.Name + "=", StringComparison.Ordinal)).ToLowerInvariant();
     }
 
     [Theory]

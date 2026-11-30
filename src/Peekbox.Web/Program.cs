@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Peekbox.Web.Content;
@@ -48,7 +49,9 @@ builder.Services.AddScoped<ReadyHampers>();
 builder.Services.AddSingleton(PaymentStandIn.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<AdminOrders>();
-builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+// The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
+builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
+    services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));
 builder.Services.AddScoped<OrderMailer>();
 builder.Services.AddSingleton(DeliveryLimit.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<DeliveryCapacity>();
@@ -61,6 +64,7 @@ builder.Services.AddHostedService<HamperPurgeService>();
 builder.Services.AddSingleton(new CurrentBanner(SeasonBanner.Load(builder.Configuration["Banner:Occasion"], SeedData.HampersFilePath)));
 
 // Demo mode (Demo:Enabled): the site runs for people to look at, and the checkout takes no order. See Services/DemoMode.cs.
+builder.Services.AddSingleton(SiteAddress.FromConfiguration(builder.Configuration));
 builder.Services.AddSingleton(new DemoMode(builder.Configuration.GetValue<bool>("Demo:Enabled")));
 
 // Behind proxies the visitor's address and "https" arrive in X-Forwarded-*. ForwardedHeaders:Hops is how many proxies sit
@@ -99,10 +103,36 @@ builder.Services.AddDbContext<PeekboxDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSeeding((context, _) => SeedData.Run(context)));
 
+// The two other cookies the framework sets (the anti-forgery token and TempData) get the "__Host-" names and Secure too, see
+// Security/CookieNames.cs. The anti-forgery system throws (a 500 on every form page) when it is told "Always" and the request
+// is plain http, so in Development (dotnet run over http) it keeps the framework's own cookie; everywhere else it needs
+// https, which the proxy's X-Forwarded-Proto gives once ForwardedHeaders:Hops is set.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.Cookie.Name = CookieNames.Antiforgery;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.Path = "/";
+    });
+}
+
+builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+{
+    options.Cookie.Name = CookieNames.TempData;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.Path = "/";
+});
+
 // The admin's sign-in (F56, F69): see Security/Admin/AdminSignInExtensions.cs.
 builder.Services.AddAdminSignIn(builder.Configuration);
 
 var app = builder.Build();
+
+foreach (var warning in StartupWarnings.Find(app.Configuration, app.Environment))
+{
+    app.Logger.LogWarning("Start-up check: {Warning}", warning);
+}
 
 // First, so the rate limits and the cookie's Secure flag see the visitor's address and "https".
 if (proxyHops > 0)
@@ -142,6 +172,9 @@ app.Use(async (context, next) =>
     });
     await next();
 });
+
+// A change that does not come from one of our own pages is refused before any action runs (Security/FetchMetadataCheck.cs).
+app.UseMiddleware<FetchMetadataCheck>();
 
 app.UseRouting();
 
