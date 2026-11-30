@@ -1,0 +1,28 @@
+@model AdminCodeViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Nhập mã xác thực";
+    ViewData["Bare"] = true;
+}
+@* The second step of the sign-in (wave 4c): the 6-digit code of the app, or a recovery code. *@
+<div class="admin-login">
+    <header class="admin-login__brand">
+        <img src="~/images/logo/peekbox-logo-sage.svg" alt="Peekbox" width="168" height="52">
+        <p class="admin-login__sub">Khu vực quản trị</p>
+    </header>
+    <form class="card admin-login__card" method="post" action="@SiteLinks.AdminLoginCodePath" asp-antiforgery="true" novalidate>
+        <h1 class="admin-login__title">Xác thực 2 bước</h1>
+        <p class="admin-card__text">Nhập mã 6 số hiện trong ứng dụng xác thực. Mất điện thoại thì nhập một mã khôi phục.</p>
+        <input type="hidden" name="pending" value="@Model.Pending">
+        <div class="field">
+            <label class="field__label" for="login-code">Mã xác thực</label>
+            <input class="input" id="login-code" name="code" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" required autofocus disabled="@Model.Locked" aria-describedby="@(Model.Error is null ? null : "code-error")">
+        </div>
+        @if (Model.Error is not null)
+        {
+            <p class="alert admin-note" id="code-error" role="alert">@Model.Error</p>
+        }
+        <button type="submit" class="btn btn--primary admin-login__submit" disabled="@Model.Locked">Đăng nhập</button>
+        <a class="admin-hint" href="@SiteLinks.AdminLoginPath">← Quay lại đăng nhập</a>
+    </form>
+</div>

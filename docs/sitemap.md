@@ -33,10 +33,12 @@ Peekbox
     ├── Chiến dịch theo dịp .................. /admin/campaigns
     ├── Mã giảm giá .......................... /admin/coupons
     ├── Đánh giá ............................. /admin/reviews
+    ├── Thống kê ............................. /admin/stats
     ├── Nhân viên (chủ cửa hàng) ............. /admin/users
     ├── Cài đặt (chủ cửa hàng) ............... /admin/settings
     ├── Nhật ký thay đổi (chủ cửa hàng) ...... /admin/audit
     ├── Tài khoản ............................ /admin/account
+    │   └── Bật xác thực 2 bước (chủ cửa hàng) ... /admin/account/2fa
     ├── Không có quyền (403) ................. /admin/denied
     └── later: campaigns, cutoffs, reviews, stats, CSV import (wave 4)
 ```

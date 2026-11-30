@@ -1,0 +1,38 @@
+@using Peekbox.Web.Security.Admin
+@model AdminSetupViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Bật xác thực 2 bước";
+    ViewData["AdminNav"] = AdminNav.Account.Key;
+}
+@* The Owner turns the 2-step code on (wave 4c). No QR code (no package, decision 2026-12-01): the key is typed into the app. *@
+<h1 class="admin-title">Bật xác thực 2 bước</h1>
+<p class="admin-lead"><a href="@SiteLinks.AdminAccountPath">← Về tài khoản của tôi</a></p>
+
+<section class="card admin-card" aria-labelledby="setup-title">
+    <h2 class="admin-card__title" id="setup-title">Thêm vào ứng dụng xác thực</h2>
+    <ol class="admin-card__text admin-steps">
+        <li>Mở ứng dụng xác thực trên điện thoại (Google Authenticator, Microsoft Authenticator, Authy hoặc ứng dụng tương tự) và chọn thêm tài khoản bằng <strong>khóa thiết lập</strong>.</li>
+        <li>Nhập khóa dưới đây. Chọn loại <strong>theo thời gian</strong>.</li>
+        <li>Nhập mã 6 số mà ứng dụng đang hiện vào ô bên dưới để xác nhận.</li>
+    </ol>
+    <p class="admin-card__text">Khóa thiết lập: <strong class="admin-key" translate="no">@Model.Setup.Key</strong></p>
+    <details class="admin-card__text">
+        <summary>Ứng dụng nhận được liên kết thì dùng địa chỉ này</summary>
+        <p class="admin-key" translate="no">@Model.Setup.Uri</p>
+    </details>
+    <p class="admin-hint">Khóa này chỉ hiện trên trang này. Đừng chụp màn hình hay gửi cho ai.</p>
+
+    @if (Model.Error is not null)
+    {
+        <p class="alert admin-note" role="alert">@Model.Error</p>
+    }
+    <form method="post" action="@SiteLinks.AdminTwoStepEnablePath" asp-antiforgery="true" novalidate>
+        <input type="hidden" name="blob" value="@Model.Setup.Blob">
+        <div class="field">
+            <label class="field__label" for="totp-code">Mã 6 số</label>
+            <input class="input" id="totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+        </div>
+        <button type="submit" class="btn btn--primary admin-card__submit">Xác nhận và bật</button>
+    </form>
+</section>

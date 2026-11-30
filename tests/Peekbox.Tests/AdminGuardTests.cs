@@ -22,7 +22,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     // The only admin actions anyone may call without signing in: the sign-in page and the form it sends, and sign-out.
     private static readonly string[] Anonymous =
     [
-        "AdminSignInController.Login/GET", "AdminSignInController.Login/POST", "AdminSignInController.Logout/POST",
+        "AdminSignInController.Code/POST", "AdminSignInController.Login/GET", "AdminSignInController.Login/POST", "AdminSignInController.Logout/POST",
     ];
 
     private static IEnumerable<MethodInfo> AdminActions() =>
@@ -110,6 +110,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/cutoffs")]
     [InlineData("/admin/campaigns")]
     [InlineData("/admin/reviews")]
+    [InlineData("/admin/stats")]
     [InlineData("/admin/delivery")]
     [InlineData("/admin/delivery?date=2031-01-01")]
     [InlineData("/admin/items?item=1")]

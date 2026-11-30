@@ -210,7 +210,21 @@ public static class SiteLinks
 
     public static string AdminReviewDecidePath(int id) => $"{AdminReviewsPath}/{id}/decide";
 
+    // The stats (wave 4c): `range` is 7, 30 or 90 days.
+    public const string AdminStatsPath = "/admin/stats";
+
     public const string AdminLoginPath = "/admin/login";
+
+    // The second step of the sign-in (wave 4c), and the Owner's setup of the 2-step code.
+    public const string AdminLoginCodePath = "/admin/login/code";
+
+    public const string AdminTwoStepPath = "/admin/account/2fa";
+
+    public const string AdminTwoStepEnablePath = "/admin/account/2fa/enable";
+
+    public const string AdminTwoStepDisablePath = "/admin/account/2fa/disable";
+
+    public static string AdminUserTwoStepOffPath(int id) => $"{AdminUsersPath}/{id}/2fa-off";
 
     public const string AdminLogoutPath = "/admin/logout";
 

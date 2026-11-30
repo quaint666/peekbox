@@ -1,0 +1,19 @@
+@model AdminCodesViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Mã khôi phục";
+    ViewData["AdminNav"] = AdminNav.Account.Key;
+}
+@* The recovery codes, once (wave 4c): only their hashes are kept, so this page is the only time they can be read. *@
+<h1 class="admin-title">Đã bật xác thực 2 bước</h1>
+<section class="card admin-card" aria-labelledby="codes-title">
+    <h2 class="admin-card__title" id="codes-title">Mã khôi phục</h2>
+    <p class="admin-card__text">Nếu mất điện thoại, mỗi mã dưới đây dùng được <strong>một lần</strong> thay cho mã 6 số. Hãy chép lại và cất ở nơi an toàn. <strong>Trang này không hiện lại.</strong></p>
+    <ul class="admin-codes" translate="no">
+        @foreach (var code in Model.Codes)
+        {
+            <li class="admin-key">@code</li>
+        }
+    </ul>
+    <a class="btn btn--primary admin-card__submit" href="@SiteLinks.AdminAccountPath">Tôi đã lưu các mã này</a>
+</section>

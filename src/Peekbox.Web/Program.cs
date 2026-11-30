@@ -69,6 +69,9 @@ builder.Services.AddScoped<AdminCoupons>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<DeliverySheet>();
 builder.Services.AddScoped<AdminAudit>();
+builder.Services.AddScoped<AdminTotp>();
+builder.Services.AddScoped<StatsCounters>();
+builder.Services.AddScoped<AdminStats>();
 builder.Services.AddScoped<Reviews>();
 builder.Services.AddScoped<AdminReviews>();
 builder.Services.AddScoped<AdminItemsCsv>();
@@ -80,6 +83,7 @@ builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
 builder.Services.AddScoped<OrderMailer>();
 // The settings the Owner edits in the admin (F59): the values of the configuration, replaced by the saved row. The pages get them
 // per request, so a save shows at once. See Services/SettingsStore.cs.
+builder.Services.AddSingleton(TotpSettings.FromConfiguration(builder.Configuration));
 builder.Services.AddSingleton<SettingsStore>();
 builder.Services.AddHostedService<SettingsLoader>();
 builder.Services.AddScoped(services => new DeliveryLimit(services.GetRequiredService<SettingsStore>().Current.OrdersPerWindow));
