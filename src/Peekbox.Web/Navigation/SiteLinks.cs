@@ -205,6 +205,11 @@ public static class SiteLinks
 
     public static string AdminCampaignDeletePath(int id) => $"{AdminCampaignsPath}/{id}/delete";
 
+    // The reviews (F30, wave 4b): tabs by status (`status=pending|approved|hidden`) and a decision on each.
+    public const string AdminReviewsPath = "/admin/reviews";
+
+    public static string AdminReviewDecidePath(int id) => $"{AdminReviewsPath}/{id}/decide";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";

@@ -129,6 +129,10 @@
                 {
                     <div><dt>Gói quà:</dt> <dd>Ẩn giá bên trong hộp quà</dd></div>
                 }
+                @if (order.InvoiceRequested)
+                {
+                    <div><dt>Hóa đơn công ty:</dt> <dd>@order.InvoiceCompanyName, MST @order.InvoiceTaxCode, @order.InvoiceAddress</dd></div>
+                }
             </dl>
             <dl class="order-sums">
                 <div><dt>Tiền hàng</dt><dd>@Vnd.Format(order.GoodsVnd)</dd></div>

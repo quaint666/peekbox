@@ -69,6 +69,8 @@ builder.Services.AddScoped<AdminCoupons>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<DeliverySheet>();
 builder.Services.AddScoped<AdminAudit>();
+builder.Services.AddScoped<Reviews>();
+builder.Services.AddScoped<AdminReviews>();
 builder.Services.AddScoped<AdminItemsCsv>();
 builder.Services.AddScoped<AdminCampaigns>();
 builder.Services.AddScoped<AdminDeliveryRules>();

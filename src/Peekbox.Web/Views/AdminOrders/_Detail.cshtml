@@ -27,6 +27,10 @@
         {
             <p class="admin-detail__line"><span class="admin-detail__label">Gói quà:</span> Ẩn giá bên trong hộp quà</p>
         }
+        @if (order.InvoiceRequested)
+        {
+            <p class="admin-detail__line"><span class="admin-detail__label">Xuất hóa đơn công ty:</span> @order.InvoiceCompanyName, MST @order.InvoiceTaxCode, @order.InvoiceAddress</p>
+        }
     </div>
 
     <div class="admin-detail__sum">

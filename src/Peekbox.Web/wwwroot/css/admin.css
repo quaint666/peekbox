@@ -273,3 +273,14 @@
     .admin-filters--audit .admin-filters__apply { grid-column: auto; min-height: var(--tap-min); padding: 0 var(--space-5); }
     .admin-audit__summary { text-align: left; }
 }
+
+/* The reviews screen: one card per review, the text first and the two buttons beside it (below it on a phone). */
+.admin-reviews { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-review { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); }
+.admin-review__head { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); }
+.admin-review__stars { color: var(--color-warn-text); letter-spacing: 1px; }
+.admin-review__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.admin-review__actions { display: flex; gap: var(--space-2); }
+.admin-review__actions form { display: contents; }
+.admin-review__actions .btn { min-height: var(--tap-min); padding: 0 var(--space-4); }
+@media (min-width: 900px) { .admin-review { flex-direction: row; align-items: center; justify-content: space-between; } .admin-review__body { flex: 1; min-width: 0; } }

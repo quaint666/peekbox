@@ -31,6 +31,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
+    public DbSet<Review> Reviews => Set<Review>();
+
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     public DbSet<DeliveryRule> DeliveryRules => Set<DeliveryRule>();
@@ -129,6 +131,19 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
         });
 
+        modelBuilder.Entity<Review>(review =>
+        {
+            review.Property(r => r.AuthorName).HasMaxLength(Review.NameMaxLength);
+            review.Property(r => r.Text).HasMaxLength(Review.TextMaxLength);
+            review.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            // One review per item per order: the database says no to a second, however many are sent at once.
+            review.HasIndex(r => new { r.OrderId, r.ProductId }).IsUnique();
+            review.HasIndex(r => new { r.Status, r.CreatedAt });
+            review.HasOne(r => r.Product).WithMany().HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+            review.HasOne<Order>().WithMany().HasForeignKey(r => r.OrderId).OnDelete(DeleteBehavior.Restrict);
+            review.ToTable(table => table.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5"));
+        });
+
         modelBuilder.Entity<Campaign>(campaign =>
         {
             campaign.Property(c => c.OccasionId).HasMaxLength(40);
@@ -198,6 +213,9 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             order.HasIndex(o => o.AppTransId).IsUnique();
             // The admin's day view (M6) lists orders by delivery date; the track page finds one by id and phone.
             order.HasIndex(o => o.DeliveryDate);
+            order.Property(o => o.InvoiceCompanyName).HasMaxLength(InvoiceRules.CompanyMax);
+            order.Property(o => o.InvoiceTaxCode).HasMaxLength(InvoiceRules.TaxCodeMax);
+            order.Property(o => o.InvoiceAddress).HasMaxLength(InvoiceRules.AddressMax);
             order.HasOne(o => o.Ward).WithMany().HasForeignKey(o => o.WardId).OnDelete(DeleteBehavior.Restrict);
             order.ToTable(table =>
             {
@@ -207,6 +225,11 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
                     "\"TotalVnd\" = \"GoodsVnd\" + \"PackagingFeeVnd\" + \"DeliveryFeeVnd\" - \"DiscountVnd\"");
                 table.HasCheckConstraint("CK_Orders_TrackingCode", "\"TrackingCode\" IS NULL OR char_length(\"TrackingCode\") BETWEEN 1 AND " + OrderAdminRules.TrackingCodeMaxLength);
                 table.HasCheckConstraint("CK_Orders_AdminNote", "\"AdminNote\" IS NULL OR char_length(\"AdminNote\") BETWEEN 1 AND " + OrderAdminRules.AdminNoteMaxLength);
+                table.HasCheckConstraint("CK_Orders_Invoice",
+                    "(\"InvoiceCompanyName\" IS NULL AND \"InvoiceTaxCode\" IS NULL AND \"InvoiceAddress\" IS NULL) OR " +
+                    "(\"InvoiceCompanyName\" IS NOT NULL AND \"InvoiceTaxCode\" IS NOT NULL AND \"InvoiceAddress\" IS NOT NULL AND " +
+                    "char_length(\"InvoiceCompanyName\") BETWEEN 1 AND " + InvoiceRules.CompanyMax + " AND \"InvoiceTaxCode\" ~ '^[0-9]{10}(-[0-9]{3})?$' AND " +
+                    "char_length(\"InvoiceAddress\") BETWEEN 1 AND " + InvoiceRules.AddressMax + ")");
                 table.HasCheckConstraint("CK_Orders_CardMessage", "\"CardMessage\" IS NULL OR char_length(\"CardMessage\") BETWEEN 1 AND " + CardMessageRules.MaxLength);
                 table.HasCheckConstraint("CK_Orders_Phones", "\"SenderPhone\" ~ '^0[0-9]{9}$' AND \"RecipientPhone\" ~ '^0[0-9]{9}$'");
             });

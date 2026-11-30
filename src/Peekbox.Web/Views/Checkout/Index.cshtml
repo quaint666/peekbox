@@ -65,6 +65,29 @@
                     <input class="input" id="sender-email" name="senderEmail" type="email" value="@form.SenderEmail" maxlength="@CheckoutCheck.EmailMax" autocomplete="email" required aria-invalid="@Invalid("sender-email")" aria-describedby="@Described("sender-email")">
                     <partial name="_FieldError" model='(Model.ErrorFor("sender-email"), "sender-email")' />
                 </div>
+                @* F45 (wave 4b): the company invoice. The boxes show when the checkbox is ticked (CSS only, where :has is understood; else
+                   they are always shown); unticked, the server ignores them. The site records the request, it does not issue the invoice. *@
+                <div class="checkout-invoice">
+                    <label class="checkout-choice" for="invoice-requested"><input type="checkbox" id="invoice-requested" name="invoiceRequested" value="true" checked="@form.InvoiceRequested"><span>Tôi muốn xuất hóa đơn công ty</span></label>
+                    <div class="checkout-invoice__fields">
+                        <div class="field">
+                            <label class="field__label" for="invoice-company">Tên công ty hoặc đơn vị</label>
+                            <input class="input" id="invoice-company" name="invoiceCompany" value="@form.InvoiceCompany" maxlength="@InvoiceRules.CompanyMax" autocomplete="organization" aria-invalid="@Invalid("invoice-company")" aria-describedby="@Described("invoice-company")">
+                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-company"), "invoice-company")' />
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="invoice-tax-code">Mã số thuế</label>
+                            <input class="input" id="invoice-tax-code" name="invoiceTaxCode" value="@form.InvoiceTaxCode" inputmode="numeric" maxlength="20" placeholder="10 hoặc 13 chữ số" aria-invalid="@Invalid("invoice-tax-code")" aria-describedby="@Described("invoice-tax-code")">
+                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-tax-code"), "invoice-tax-code")' />
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="invoice-address">Địa chỉ xuất hóa đơn</label>
+                            <textarea class="input" id="invoice-address" name="invoiceAddress" rows="2" maxlength="@InvoiceRules.AddressMax" autocomplete="street-address" aria-invalid="@Invalid("invoice-address")" aria-describedby="@Described("invoice-address")">@form.InvoiceAddress</textarea>
+                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-address"), "invoice-address")' />
+                        </div>
+                        <p class="checkout-hint meta">Bạn chịu trách nhiệm về thông tin đã nhập. Chúng tôi ghi nhận yêu cầu xuất hóa đơn cùng đơn hàng; xem thêm ở Điều khoản.</p>
+                    </div>
+                </div>
             </fieldset>
 
             <fieldset class="card checkout-set">

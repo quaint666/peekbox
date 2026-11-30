@@ -232,3 +232,13 @@
     .resume__inner { flex-direction: row; align-items: center; justify-content: space-between; }
     .resume__actions .btn { flex: none; }
 }
+
+/* F30 (wave 4b): the latest approved reviews, three cards in a row from 900 px. Not drawn at all while there are none. */
+.home-reviews { padding-block: var(--space-6); }
+.home-reviews__title { margin: 0 0 var(--space-4); font-size: var(--title-md); }
+.home-reviews__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.home-reviews__item { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); }
+.home-reviews__stars { margin: 0; color: var(--color-warn-text); letter-spacing: 1px; }
+.home-reviews__text { margin: 0; flex: 1; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.home-reviews__who { margin: 0; }
+@media (min-width: 900px) { .home-reviews__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

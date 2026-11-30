@@ -133,3 +133,20 @@
 .recent__photo { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-border-soft); filter: var(--photo-filter); }
 .recent__name { font-size: var(--text-sm); font-weight: 600; }
 @media (hover: hover) { .recent__link:hover .recent__name { text-decoration: underline; } }
+
+/* F30 (wave 4b): the reviews box. The list is plain text; the stars are characters, with the number written out for a screen reader. */
+.reviews { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-lg); }
+.reviews__title { margin: 0; font-size: var(--text-xl); }
+.reviews__sub { margin: var(--space-3) 0 0; font-size: var(--text-lg); }
+.reviews__summary, .reviews__empty, .reviews__note { margin: 0; }
+.reviews__avg { font-size: var(--title-md); }
+.reviews__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.reviews__item { padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); }
+.reviews__head { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.reviews__stars { color: var(--color-warn-text); letter-spacing: 1px; }
+.reviews__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.reviews__form { display: flex; flex-direction: column; gap: var(--space-3); max-width: 560px; }
+.reviews__rating { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; border: 0; }
+.reviews__star { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); }
+.reviews__star label { cursor: pointer; }
+.reviews__form .btn { align-self: flex-start; min-height: 48px; }
