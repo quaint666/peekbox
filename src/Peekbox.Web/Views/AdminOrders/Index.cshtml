@@ -40,9 +40,26 @@
         <p class="alert admin-note" role="alert">@Model.Error</p>
     }
 
+    @if (Model.Attention is { Any: true } attention)
+    {
+        @* Wave 3: what needs an eye, from every day. Each chip is a link to the list that shows it. *@
+        <section class="admin-attention" aria-labelledby="attention-title">
+            <h2 class="admin-attention__title" id="attention-title">Cần xử lý</h2>
+            <ul class="admin-attention__list">
+                @if (attention.NewOrders > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminOrders(null, "new", null, null)"><strong>@attention.NewOrders</strong> đơn mới</a></li> }
+                @if (attention.Unpaid > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminOrders(null, null, null, null, "unpaid")"><strong>@attention.Unpaid</strong> đơn chờ thanh toán ZaloPay</a></li> }
+                @if (attention.Refund > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminOrders(null, null, null, null, "refund")"><strong>@attention.Refund</strong> đơn huỷ cần hoàn tiền</a></li> }
+                @if (attention.SoldOut > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminItems(null, "out", null, null)"><strong>@attention.SoldOut</strong> món hết hàng</a></li> }
+                @if (attention.LowStock > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminItems(null, "low", null, null)"><strong>@attention.LowStock</strong> món sắp hết</a></li> }
+                @if (attention.PastDate > 0) { <li><a class="admin-attention__chip" href="@SiteLinks.AdminItems(null, "expired", null, null)"><strong>@attention.PastDate</strong> món quá hạn dùng</a></li> }
+            </ul>
+        </section>
+    }
+
     <form class="admin-filters" id="order-filters" method="get" action="@SiteLinks.AdminOrdersPath">
         @* Enter in the search box presses the first submit button of the form: this hidden one. *@
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Tìm</button>
+        @if (Model.PayKey.Length > 0) { <input type="hidden" name="pay" value="@Model.PayKey"> }
         @* Two links that change only the day (a plain link: it works without a script). The current one is marked. *@
         <div class="admin-days" role="group" aria-label="Ngày giao">
             <a class="admin-days__chip" href="@Model.DayLink(Model.Today)" aria-current="@(Model.IsToday ? "true" : null)">Hôm nay</a>

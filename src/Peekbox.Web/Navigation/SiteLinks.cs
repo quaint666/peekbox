@@ -130,11 +130,12 @@ public static class SiteLinks
 
     // The orders list with its filters and the open order in the address. "date" is always written, even empty (every day), so
     // that an address without it can mean "today".
-    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order)
+    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order, string? pay = null)
     {
         var parts = new List<string> { "date=" + (date is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "") };
         if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
         if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(pay)) { parts.Add("pay=" + Uri.EscapeDataString(pay)); }
         if (order is { } o) { parts.Add("order=" + o.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
         return AdminOrdersPath + "?" + string.Join("&", parts);
     }
