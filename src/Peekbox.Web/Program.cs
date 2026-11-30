@@ -143,6 +143,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// A change that does not come from one of our own pages is refused before any action runs (Security/FetchMetadataCheck.cs).
+app.UseMiddleware<FetchMetadataCheck>();
+
 app.UseRouting();
 
 // After routing, so the sign-in cookie is read for the chosen endpoint; only [Authorize] actions ask for it.
