@@ -1,0 +1,42 @@
+# Weekly update pull requests, one per package system, with minor and patch updates grouped into one. Majors of the runtime's own
+# packages and images are ignored on purpose (docs/decisions.md, 2026-11-30): they move when the project moves to a new .NET.
+# Dependabot adds its own "dependencies" label; nothing here needs a label that does not exist yet.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { update-types: [minor, patch] }
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      nuget: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /src/Peekbox.Web
+    schedule: { interval: weekly }
+    groups:
+      npm: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      images: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "dotnet/*"   # Dependabot names these images without the registry: dotnet/sdk, dotnet/aspnet
+        update-types: ["version-update:semver-major"]
