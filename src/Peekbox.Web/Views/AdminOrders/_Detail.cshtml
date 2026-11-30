@@ -89,4 +89,30 @@
             <p class="admin-hint" id="note-hint">Chỉ cửa hàng thấy ghi chú này, khách hàng không thấy.</p>
         </div>
     </form>
+    @if (Model.CanReverify || Model.CanMarkRefunded)
+    {
+        @* Wave 2: two separate small forms (a form cannot sit inside the one above). *@
+        <div class="admin-detail__form admin-detail__pay">
+            @if (Model.CanReverify)
+            {
+                <form method="post" action="@SiteLinks.AdminOrderReverifyPath(order.Id)" asp-antiforgery="true">
+                    <input type="hidden" name="filterDate" value="@Model.DateValue">
+                    <input type="hidden" name="filterStatus" value="@Model.StatusKey">
+                    <input type="hidden" name="filterQ" value="@Model.Search">
+                    <button type="submit" class="btn btn--outline">Kiểm tra lại thanh toán</button>
+                    <p class="admin-hint">Hỏi ZaloPay xem đơn này đã được trả chưa. Dùng khi khách nói đã trả mà đơn vẫn chưa thanh toán.</p>
+                </form>
+            }
+            @if (Model.CanMarkRefunded)
+            {
+                <form method="post" action="@SiteLinks.AdminOrderRefundedPath(order.Id)" asp-antiforgery="true">
+                    <input type="hidden" name="filterDate" value="@Model.DateValue">
+                    <input type="hidden" name="filterStatus" value="@Model.StatusKey">
+                    <input type="hidden" name="filterQ" value="@Model.Search">
+                    <button type="submit" class="btn btn--outline">Đã hoàn tiền cho khách</button>
+                    <p class="admin-hint">Bấm sau khi đã hoàn tiền trong cổng ZaloPay. Nút này chỉ ghi lại, không hoàn tiền thật.</p>
+                </form>
+            }
+        </div>
+    }
 </aside>

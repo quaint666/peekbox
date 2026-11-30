@@ -23,7 +23,7 @@ public sealed class ZaloPayUnavailableException(string message, Exception? inner
 // The two calls the shop makes (the third, the callback, comes to us). Behind an interface so the tests answer instead of ZaloPay.
 public interface IZaloPayGateway
 {
-    Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, CancellationToken cancellationToken = default);
+    Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, int expireSeconds, CancellationToken cancellationToken = default);
 
     Task<ZaloPayQueried> QueryAsync(string appTransId, CancellationToken cancellationToken = default);
 }
@@ -43,19 +43,20 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         [property: JsonPropertyName("app_trans_id")] string AppTransId, [property: JsonPropertyName("app_time")] long AppTime,
         [property: JsonPropertyName("amount")] long Amount, [property: JsonPropertyName("description")] string Description,
         [property: JsonPropertyName("embed_data")] string EmbedData, [property: JsonPropertyName("item")] string Item,
-        [property: JsonPropertyName("callback_url")] string CallbackUrl, [property: JsonPropertyName("mac")] string Mac);
+        [property: JsonPropertyName("callback_url")] string CallbackUrl, [property: JsonPropertyName("expire_duration_seconds")] int ExpireSeconds,
+        [property: JsonPropertyName("mac")] string Mac);
 
     private sealed record QueryRequest(
         [property: JsonPropertyName("app_id")] long AppId, [property: JsonPropertyName("app_trans_id")] string AppTransId,
         [property: JsonPropertyName("mac")] string Mac);
 
-    public async Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, CancellationToken cancellationToken = default)
+    public async Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, int expireSeconds, CancellationToken cancellationToken = default)
     {
         const string embedData = "{}";
         const string item = "[]";
         var appTime = clock.GetUtcNow().ToUnixTimeMilliseconds();
         var body = new CreateRequest(
-            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl,
+            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl, expireSeconds,
             ZaloPaySigner.Create(options, appTransId, AppUser, amount, appTime, embedData, item));
 
         var json = await PostAsync("v2/create", body, cancellationToken);
@@ -123,4 +124,11 @@ public static class AppTransId
 
     public static string New(DateOnly vietnamDay, int orderId, DateTimeOffset now) =>
         $"{vietnamDay:yyMMdd}_{orderId}_{now.ToUnixTimeMilliseconds()}";
+
+    // When an attempt was made, read back from its id (null when the id is not one of ours).
+    public static DateTimeOffset? TimeOf(string? appTransId) =>
+        appTransId?.Split('_') is [_, _, var ms] && long.TryParse(ms, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var millis)
+            && millis <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
+            ? DateTimeOffset.FromUnixTimeMilliseconds(millis)
+            : null;
 }

@@ -61,6 +61,8 @@ if (paymentSettings.ZaloPay is { } zaloPay)
 }
 
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<OrderCancelling>();
+builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
 builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
@@ -72,6 +74,8 @@ builder.Services.AddSingleton<RateLimits>();
 builder.Services.AddSingleton(ShopInfo.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<HamperRetention>();
 builder.Services.AddHostedService<HamperPurgeService>();
+builder.Services.AddSingleton<UnpaidOrderExpiry>();
+builder.Services.AddHostedService(services => services.GetRequiredService<UnpaidOrderExpiry>());
 
 // The season banner (Banner:Occasion names the occasion whose banner shows, empty for none). See Services/SeasonBanner.cs.
 builder.Services.AddSingleton(new CurrentBanner(SeasonBanner.Load(builder.Configuration["Banner:Occasion"], SeedData.HampersFilePath)));

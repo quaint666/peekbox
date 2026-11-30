@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
+using Peekbox.Web.Services.ZaloPay;
 
 namespace Peekbox.Web.Services;
 
@@ -27,7 +28,7 @@ public enum StatusChange
 
 // The orders of the admin (F57): the list with its filters, one order, and moving an order one step forward. Every write is one
 // conditional UPDATE on the status that was read, so two people (or two tabs) moving the same order cannot both win.
-public sealed class AdminOrders(PeekboxDbContext db)
+public sealed class AdminOrders(PeekboxDbContext db, OrderCancelling cancelling, ZaloPayPayments payments)
 {
     // A day cannot hold more than 90 orders today (OrdersPerWindow 30, three windows); the cap is for when that setting is raised.
     public const int ListLimit = 500;
@@ -135,7 +136,7 @@ public sealed class AdminOrders(PeekboxDbContext db)
 
         if (to == OrderStatus.Cancelled && CanCancel(from))
         {
-            return await CancelAsync(id, from, tracking, note, cancellationToken);
+            return await cancelling.CancelAsync(id, from, tracking, note, keepTexts: false, cancellationToken);
         }
 
         if (Next(from) != to)
@@ -161,46 +162,14 @@ public sealed class AdminOrders(PeekboxDbContext db)
         return now is null ? StatusChange.NotFound : now.Status != from ? StatusChange.Stale : StatusChange.PaymentMissing;
     }
 
-    // F70. One transaction: the status goes to Đã huỷ (one UPDATE that also checks the status the form was opened with, so a
-    // double click or two tabs cancel once), then every line goes back to stock and the discount code gets its use back. The
-    // payment is not touched: a paid ZaloPay order stays "paid" and the detail panel says the money is owed back (refund is
-    // bookkeeping, done in ZaloPay's portal). Stock rows are updated in product-id order, as when an order is placed, so two
-    // cancels and an order cannot deadlock.
-    private async Task<StatusChange> CancelAsync(int id, OrderStatus from, string? tracking, string? note, CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var moved = await db.Orders
-            .Where(o => o.Id == id && o.Status == from)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(o => o.Status, OrderStatus.Cancelled)
-                .SetProperty(o => o.TrackingCode, tracking)
-                .SetProperty(o => o.AdminNote, note), cancellationToken);
-        if (moved == 0)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            var now = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status }).SingleOrDefaultAsync(cancellationToken);
-            return now is null ? StatusChange.NotFound : StatusChange.Stale;
-        }
+    // Wave 2 (Bloomy's re-verify): asks ZaloPay about the order, whatever its status (a payment can arrive after a cancel).
+    public Task<PayCheck> ReverifyAsync(int id, CancellationToken cancellationToken = default) => payments.ConfirmAsync(id, cancellationToken);
 
-        var lines = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == id)
-            .GroupBy(i => i.ProductId).Select(g => new { ProductId = g.Key, Quantity = g.Sum(i => i.Quantity) })
-            .OrderBy(g => g.ProductId).ToListAsync(cancellationToken);
-        foreach (var line in lines)
-        {
-            await db.Products.Where(p => p.Id == line.ProductId)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + line.Quantity), cancellationToken);
-        }
-
-        var code = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => o.CouponCode).SingleAsync(cancellationToken);
-        if (code is not null)
-        {
-            await db.Coupons.Where(c => c.Code == code && c.Uses > 0)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Uses, c => c.Uses - 1), cancellationToken);
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return StatusChange.Saved;
-    }
+    // Wave 2 (refund is bookkeeping, like Bloomy): after the money was returned in ZaloPay's portal, the cancelled and paid order is
+    // marked refunded. One UPDATE, only from paid on a cancelled order, so it cannot be done twice or before the order was cancelled.
+    public async Task<bool> MarkRefundedAsync(int id, CancellationToken cancellationToken = default) =>
+        await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.PaymentStatus, PaymentStatus.Refunded), cancellationToken) == 1;
 
     private static string? Normalize(string? text)
     {

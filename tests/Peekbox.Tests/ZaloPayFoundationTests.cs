@@ -237,7 +237,7 @@ public class ZaloPayFoundationTests
     {
         var (client, fake) = Client((_, _) => Task.FromResult(Json("{\"return_code\":1,\"return_message\":\"Giao dich thanh cong\",\"order_url\":\"https://pay.example/x\",\"zp_trans_token\":\"t\"}")));
 
-        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn");
+        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn", 1800);
 
         Assert.True(created.Succeeded);
         Assert.Equal("https://pay.example/x", created.OrderUrl);
@@ -248,6 +248,7 @@ public class ZaloPayFoundationTests
         Assert.Equal(150000, body.GetProperty("amount").GetInt64());
         Assert.Equal(1700000000000, body.GetProperty("app_time").GetInt64());
         Assert.Equal("https://peekbox.example/api/payments/zalopay/ipn", body.GetProperty("callback_url").GetString());
+        Assert.Equal(1800, body.GetProperty("expire_duration_seconds").GetInt32());
         Assert.Equal("84964425c77b1e6b7187777436f6d2b384cfbe2a7a22cd02518dbabcf4983480", body.GetProperty("mac").GetString());
         Assert.DoesNotContain("key-one", call.Body);
         Assert.DoesNotContain("key-two", call.Body);
@@ -258,7 +259,7 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => Task.FromResult(Json("{\"return_code\":-49,\"return_message\":\"Giao dich bi tu choi\"}")));
 
-        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i");
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800);
 
         Assert.False(created.Succeeded);
         Assert.Equal(-49, created.ReturnCode);
@@ -303,7 +304,7 @@ public class ZaloPayFoundationTests
         var (client, _) = Client((_, _) => Task.FromResult(Json(body, (HttpStatusCode)status)));
 
         await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a"));
-        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i"));
+        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i", 1800));
     }
 
     [Fact]

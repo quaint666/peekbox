@@ -17,11 +17,18 @@ public sealed record ZaloPayOptions(string Endpoint, long AppId, string Key1, st
 // the setting and the reason, never the value.
 public sealed class PaymentSettings
 {
-    private PaymentSettings(PaymentMode mode, ZaloPayOptions? zaloPay)
+    // How long an unpaid ZaloPay order is held before it is cancelled and its items go back to stock (decision 2026-11-30:
+    // 30 minutes; setting Payment:UnpaidHoldMinutes, 5 to 1440). Also the time ZaloPay keeps the payment link open.
+    public const int DefaultHoldMinutes = 30;
+
+    private PaymentSettings(PaymentMode mode, ZaloPayOptions? zaloPay, TimeSpan hold)
     {
         Mode = mode;
         ZaloPay = zaloPay;
+        UnpaidHold = hold;
     }
+
+    public TimeSpan UnpaidHold { get; }
 
     public PaymentMode Mode { get; }
 
@@ -31,16 +38,25 @@ public sealed class PaymentSettings
     public bool UsesZaloPay => Mode == PaymentMode.ZaloPay;
 
     // The tests build their own.
-    public static PaymentSettings StandIn { get; } = new(PaymentMode.StandIn, null);
+    public static PaymentSettings StandIn { get; } = new(PaymentMode.StandIn, null, TimeSpan.FromMinutes(DefaultHoldMinutes));
 
-    public static PaymentSettings For(ZaloPayOptions options) => new(PaymentMode.ZaloPay, options);
+    public static PaymentSettings For(ZaloPayOptions options, int holdMinutes = DefaultHoldMinutes) =>
+        new(PaymentMode.ZaloPay, options, TimeSpan.FromMinutes(holdMinutes));
 
     public static PaymentSettings FromConfiguration(IConfiguration configuration)
     {
         var raw = configuration["Payment:Mode"]?.Trim();
+        var holdText = configuration["Payment:UnpaidHoldMinutes"]?.Trim();
+        var holdMinutes = DefaultHoldMinutes;
+        if (!string.IsNullOrEmpty(holdText)
+            && (!int.TryParse(holdText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out holdMinutes) || holdMinutes is < 5 or > 1440))
+        {
+            throw new InvalidOperationException("Payment:UnpaidHoldMinutes must be a whole number of minutes from 5 to 1440.");
+        }
+
         if (string.IsNullOrEmpty(raw) || raw.Equals(nameof(PaymentMode.StandIn), StringComparison.OrdinalIgnoreCase))
         {
-            return StandIn;
+            return new PaymentSettings(PaymentMode.StandIn, null, TimeSpan.FromMinutes(holdMinutes));
         }
 
         if (!raw.Equals(nameof(PaymentMode.ZaloPay), StringComparison.OrdinalIgnoreCase))
@@ -99,7 +115,7 @@ public sealed class PaymentSettings
             throw new InvalidOperationException("Payment:Mode is ZaloPay, but " + string.Join("; ", problems) + ".");
         }
 
-        return new PaymentSettings(PaymentMode.ZaloPay, new ZaloPayOptions(endpoint.TrimEnd('/'), appId, key1, key2));
+        return new PaymentSettings(PaymentMode.ZaloPay, new ZaloPayOptions(endpoint.TrimEnd('/'), appId, key1, key2), TimeSpan.FromMinutes(holdMinutes));
     }
 
     // The address is joined with a path ("/v2/create"), so it must be a bare origin: https, or http only for localhost (a fake

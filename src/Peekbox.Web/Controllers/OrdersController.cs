@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
 using Peekbox.Web.Services;
+using Peekbox.Web.Services.ZaloPay;
 
 namespace Peekbox.Web.Controllers;
 
@@ -9,7 +10,7 @@ namespace Peekbox.Web.Controllers;
 // link in the email (F61) and the track page (F60). Anyone with the address can read it, like a parcel link, so it is
 // kept out of search engines (noindex), out of other sites' logs (Referrer-Policy: no-referrer, on every page) and out
 // of shared caches (no-store).
-public class OrdersController(OrderService orders) : Controller
+public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, RateLimits rateLimits) : Controller
 {
     [HttpGet(SiteLinks.OrdersPath + "/{token}")]
     [HttpHead(SiteLinks.OrdersPath + "/{token}")]
@@ -23,7 +24,9 @@ public class OrdersController(OrderService orders) : Controller
         }
 
         ViewData["NoIndex"] = true;
-        return View(new OrderPageModel(order, await orders.ImagesAsync(order, cancellationToken)));
+        // The payment link and the notice are shown once, right after the click that made them (TempData).
+        return View(new OrderPageModel(
+            order, await orders.ImagesAsync(order, cancellationToken), TempData[PayUrlKey] as string, zaloPay.IsOn, TempData[PayNoticeKey] as string));
     }
 
     // F49: the payment-failed page. Only for an order whose ZaloPay payment failed; any other order (paid, cash,
@@ -46,12 +49,18 @@ public class OrdersController(OrderService orders) : Controller
 
         ViewData["NoIndex"] = true;
         ViewData["StillFailed"] = TempData.ContainsKey(StillFailedKey);
+        ViewData["ZaloPayOn"] = zaloPay.IsOn;
         return View(new OrderPageModel(order, new Dictionary<int, string>()));
     }
 
     [HttpPost(SiteLinks.OrdersPath + "/{token}/payment/retry")]
     public async Task<IActionResult> Retry(string token, CancellationToken cancellationToken)
     {
+        if (zaloPay.IsOn)
+        {
+            return await StartAsync(token, cancellationToken);
+        }
+
         var fix = await orders.RetryPaymentAsync(token, cancellationToken);
         if (fix == PaymentFix.StillFailed)
         {
@@ -59,6 +68,51 @@ public class OrdersController(OrderService orders) : Controller
             return LocalRedirect(SiteLinks.OrderPayment(token));
         }
 
+        return LocalRedirect(SiteLinks.Order(token));
+    }
+
+    // ZaloPay mode: a new payment attempt, then the order page with the link to pay (a link, not a redirect from this form, so the
+    // site's form-action rule is not in the way). Reached from the order page's button and from "Thử thanh toán lại".
+    [HttpPost(SiteLinks.OrdersPath + "/{token}/payment/start")]
+    public async Task<IActionResult> StartAsync(string token, CancellationToken cancellationToken)
+    {
+        if (!rateLimits.TryOrder(HttpContext))
+        {
+            TempData[PayNoticeKey] = TooManyTries;
+            return LocalRedirect(SiteLinks.Order(token));
+        }
+
+        var start = await zaloPay.StartAsync(token, cancellationToken);
+        switch (start.Outcome)
+        {
+            case StartOutcome.Started:
+                TempData[PayUrlKey] = start.Url;
+                return LocalRedirect(SiteLinks.Order(token));
+            case StartOutcome.Unavailable:
+                TempData[StillFailedKey] = true;
+                return LocalRedirect(SiteLinks.OrderPayment(token));
+            default:
+                return LocalRedirect(SiteLinks.Order(token));
+        }
+    }
+
+    // "Tôi đã thanh toán": asks ZaloPay what happened; the click alone never marks anything paid.
+    [HttpPost(SiteLinks.OrdersPath + "/{token}/payment/verify")]
+    public async Task<IActionResult> Verify(string token, CancellationToken cancellationToken)
+    {
+        if (!rateLimits.TryOrder(HttpContext))
+        {
+            TempData[PayNoticeKey] = TooManyTries;
+            return LocalRedirect(SiteLinks.Order(token));
+        }
+
+        TempData[PayNoticeKey] = await zaloPay.ConfirmAsync(token, cancellationToken) switch
+        {
+            PayCheck.Paid => "Đã nhận được thanh toán của bạn, cảm ơn bạn.",
+            PayCheck.NotYet => "ZaloPay chưa báo đơn này đã được thanh toán. Nếu bạn vừa trả xong, hãy đợi một chút rồi bấm lại.",
+            PayCheck.Unavailable => "Chưa kết nối được ZaloPay để kiểm tra. Bạn thử lại sau ít phút.",
+            _ => null,
+        };
         return LocalRedirect(SiteLinks.Order(token));
     }
 
@@ -70,4 +124,7 @@ public class OrdersController(OrderService orders) : Controller
     }
 
     private const string StillFailedKey = "paymentStillFailed";
+    private const string PayUrlKey = "payUrl";
+    private const string PayNoticeKey = "payNotice";
+    private const string TooManyTries = "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.";
 }

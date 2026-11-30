@@ -7,8 +7,14 @@ namespace Peekbox.Web.Models.Admin;
 // The orders screen (F57; mockups 02 and state 14). Selected is the open order (the one in the address, else the first of the
 // list); it may be an order that the filters do not show.
 public sealed record AdminOrdersViewModel(
-    AdminOrderFilter Filter, AdminOrderList List, Order? Selected, string? Notice, string? Error, DateOnly Today)
+    AdminOrderFilter Filter, AdminOrderList List, Order? Selected, string? Notice, string? Error, DateOnly Today, bool ZaloPayOn = false)
 {
+    // The "check the payment again" button: ZaloPay payments are on and the open order has an attempt that is not paid.
+    public bool CanReverify => ZaloPayOn && Selected is { PaymentMethod: PaymentMethod.ZaloPay, AppTransId: not null, PaymentStatus: PaymentStatus.Pending or PaymentStatus.Failed };
+
+    // A cancelled order that was paid: the money is owed back, and the button records that it was returned.
+    public bool CanMarkRefunded => Selected is { PaymentMethod: PaymentMethod.ZaloPay, Status: OrderStatus.Cancelled, PaymentStatus: PaymentStatus.Paid };
+
     public string DateValue => Filter.Date is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "";
 
     public string StatusKey => Filter.Status is { } s ? OrderLabels.Key(s) : "";

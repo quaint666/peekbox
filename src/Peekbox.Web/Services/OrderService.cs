@@ -39,7 +39,7 @@ public sealed record WardOption(int Id, string Name, long FeeVnd);
 // Places an order (F48): the one place an order is written. All or nothing, in one transaction: the hamper is priced
 // again on the server, every rule is checked again, the stock is taken, the order and its lines are saved with copies
 // of everything that can change later, and the hamper is marked as ordered. The browser never sends a price.
-public sealed class OrderService(PeekboxDbContext db, HamperService hampers, BuilderLimits limits, DeliveryCapacity capacity, PaymentStandIn payments, TimeProvider clock)
+public sealed class OrderService(PeekboxDbContext db, HamperService hampers, BuilderLimits limits, DeliveryCapacity capacity, PaymentStandIn payments, ZaloPay.PaymentSettings paymentSettings, TimeProvider clock)
 {
     public async Task<PlaceResult> PlaceAsync(string? hamperToken, OrderRequest request, CancellationToken cancellationToken = default)
     {
@@ -148,8 +148,11 @@ public sealed class OrderService(PeekboxDbContext db, HamperService hampers, Bui
             Token = SecretToken.New(),
             Status = OrderStatus.New,
             PaymentMethod = request.Payment,
-            // ZaloPay is a stand-in (decision 2026-11-11): marked paid at once. Cash is paid to the courier.
-            PaymentStatus = request.Payment == PaymentMethod.ZaloPay ? (payments.Fails ? PaymentStatus.Failed : PaymentStatus.Paid) : PaymentStatus.Pending,
+            // Payment:Mode StandIn (decision 2026-11-11): a ZaloPay order is marked paid at once. Payment:Mode ZaloPay: it waits (pending)
+            // until ZaloPay says it was paid. Cash is paid to the courier.
+            PaymentStatus = request.Payment == PaymentMethod.ZaloPay
+                ? (paymentSettings.UsesZaloPay ? PaymentStatus.Pending : payments.Fails ? PaymentStatus.Failed : PaymentStatus.Paid)
+                : PaymentStatus.Pending,
             SenderName = request.SenderName,
             SenderPhone = request.SenderPhone,
             SenderEmail = request.SenderEmail,
