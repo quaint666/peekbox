@@ -109,15 +109,44 @@ public class OrderEmailBuildTests
     }
 
     [Fact]
-    public async Task The_stand_in_writes_the_email_to_the_log_and_sends_nothing()
+    public async Task The_stand_in_writes_the_email_to_the_log_and_sends_nothing_when_LogBody_is_on()
     {
         var logger = new ListLogger();
 
-        await new LogEmailSender(logger).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"));
+        await new LogEmailSender(logger, logBody: true).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"));
 
         var line = Assert.Single(logger.Lines);
         Assert.StartsWith("Information: Email (stand-in, not sent) to ten@example.com: Chủ đề", line);
         Assert.Contains("Nội dung\ndòng hai", line);
+    }
+
+    [Theory]
+    [InlineData("ten@example.com", "example.com")]
+    [InlineData("a@b@c.vn", "c.vn")]
+    [InlineData("no-at-sign", "(no domain)")]
+    [InlineData("ends@", "(no domain)")]
+    public async Task With_LogBody_off_the_log_keeps_no_name_address_or_text(string to, string domain)
+    {
+        var logger = new ListLogger();
+
+        await new LogEmailSender(logger, logBody: false).SendAsync(new EmailMessage(to, "Chủ đề", "Nguyễn Văn A, 12 Lê Lợi, 0912345678"));
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Contains($"to an address at {domain}: Chủ đề", line);
+        Assert.DoesNotContain("Nguyễn", line);
+        Assert.DoesNotContain("Lê Lợi", line);
+        Assert.DoesNotContain("0912345678", line);
+        Assert.DoesNotContain(to.Split('@')[0] + "@", line);
+    }
+
+    [Fact]
+    public void The_log_text_is_off_in_the_shipped_settings_and_on_in_development()
+    {
+        var shipped = File.ReadAllText(Path.Combine(RepoRoot.Path, "src", "Peekbox.Web", "appsettings.json"));
+        var development = File.ReadAllText(Path.Combine(RepoRoot.Path, "src", "Peekbox.Web", "appsettings.Development.json"));
+
+        Assert.DoesNotContain("LogBody", shipped);   // absent means off
+        Assert.Matches(@"""LogBody"":\s*true", development);
     }
 }
 

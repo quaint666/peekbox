@@ -49,7 +49,9 @@ builder.Services.AddScoped<ReadyHampers>();
 builder.Services.AddSingleton(PaymentStandIn.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<AdminOrders>();
-builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+// The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
+builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
+    services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));
 builder.Services.AddScoped<OrderMailer>();
 builder.Services.AddSingleton(DeliveryLimit.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<DeliveryCapacity>();
