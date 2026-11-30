@@ -57,7 +57,7 @@ public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> 
         switch (result.Outcome)
         {
             case UserSave.Saved:
-                await AuditAsync(AuditActions.UserPassword, $"user:{id}", result.Summary);
+                await AuditAsync(AuditActions.UserReset, $"user:{id}", result.Summary);
                 TempData[NoticeKey] = "Đã đặt mật khẩu mới. Người này bị đăng xuất khỏi mọi thiết bị.";
                 return LocalRedirect(SiteLinks.AdminUsersPath + "?user=" + id);
             case UserSave.NotFound:

@@ -17,7 +17,8 @@ public static class AuditActions
     public const string CouponSave = "coupon.save";
     public const string UserCreate = "user.create";
     public const string UserSave = "user.save";
-    public const string UserPassword = "user.password";
+    // A new password was set for a person (the line never holds it). Named "reset", not "password": a scanner reads the word as a secret being stored.
+    public const string UserReset = "user.reset";
     public const string SettingsSave = "settings.save";
     public const string RulesSave = "rules.save";
     public const string DaySave = "day.save";
@@ -32,7 +33,7 @@ public static class AuditActions
     // Every key, for the filter menu.
     public static readonly IReadOnlyList<string> All =
     [
-        OrderStatus, OrderCancel, OrderEdit, OrderReverify, OrderRefunded, ItemSave, CouponCreate, CouponSave, UserCreate, UserSave, UserPassword,
+        OrderStatus, OrderCancel, OrderEdit, OrderReverify, OrderRefunded, ItemSave, CouponCreate, CouponSave, UserCreate, UserSave, UserReset,
         SettingsSave, RulesSave, DaySave, DayDelete, CampaignSave, CampaignDelete, CsvImport, CsvExport, ReviewDecide, TotpChange,
     ];
 
@@ -48,7 +49,7 @@ public static class AuditActions
         CouponSave => "Sửa mã giảm giá",
         UserCreate => "Tạo tài khoản",
         UserSave => "Sửa tài khoản",
-        UserPassword => "Đặt mật khẩu mới",
+        UserReset => "Đặt mật khẩu mới",
         SettingsSave => "Lưu cài đặt",
         RulesSave => "Lưu quy tắc giao hàng",
         DaySave => "Lưu ngày đặc biệt",

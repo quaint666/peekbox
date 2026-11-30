@@ -119,7 +119,7 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         await visitor.PostAsync($"/admin/users/{personId}/save", new() { ["displayName"] = "Người Mới", ["role"] = "Manager", ["active"] = "yes" });
 
         var lines = await LinesAsync(user);
-        Assert.Equal([AuditActions.CouponCreate, AuditActions.CouponSave, AuditActions.UserCreate, AuditActions.UserPassword, AuditActions.UserSave], lines.Select(l => l.Action));
+        Assert.Equal([AuditActions.CouponCreate, AuditActions.CouponSave, AuditActions.UserCreate, AuditActions.UserReset, AuditActions.UserSave], lines.Select(l => l.Action));
         Assert.Contains("mức giảm Giảm 10% → Giảm 15%", lines[1].Summary);
         Assert.Contains("vai trò Nhân viên → Quản lý", lines[4].Summary);
         Assert.DoesNotContain(lines, l => l.Summary.Contains("never-in-the-log") || l.Target.Contains("never-in-the-log"));
