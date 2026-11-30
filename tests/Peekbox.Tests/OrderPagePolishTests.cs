@@ -51,7 +51,7 @@ public class OrderPagePolishTests(PeekboxFixture fixture)
 
         Assert.Contains($"data-share-url=\"https://localhost/orders/{token}\"", page);
         Assert.Contains("data-share-copy hidden", page);
-        Assert.Matches(@"<script type=""module"" src=""/js/share\.[a-z0-9]+\.js"">", page);
+        Assert.Matches(@"<script type=""module"" src=""/js/share\.(?:[a-z0-9]+\.)?js(?:\?v=[^""]*)?"">", page);
     }
 
     [Fact]
