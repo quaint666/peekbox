@@ -38,6 +38,13 @@ dotnet run --project src/Peekbox.Web                   # starts the site; the ad
 
 Run `npm run build` in `src/Peekbox.Web` after you change a `.ts` file (or `npm run watch` to do it on every save).
 
+Two checks you run on purpose (Node 22 or later, no package to install; they are not part of `dotnet test` or CI):
+
+```
+node tools/cross-browser-check.mjs http://localhost:5090 --shots tools/shots   # the pages in real Firefox and WebKit at 1440, 390 and 360 px (needs the site running in Development; pictures go to the ignored folder tools/shots)
+node tools/smoke-check.mjs https://the-site --header "X-Forwarded-Proto: https"   # after a deploy: health, pages, headers, cookies, the cross-site refusal (see the top of the file for staging)
+```
+
 ## License
 
 [MIT](LICENSE).

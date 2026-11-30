@@ -23,3 +23,6 @@ obj/
 # The TypeScript build output (npm run build in src/Peekbox.Web)
 src/Peekbox.Web/wwwroot/js/
 *.tsbuildinfo
+
+# Pictures from tools/cross-browser-check.mjs --shots tools/shots
+tools/shots/
