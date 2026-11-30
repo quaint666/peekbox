@@ -134,6 +134,10 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             order.Property(o => o.TrackingCode).HasMaxLength(OrderAdminRules.TrackingCodeMaxLength);
             order.Property(o => o.AdminNote).HasMaxLength(OrderAdminRules.AdminNoteMaxLength);
             order.Property(o => o.CouponCode).HasMaxLength(Coupon.CodeMaxLength);
+            order.Property(o => o.AppTransId).HasMaxLength(Services.ZaloPay.AppTransId.MaxLength);
+            order.Property(o => o.ZpTransId).HasMaxLength(40);
+            // The callback finds the order by this; PostgreSQL lets many rows hold null.
+            order.HasIndex(o => o.AppTransId).IsUnique();
             // The admin's day view (M6) lists orders by delivery date; the track page finds one by id and phone.
             order.HasIndex(o => o.DeliveryDate);
             order.HasOne(o => o.Ward).WithMany().HasForeignKey(o => o.WardId).OnDelete(DeleteBehavior.Restrict);

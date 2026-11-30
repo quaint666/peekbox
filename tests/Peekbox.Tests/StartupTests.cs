@@ -92,6 +92,15 @@ public class StartupWarningsTests
     }
 
     [Fact]
+    public void ZaloPay_mode_no_longer_says_that_payment_is_a_stand_in()
+    {
+        var warnings = Find("Production", Ready.Append(("Payment:Mode", "ZaloPay")).ToArray());
+
+        Assert.DoesNotContain(warnings, w => w.StartsWith("Payment is a stand-in", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.StartsWith("Email is a stand-in", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_site_with_every_setting_still_says_what_is_a_stand_in()
     {
         var warnings = Find("Production", Ready);

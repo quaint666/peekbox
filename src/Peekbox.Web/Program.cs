@@ -10,6 +10,7 @@ using Peekbox.Web.Navigation;
 using Peekbox.Web.Security;
 using Peekbox.Web.Security.Admin;
 using Peekbox.Web.Services;
+using Peekbox.Web.Services.ZaloPay;
 using Peekbox.Web.Services.Email;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,6 +48,18 @@ builder.Services.AddScoped<HamperService>();
 builder.Services.AddScoped<ItemCatalog>();
 builder.Services.AddScoped<ReadyHampers>();
 builder.Services.AddSingleton(PaymentStandIn.FromConfiguration(builder.Configuration));
+
+// Payment:Mode StandIn (the default) or ZaloPay. ZaloPay mode needs its settings, checked now so a wrong one stops the site at
+// start; see Services/ZaloPay/PaymentSettings.cs.
+var paymentSettings = PaymentSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(paymentSettings);
+if (paymentSettings.ZaloPay is { } zaloPay)
+{
+    builder.Services.AddSingleton(zaloPay);
+    builder.Services.AddHttpClient<IZaloPayGateway, ZaloPayClient>((http, services) =>
+        new ZaloPayClient(http, zaloPay, services.GetRequiredService<TimeProvider>()));
+}
+
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<AdminOrders>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
