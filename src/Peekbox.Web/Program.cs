@@ -66,6 +66,7 @@ builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();
 builder.Services.AddScoped<AdminItems>();
 builder.Services.AddScoped<AdminCoupons>();
+builder.Services.AddScoped<AdminUsers>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
 builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
     services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));

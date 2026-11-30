@@ -160,6 +160,13 @@ public static class SiteLinks
 
     public static string AdminCouponSavePath(int id) => $"{AdminCouponsPath}/{id}/save";
 
+    // F59: the people who can sign in. /admin/users/0/save makes a new one.
+    public const string AdminUsersPath = "/admin/users";
+
+    public static string AdminUserSavePath(int id) => $"{AdminUsersPath}/{id}/save";
+
+    public static string AdminUserPasswordPath(int id) => $"{AdminUsersPath}/{id}/password";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";
