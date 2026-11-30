@@ -31,6 +31,8 @@ public class RoutesTests(PeekboxFixture fixture)
         "/admin/logout POST",
         "/admin/items GET,HEAD",
         "/admin/items/{id:int}/save POST",
+        "/admin/settings GET,HEAD",
+        "/admin/settings POST",
         "/admin/users GET,HEAD",
         "/admin/users/{id:int}/password POST",
         "/admin/users/{id:int}/save POST",

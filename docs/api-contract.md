@@ -31,6 +31,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin` | `GET` | Goes to the orders. Signed-in staff only |
 | `/admin/coupons` | `GET,HEAD` | The discount codes, and the open one (`coupon`) or the empty form (`create=true`) (F59). Manager and Owner only |
 | `/admin/coupons/{id:int}/save` | `POST` | Makes a code (id 0) or edits one: kind, size, minimum, dates, most uses; never the code or the uses (F59) |
+| `/admin/settings` | `GET,HEAD` | The shop settings form: contact details, season banner, orders one delivery window takes (F59). Owner only |
+| `/admin/settings` | `POST` | Saves them to the database; the saved values win over the environment from then on (F59) |
 | `/admin/users` | `GET,HEAD` | The people who can sign in, and the open one (`user`) or the empty form (`create=true`) (F59). Owner only |
 | `/admin/users/{id:int}/save` | `POST` | Makes a person (id 0) or edits one: display name, role, on or off; the last active Owner cannot be demoted or switched off (F59) |
 | `/admin/users/{id:int}/password` | `POST` | The Owner types a new password for a person; their other sessions end (F59) |

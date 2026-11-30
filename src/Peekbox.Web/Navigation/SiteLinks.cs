@@ -167,6 +167,9 @@ public static class SiteLinks
 
     public static string AdminUserPasswordPath(int id) => $"{AdminUsersPath}/{id}/password";
 
+    // F59: the shop's settings (Owner only).
+    public const string AdminSettingsPath = "/admin/settings";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";

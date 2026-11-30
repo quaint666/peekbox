@@ -10,7 +10,8 @@ public sealed record DaySlots(DateOnly Date, IReadOnlySet<DeliveryWindow> Full, 
     public bool DayFull => Full.Count == DeliveryWindows.All.Count;
 }
 
-// The setting, read once at start so a wrong value stops the site at once, not at the first checkout.
+// The setting. The value of the configuration is checked at start so a wrong value stops the site at once; the Owner's Settings
+// page (F59) checks it when it is saved, and the saved number is used from then on (SettingsStore).
 public sealed record DeliveryLimit(int PerWindow)
 {
     public static DeliveryLimit FromConfiguration(IConfiguration configuration) =>

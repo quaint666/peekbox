@@ -19,9 +19,11 @@ public static class AdminNav
 
     public static readonly AdminNavItem Users = new("users", "Nhân viên", SiteLinks.AdminUsersPath, [AdminRoles.Owner]);
 
+    public static readonly AdminNavItem Settings = new("settings", "Cài đặt", SiteLinks.AdminSettingsPath, [AdminRoles.Owner]);
+
     public static readonly AdminNavItem Account = new("account", "Tài khoản", SiteLinks.AdminAccountPath, Everyone);
 
-    public static readonly IReadOnlyList<AdminNavItem> All = [Orders, Items, Coupons, Users, Account];
+    public static readonly IReadOnlyList<AdminNavItem> All = [Orders, Items, Coupons, Users, Settings, Account];
 
     public static IReadOnlyList<AdminNavItem> For(System.Security.Claims.ClaimsPrincipal user) =>
         All.Where(item => item.Roles.Any(user.IsInRole)).ToList();
