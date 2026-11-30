@@ -69,6 +69,7 @@ builder.Services.AddScoped<AdminCoupons>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<DeliverySheet>();
 builder.Services.AddScoped<AdminAudit>();
+builder.Services.AddScoped<AdminCampaigns>();
 builder.Services.AddScoped<AdminDeliveryRules>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
 builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
@@ -89,7 +90,7 @@ builder.Services.AddSingleton<UnpaidOrderExpiry>();
 builder.Services.AddHostedService(services => services.GetRequiredService<UnpaidOrderExpiry>());
 
 // The season banner (Banner:Occasion names the occasion whose banner shows, empty for none). See Services/SeasonBanner.cs.
-builder.Services.AddScoped(services => new CurrentBanner(services.GetRequiredService<SettingsStore>().Current.Banner));
+builder.Services.AddScoped(services => new CurrentBanner(services.GetRequiredService<SettingsStore>().BannerOn(services.GetRequiredService<BuilderLimits>().Today)));
 
 // Demo mode (Demo:Enabled): the site runs for people to look at, and the checkout takes no order. See Services/DemoMode.cs.
 builder.Services.AddSingleton(SiteAddress.FromConfiguration(builder.Configuration));

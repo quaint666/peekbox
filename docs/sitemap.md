@@ -28,6 +28,7 @@ Peekbox
     ├── Phiếu giao hàng ...................... /admin/delivery
     ├── Món hàng ............................. /admin/items
     ├── Giới hạn giao hàng ................... /admin/cutoffs
+    ├── Chiến dịch theo dịp .................. /admin/campaigns
     ├── Mã giảm giá .......................... /admin/coupons
     ├── Nhân viên (chủ cửa hàng) ............. /admin/users
     ├── Cài đặt (chủ cửa hàng) ............... /admin/settings

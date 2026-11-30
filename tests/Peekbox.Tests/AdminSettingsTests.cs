@@ -35,9 +35,9 @@ public class AdminSettingsTests(PeekboxFixture fixture)
 
     private static Dictionary<string, string> Form(
         string phone = "0901 234 567", string email = "hello@peekbox.vn", string address = "1 Nguyễn Huệ, Quận 1", string hours = "8:00 – 20:00",
-        string zalo = "https://zalo.me/0901234567", string banner = "", string perWindow = "12") => new()
+        string zalo = "https://zalo.me/0901234567", string perWindow = "12") => new()
     {
-        ["phone"] = phone, ["email"] = email, ["address"] = address, ["supportHours"] = hours, ["zaloUrl"] = zalo, ["bannerOccasion"] = banner, ["ordersPerWindow"] = perWindow,
+        ["phone"] = phone, ["email"] = email, ["address"] = address, ["supportHours"] = hours, ["zaloUrl"] = zalo, ["ordersPerWindow"] = perWindow,
     };
 
     private static async Task<HttpResponseMessage> SaveAsync(Visitor visitor, Dictionary<string, string> form)
@@ -105,24 +105,6 @@ public class AdminSettingsTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_chosen_occasion_shows_its_banner_and_none_removes_it()
-    {
-        await RestoringAsync(async () =>
-        {
-            var owner = await OwnerAsync();
-            var visitor = new Visitor(fixture.Client());
-            var occasion = AdminSettings.Occasions().First().Id;
-
-            await SaveAsync(owner, Form(banner: occasion));
-            Assert.Contains($"href=\"/dip/{occasion}\"", await visitor.PageAsync("/"));
-            Assert.Contains("season-banner", await visitor.PageAsync("/"));
-
-            await SaveAsync(owner, Form(banner: ""));
-            Assert.DoesNotContain("season-banner", await visitor.PageAsync("/"));
-        });
-    }
-
-    [Fact]
     public async Task After_a_restart_the_saved_row_is_loaded_again()
     {
         await RestoringAsync(async () =>
@@ -150,7 +132,6 @@ public class AdminSettingsTests(PeekboxFixture fixture)
     [InlineData("zaloUrl", "zalo.me/0901234567")]
     [InlineData("zaloUrl", "http://zalo.me/0901234567")]
     [InlineData("zaloUrl", "javascript:alert(1)")]
-    [InlineData("bannerOccasion", "no-such-occasion")]
     [InlineData("ordersPerWindow", "0")]
     [InlineData("ordersPerWindow", "-3")]
     [InlineData("ordersPerWindow", "1001")]
@@ -188,7 +169,7 @@ public class AdminSettingsTests(PeekboxFixture fixture)
             {
                 using var scope = fixture.Factory.Services.CreateScope();
                 var settings = scope.ServiceProvider.GetRequiredService<AdminSettings>();
-                return (await settings.SaveAsync(new AdminSettingsForm("0901 234 567", "hello@peekbox.vn", "Địa chỉ", "8:00", "https://zalo.me/1", "", n.ToString()))).Saved;
+                return (await settings.SaveAsync(new AdminSettingsForm("0901 234 567", "hello@peekbox.vn", "Địa chỉ", "8:00", "https://zalo.me/1", n.ToString()))).Saved;
             }));
 
             Assert.All(results, Assert.True);

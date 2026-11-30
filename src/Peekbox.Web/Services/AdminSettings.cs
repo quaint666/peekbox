@@ -5,7 +5,7 @@ using Peekbox.Web.Data;
 namespace Peekbox.Web.Services;
 
 // The boxes of the settings form, as typed.
-public sealed record AdminSettingsForm(string? Phone, string? Email, string? Address, string? SupportHours, string? ZaloUrl, string? BannerOccasion, string? OrdersPerWindow);
+public sealed record AdminSettingsForm(string? Phone, string? Email, string? Address, string? SupportHours, string? ZaloUrl, string? OrdersPerWindow);
 
 public sealed record SettingsSaveResult(bool Saved, IReadOnlyList<string> Problems, string Summary = "");
 
@@ -16,9 +16,6 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
     public const int MaxOrdersPerWindow = 1000;
 
     public EffectiveSettings Current => store.Current;
-
-    public static IReadOnlyList<(string Id, string Name)> Occasions() =>
-        SeedData.LoadHampers(SeedData.HampersFilePath).Occasions.Select(o => (o.Id, o.Name)).ToList();
 
     public async Task<SettingsSaveResult> SaveAsync(AdminSettingsForm form, CancellationToken cancellationToken = default)
     {
@@ -43,16 +40,6 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
             problems.Add("Liên kết Zalo phải bắt đầu bằng https://, ví dụ https://zalo.me/0901234567.");
         }
 
-        string? occasion = null;
-        if (!string.IsNullOrWhiteSpace(form.BannerOccasion))
-        {
-            occasion = Occasions().Select(o => o.Id).FirstOrDefault(id => id == form.BannerOccasion.Trim());
-            if (occasion is null)
-            {
-                problems.Add("Chọn dịp cho biểu ngữ từ danh sách, hoặc chọn không có biểu ngữ.");
-            }
-        }
-
         var perWindow = AdminInput.Number(form.OrdersPerWindow, 1, MaxOrdersPerWindow);
         if (perWindow is null)
         {
@@ -73,17 +60,16 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
         if (address != was.Shop.Address) { changed.Add("địa chỉ"); }
         if (hours != was.Shop.SupportHours) { changed.Add("giờ hỗ trợ"); }
         if (zalo != was.Shop.ZaloUrl) { changed.Add("Zalo"); }
-        if (occasion != was.Banner?.OccasionId) { changed.Add("biểu ngữ"); }
         if (window != was.OrdersPerWindow) { changed.Add($"số đơn mỗi khung giờ {was.OrdersPerWindow} → {window}"); }
         async Task<int> UpdateAsync() => await db.ShopSettings.Where(s => s.Id == ShopSettings.SingleId).ExecuteUpdateAsync(s => s
             .SetProperty(r => r.Phone, phone).SetProperty(r => r.Email, email).SetProperty(r => r.Address, address)
-            .SetProperty(r => r.SupportHours, hours).SetProperty(r => r.ZaloUrl, zalo).SetProperty(r => r.BannerOccasion, occasion)
+            .SetProperty(r => r.SupportHours, hours).SetProperty(r => r.ZaloUrl, zalo)
             .SetProperty(r => r.OrdersPerWindow, window).SetProperty(r => r.UpdatedAt, now), cancellationToken);
 
         // The first save makes the row. Two first saves at the same moment: one insert wins, the other finds the row and updates it.
         if (await UpdateAsync() == 0)
         {
-            var row = new ShopSettings { Phone = phone, Email = email, Address = address, SupportHours = hours, ZaloUrl = zalo, BannerOccasion = occasion, OrdersPerWindow = window, UpdatedAt = now };
+            var row = new ShopSettings { Phone = phone, Email = email, Address = address, SupportHours = hours, ZaloUrl = zalo, BannerOccasion = was.Banner?.OccasionId, OrdersPerWindow = window, UpdatedAt = now };
             db.ShopSettings.Add(row);
             try
             {

@@ -42,6 +42,9 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/cutoffs/rule` | `POST` | Saves the general rule (wave 4a) |
 | `/admin/cutoffs/day` | `POST` | Makes or changes a special day: closed, limited to a number of orders, or open with a note (wave 4a) |
 | `/admin/cutoffs/day/delete` | `POST` | Removes a special day's own rule (wave 4a) |
+| `/admin/campaigns` | `GET,HEAD` | The season campaigns, and the open one (`campaign`) or the empty form (`create=true`) (wave 4a). Manager and Owner |
+| `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, last delivery day, accent |
+| `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |

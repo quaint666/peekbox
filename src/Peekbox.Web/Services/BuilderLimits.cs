@@ -45,7 +45,16 @@ public sealed class BuilderLimits
         }
     }
 
-    public DateOnly Latest => Today.AddYears(1);
+    // The last delivery day: a year ahead, or the "deliver until" day of the campaign running now (wave 4a) when that is not before the
+    // first delivery day (a cap before it would leave no day to choose, so it is then ignored).
+    public DateOnly Latest
+    {
+        get
+        {
+            var year = Today.AddYears(1);
+            return store?.RunningOn(Today)?.DeliverUntil is { } until && until >= Earliest && until < year ? until : year;
+        }
+    }
 
     // Items can be chosen once a delivery date is saved (the budget is always saved with it) and that date can still be
     // delivered: tomorrow or later. The builder and the item page both ask this.

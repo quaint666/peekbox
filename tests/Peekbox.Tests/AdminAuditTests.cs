@@ -132,7 +132,7 @@ public class AdminAuditTests(PeekboxFixture fixture)
             await visitor.PostAsync("/admin/settings", new()
             {
                 ["phone"] = "0912 345 678", ["email"] = before.Shop.Email, ["address"] = before.Shop.Address, ["supportHours"] = before.Shop.SupportHours,
-                ["zaloUrl"] = before.Shop.ZaloUrl, ["bannerOccasion"] = "", ["ordersPerWindow"] = (before.OrdersPerWindow + 1).ToString(),
+                ["zaloUrl"] = before.Shop.ZaloUrl, ["ordersPerWindow"] = (before.OrdersPerWindow + 1).ToString(),
             });
 
             var line = Assert.Single(await LinesAsync(user));

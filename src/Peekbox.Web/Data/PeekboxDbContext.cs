@@ -31,6 +31,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
     public DbSet<DeliveryRule> DeliveryRules => Set<DeliveryRule>();
 
     public DbSet<DeliveryDay> DeliveryDays => Set<DeliveryDay>();
@@ -125,6 +127,15 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<Campaign>(campaign =>
+        {
+            campaign.Property(c => c.OccasionId).HasMaxLength(40);
+            campaign.Property(c => c.Name).HasMaxLength(Campaign.NameMaxLength);
+            campaign.Property(c => c.BannerText).HasMaxLength(Campaign.BannerMaxLength);
+            campaign.Property(c => c.Accent).HasMaxLength(20);
+            campaign.ToTable(table => table.HasCheckConstraint("CK_Campaigns_Dates", "\"StartDate\" <= \"EndDate\""));
         });
 
         modelBuilder.Entity<DeliveryRule>(rule =>

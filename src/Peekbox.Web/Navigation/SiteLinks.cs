@@ -191,6 +191,13 @@ public static class SiteLinks
     // The delivery limits: the general rule and the days with their own rule (wave 4a).
     public const string AdminCutoffsPath = "/admin/cutoffs";
 
+    // The season campaigns (wave 4a). /admin/campaigns/0/save makes a new one.
+    public const string AdminCampaignsPath = "/admin/campaigns";
+
+    public static string AdminCampaignSavePath(int id) => $"{AdminCampaignsPath}/{id}/save";
+
+    public static string AdminCampaignDeletePath(int id) => $"{AdminCampaignsPath}/{id}/delete";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";
