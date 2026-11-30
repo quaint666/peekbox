@@ -86,8 +86,8 @@ public class AdminOrderStatusTests(PeekboxFixture fixture)
     [InlineData("new", "delivered")]
     [InlineData("preparing", "new")]         // backwards
     [InlineData("delivering", "preparing")]
-    [InlineData("new", "cancelled")]         // cancelling is F70
-    [InlineData("delivering", "cancelled")]
+    [InlineData("delivered", "cancelled")]   // a final status cannot be cancelled (F70)
+    [InlineData("cancelled", "new")]
     public async Task Only_the_next_step_forward_is_accepted_and_the_order_is_left_alone_otherwise(string from, string to)
     {
         var status = Enum.Parse<OrderStatus>(from, ignoreCase: true);
@@ -334,5 +334,109 @@ public class AdminOrderStatusTests(PeekboxFixture fixture)
         Assert.Single(results, r => r == StatusChange.Saved);
         Assert.Equal(5, results.Count(r => r == StatusChange.NotAllowed));
         Assert.Equal(OrderStatus.Preparing, (await ReloadAsync(fixture, id)).Status);
+    }
+
+    // ---- cancelling (F70) ----
+
+    [Theory]
+    [InlineData(OrderStatus.New)]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Delivering)]
+    public async Task An_order_can_be_cancelled_from_the_first_three_statuses_and_its_items_go_back_to_stock(OrderStatus from)
+    {
+        var id = await OrderAsync(fixture, AdminOrdersKit.Day(), from, PaymentMethod.CashOnDelivery, PaymentStatus.Pending, quantity: 3);
+        var visitor = await SignedInAsync();
+        var before = (await StockAsync(fixture))["tra-sen"];
+
+        var response = await SaveAsync(visitor, id, Key(from), "cancelled", tracking: "GHTK9", note: "Khách đổi ý");
+
+        Assert.Equal(OrderStatus.Cancelled, (await ReloadAsync(fixture, id)).Status);
+        Assert.Equal(before + 3, (await StockAsync(fixture))["tra-sen"]);
+        Assert.Contains($"Đã huỷ đơn PEEK{id:D6}, hàng đã trả về kho.", await FollowAsync(visitor, response));
+        var order = await ReloadAsync(fixture, id);
+        Assert.Equal(("GHTK9", "Khách đổi ý"), (order.TrackingCode, order.AdminNote));   // the two texts are saved with the cancel
+    }
+
+    [Fact]
+    public async Task The_cancel_option_is_offered_only_while_the_order_can_still_be_cancelled()
+    {
+        var day = AdminOrdersKit.Day();
+        var open = await OrderAsync(fixture, day, OrderStatus.Preparing);
+        var visitor = await SignedInAsync();
+
+        var page = await visitor.PageAsync($"/admin/orders?date={day:yyyy-MM-dd}&order={open}");
+        Assert.Matches(@"<option value=""cancelled""[^>]*>Đã huỷ</option>", page);
+        Assert.DoesNotMatch(@"<option value=""cancelled""[^>]*disabled", page);
+        Assert.DoesNotContain("chưa dùng được", page);
+
+        var done = await OrderAsync(fixture, day, OrderStatus.Delivered);
+        Assert.Contains("Đơn này đã ở trạng thái cuối", await visitor.PageAsync($"/admin/orders?date={day:yyyy-MM-dd}&order={done}"));
+    }
+
+    [Fact]
+    public async Task A_delivered_order_cannot_be_cancelled_and_its_stock_stays_taken()
+    {
+        var id = await OrderAsync(fixture, AdminOrdersKit.Day(), OrderStatus.Delivered);
+        var visitor = await SignedInAsync();
+        var before = (await StockAsync(fixture))["tra-sen"];
+
+        var response = await SaveAsync(visitor, id, "delivered", "cancelled");
+
+        Assert.Contains("Chỉ chuyển được sang bước kế tiếp.", await FollowAsync(visitor, response));
+        Assert.Equal(OrderStatus.Delivered, (await ReloadAsync(fixture, id)).Status);
+        Assert.Equal(before, (await StockAsync(fixture))["tra-sen"]);
+    }
+
+    [Fact]
+    public async Task Ten_cancels_at_the_same_moment_return_the_stock_once()
+    {
+        var id = await OrderAsync(fixture, AdminOrdersKit.Day(), OrderStatus.New, quantity: 2);
+        var before = (await StockAsync(fixture))["tra-sen"];
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Task.Run(async () =>
+        {
+            using var scope = fixture.Factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<AdminOrders>().SaveAsync(id, OrderStatus.New, OrderStatus.Cancelled, null, null);
+        })));
+
+        Assert.Single(results, r => r == StatusChange.Saved);
+        Assert.Equal(9, results.Count(r => r == StatusChange.Stale));
+        Assert.Equal(before + 2, (await StockAsync(fixture))["tra-sen"]);
+    }
+
+    [Fact]
+    public async Task Cancelling_gives_the_discount_code_its_use_back_but_never_below_zero()
+    {
+        var code = await fixture.WithDbAsync(async db =>
+        {
+            var coupon = await db.Coupons.OrderBy(c => c.Id).FirstAsync();
+            coupon.Uses = 5;
+            await db.SaveChangesAsync();
+            return coupon.Code;
+        });
+        var id = await OrderAsync(fixture, AdminOrdersKit.Day(), OrderStatus.New, couponCode: code, discount: 10_000);
+        var visitor = await SignedInAsync();
+
+        await SaveAsync(visitor, id, "new", "cancelled");
+
+        Assert.Equal(4, await fixture.WithDbAsync(db => db.Coupons.Where(c => c.Code == code).Select(c => c.Uses).SingleAsync()));
+
+        await fixture.WithDbAsync(db => db.Coupons.Where(c => c.Code == code).ExecuteUpdateAsync(s => s.SetProperty(c => c.Uses, 0)));
+        var again = await OrderAsync(fixture, AdminOrdersKit.Day(), OrderStatus.New, couponCode: code, discount: 10_000);
+        await SaveAsync(visitor, again, "new", "cancelled");
+        Assert.Equal(0, await fixture.WithDbAsync(db => db.Coupons.Where(c => c.Code == code).Select(c => c.Uses).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task A_paid_zalopay_order_that_is_cancelled_stays_paid_and_the_panel_says_the_money_is_owed_back()
+    {
+        var day = AdminOrdersKit.Day();
+        var id = await OrderAsync(fixture, day, OrderStatus.New, PaymentMethod.ZaloPay, PaymentStatus.Paid);
+        var visitor = await SignedInAsync();
+
+        await SaveAsync(visitor, id, "new", "cancelled");
+
+        Assert.Equal(PaymentStatus.Paid, (await ReloadAsync(fixture, id)).PaymentStatus);
+        Assert.Contains("đơn đã huỷ, cần hoàn tiền cho khách", await visitor.PageAsync($"/admin/orders?date={day:yyyy-MM-dd}&order={id}"));
     }
 }

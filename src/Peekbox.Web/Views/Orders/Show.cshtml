@@ -47,6 +47,34 @@
             </ol>
         }
         <p class="order-status__pay">Thanh toán: <strong>@Model.PaymentText</strong></p>
+        @if (Model.PayNotice is { } payNotice)
+        {
+            <p class="alert order-status__cancelled" role="status">@payNotice</p>
+        }
+        @if (Model.AwaitingZaloPay)
+        {
+            @* ZaloPay mode: the link to pay is shown right after it is made (a link, not a redirect from a form, so the form-action
+               rule of the site's CSP is not in the way); a reload shows the button, which makes a new attempt. *@
+            <section class="order-pay" aria-labelledby="pay-now-title">
+                <h2 class="order-card__title" id="pay-now-title">Thanh toán đơn hàng</h2>
+                <p>Đơn hàng chưa được thanh toán. Bấm nút bên dưới để trả bằng ZaloPay (môi trường thử nghiệm, không trừ tiền thật).</p>
+                <div class="order-actions">
+                    @if (Model.PayUrl is { } payUrl)
+                    {
+                        <a class="btn btn--primary" href="@payUrl" rel="noopener">Thanh toán bằng ZaloPay</a>
+                    }
+                    else
+                    {
+                        <form method="post" action="@SiteLinks.OrderPaymentStart(order.Token)" asp-antiforgery="true">
+                            <button type="submit" class="btn btn--primary">Thanh toán bằng ZaloPay</button>
+                        </form>
+                    }
+                    <form method="post" action="@SiteLinks.OrderPaymentVerify(order.Token)" asp-antiforgery="true">
+                        <button type="submit" class="btn btn--outline">Tôi đã thanh toán</button>
+                    </form>
+                </div>
+            </section>
+        }
         @if (Model.PayFailed)
         {
             <p class="alert order-status__cancelled" role="status">Thanh toán chưa thành công. <a href="@SiteLinks.OrderPayment(order.Token)">Thử lại hoặc chọn thanh toán khi nhận hàng</a></p>

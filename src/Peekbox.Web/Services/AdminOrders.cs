@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
+using Peekbox.Web.Services.ZaloPay;
 
 namespace Peekbox.Web.Services;
 
@@ -20,21 +21,21 @@ public enum StatusChange
     Saved,           // the status moved (or stayed) and the tracking code and the note were saved
     NotFound,        // no such order
     Stale,           // the order is no longer in the status the form was opened with (another person or tab moved it)
-    NotAllowed,      // not the next step: a step skipped, backward, cancel (not built yet), or from a final status
+    NotAllowed,      // not the next step and not a cancel: a step skipped, backward, or from a final status
     PaymentMissing,  // a ZaloPay order that is not paid cannot go out for delivery
     TooLong,         // the tracking code or the note is longer than the column
 }
 
 // The orders of the admin (F57): the list with its filters, one order, and moving an order one step forward. Every write is one
 // conditional UPDATE on the status that was read, so two people (or two tabs) moving the same order cannot both win.
-public sealed class AdminOrders(PeekboxDbContext db)
+public sealed class AdminOrders(PeekboxDbContext db, OrderCancelling cancelling, ZaloPayPayments payments)
 {
     // A day cannot hold more than 90 orders today (OrdersPerWindow 30, three windows); the cap is for when that setting is raised.
     public const int ListLimit = 500;
 
     public const int SearchMaxLength = 60;
 
-    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is the next change (F70).
+    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is a different move (CanCancel).
     public static OrderStatus? Next(OrderStatus status) => status switch
     {
         OrderStatus.New => OrderStatus.Preparing,
@@ -42,6 +43,9 @@ public sealed class AdminOrders(PeekboxDbContext db)
         OrderStatus.Delivering => OrderStatus.Delivered,
         _ => null,
     };
+
+    // F70 (decision 2026-11-14): an order can be cancelled from Mới, Đang chuẩn bị or Đang giao; Đã giao and Đã huỷ are final.
+    public static bool CanCancel(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing or OrderStatus.Delivering;
 
     public async Task<AdminOrderList> ListAsync(AdminOrderFilter filter, CancellationToken cancellationToken = default)
     {
@@ -130,6 +134,11 @@ public sealed class AdminOrders(PeekboxDbContext db)
             return saved == 1 ? StatusChange.Saved : StatusChange.NotFound;
         }
 
+        if (to == OrderStatus.Cancelled && CanCancel(from))
+        {
+            return await cancelling.CancelAsync(id, from, tracking, note, keepTexts: false, cancellationToken);
+        }
+
         if (Next(from) != to)
         {
             return StatusChange.NotAllowed;
@@ -152,6 +161,15 @@ public sealed class AdminOrders(PeekboxDbContext db)
         var now = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status }).SingleOrDefaultAsync(cancellationToken);
         return now is null ? StatusChange.NotFound : now.Status != from ? StatusChange.Stale : StatusChange.PaymentMissing;
     }
+
+    // Wave 2 (Bloomy's re-verify): asks ZaloPay about the order, whatever its status (a payment can arrive after a cancel).
+    public Task<PayCheck> ReverifyAsync(int id, CancellationToken cancellationToken = default) => payments.ConfirmAsync(id, cancellationToken);
+
+    // Wave 2 (refund is bookkeeping, like Bloomy): after the money was returned in ZaloPay's portal, the cancelled and paid order is
+    // marked refunded. One UPDATE, only from paid on a cancelled order, so it cannot be done twice or before the order was cancelled.
+    public async Task<bool> MarkRefundedAsync(int id, CancellationToken cancellationToken = default) =>
+        await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.PaymentStatus, PaymentStatus.Refunded), cancellationToken) == 1;
 
     private static string? Normalize(string? text)
     {

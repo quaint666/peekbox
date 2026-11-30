@@ -479,6 +479,10 @@ namespace Peekbox.Web.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("AppTransId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("CardMessage")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -583,7 +587,14 @@ namespace Peekbox.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("ZpTransId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AppTransId")
+                        .IsUnique();
 
                     b.HasIndex("DeliveryDate");
 

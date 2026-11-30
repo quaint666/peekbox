@@ -30,7 +30,9 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/about` | `GET,HEAD` | About and commitments (F54) |
 | `/admin` | `GET` | Goes to the orders. Signed-in staff only |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |
-| `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
+| `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward, or cancel it (F70: items back to stock, the code's use back), and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
+| `/admin/orders/{id:int}/reverify` | `POST` | Ask ZaloPay again whether an unpaid order was paid (a callback that never came, a payment after a cancel). Signed-in staff only |
+| `/admin/orders/{id:int}/refunded` | `POST` | Record that the money of a cancelled, paid ZaloPay order was returned in ZaloPay's portal (paid to refunded). Signed-in staff only |
 | `/admin/account` | `GET,HEAD` | The signed-in person's account: change password, sign out of every device (F68, F59 account). Signed-in staff only |
 | `/admin/account/password` | `POST` | Change the password: the current one is checked and counted, the other sessions end. Signed-in staff only |
 | `/admin/account/sign-out-everywhere` | `POST` | End every session of this account, this one included. Signed-in staff only |
@@ -62,10 +64,13 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/not-found` | `any` | The 404 and 400 pages, shown by the status-code handler only |
 | `/orders/{token}` | `GET,HEAD` | One order, by its unguessable token |
 | `/orders/{token}/payment` | `GET,HEAD` | F49: the payment-failed page (an order whose ZaloPay payment failed; any other order goes to its own page) |
-| `/orders/{token}/payment/retry` | `POST` | F49: try the payment again |
+| `/orders/{token}/payment/retry` | `POST` | F49: try the payment again (in ZaloPay mode: a new payment attempt) |
+| `/orders/{token}/payment/start` | `POST` | ZaloPay mode: a new payment attempt, then the order page with the link to pay (a link, not a redirect from the form) |
+| `/orders/{token}/payment/verify` | `POST` | ZaloPay mode, "Tôi đã thanh toán": asks ZaloPay (`/v2/query`) and marks the order paid only on what it says |
 | `/orders/{token}/payment/cash` | `POST` | F49: switch the order to cash on delivery |
 | `/track` | `GET,HEAD` | The order lookup form |
 | `/track` | `POST` | Look an order up |
+| `/api/payments/zalopay/ipn` | `POST` | ZaloPay calls this, not the browser. No anti-forgery token: the signature (key 2, constant time) on the body is the proof, checked before anything is read or changed. Answers JSON `{ return_code, return_message }`: `1` stop sending (paid, repeat, or an id that matches no order), `-1` wrong and do not send again (bad signature, bad body, wrong amount), `0` our fault, send again. Finds the order by the attempt id, or by the order number inside an older attempt's id |
 | `/healthz` | `GET,HEAD` | The health check (a minimal endpoint, not a controller): `ok` |
 
 ## JSON endpoints
@@ -73,7 +78,6 @@ Every address the site answers, with the methods it takes. Any other method on t
 | Method and path | Returns | Functions | When |
 |---|---|---|---|
 | `POST /api/orders/quote` | Prices a hamper without placing it: body `{ hamper }`, returns the quote and `issues: [{ slug, code }]` for every item that is sold out or expired for the date. It does not fail on issues; it reports them | F21, F22, F35, F36, F39 | The live budget bar, a later slice |
-| `POST /api/payments/zalopay/ipn` | ZaloPay calls this, not the browser; the signature is checked in constant time before anything changes | F44, F49 | When ZaloPay is built, later |
 
 ## What is fixed, and what is not
 

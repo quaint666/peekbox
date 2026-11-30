@@ -69,6 +69,13 @@ public class Order
 
     public string? AdminNote { get; set; }
 
+    // ZaloPay (decision 2026-11-30). The id of the latest payment attempt we sent ("yymmdd_orderId_ms", a new one for each attempt;
+    // null until a ZaloPay payment is started), and the id ZaloPay gave the payment that was made (null until it is paid). The
+    // callback finds the order by AppTransId, so it is unique.
+    public string? AppTransId { get; set; }
+
+    public string? ZpTransId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public List<OrderItem> Items { get; set; } = [];

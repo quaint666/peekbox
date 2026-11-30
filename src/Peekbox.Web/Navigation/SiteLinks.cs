@@ -91,6 +91,13 @@ public static class SiteLinks
 
     public static string OrderPaymentCash(string token) => $"{OrderPayment(token)}/cash";
 
+    // ZaloPay (wave 2): the buttons on the order page (both POST), and the address ZaloPay calls when a payment is made.
+    public static string OrderPaymentStart(string token) => $"{OrderPayment(token)}/start";
+
+    public static string OrderPaymentVerify(string token) => $"{OrderPayment(token)}/verify";
+
+    public const string ZaloPayCallbackPath = "/api/payments/zalopay/ipn";
+
     // The occasion pages (F15): /dip/tet, /dip/20-11, /dip/phu-nu. The id is the occasion's key in content/data/hampers.json.
     public const string OccasionsPath = "/dip";
 
@@ -116,6 +123,10 @@ public static class SiteLinks
     public const string AdminOrdersPath = "/admin/orders";
 
     public static string AdminOrderSavePath(int id) => $"{AdminOrdersPath}/{id}/save";
+
+    public static string AdminOrderReverifyPath(int id) => $"{AdminOrdersPath}/{id}/reverify";
+
+    public static string AdminOrderRefundedPath(int id) => $"{AdminOrdersPath}/{id}/refunded";
 
     // The orders list with its filters and the open order in the address. "date" is always written, even empty (every day), so
     // that an address without it can mean "today".

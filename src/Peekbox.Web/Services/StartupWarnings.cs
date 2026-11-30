@@ -41,7 +41,11 @@ public static class StartupWarnings
             warnings.Add("Shop:Phone or Shop:Email is still the placeholder (0900 000 001, hello@peekbox.example): visitors are told to call a number that is not the shop's.");
         }
 
-        warnings.Add("Payment is a stand-in: no money moves, and a ZaloPay order is marked paid at once.");
+        if (configuration["Payment:Mode"]?.Trim().Equals("ZaloPay", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            warnings.Add("Payment is a stand-in (Payment:Mode is not ZaloPay): no money moves, and a ZaloPay order is marked paid at once.");
+        }
+
         warnings.Add("Email is a stand-in: customers get no confirmation email.");
 
         if (configuration.GetValue<bool>("Email:LogBody"))
