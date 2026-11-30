@@ -45,6 +45,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/campaigns` | `GET,HEAD` | The season campaigns, and the open one (`campaign`) or the empty form (`create=true`) (wave 4a). Manager and Owner |
 | `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, last delivery day, accent |
 | `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
+| `/admin/reviews` | `GET,HEAD` | The reviews as tabs (`status`: `pending` (default), `approved`, `hidden`) with their counts (F30, wave 4b). Manager and Owner |
+| `/admin/reviews/{id:int}/decide` | `POST` | Approves or hides a review (`to`: `approved` or `hidden`), one conditional update (F30) |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/export.csv` | `GET` | The items as a CSV file (slug, name, price, stock, expiry), formula-guarded (wave 4a). Manager and Owner |
 | `/admin/items/import` | `GET,HEAD` | The CSV import page (wave 4a). Manager and Owner |
@@ -82,6 +84,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/error` | `any` | The error page, shown by the exception handler only (a direct visit is a 404) |
 | `/hop/{slug}` | `GET,HEAD` | One ready hamper |
 | `/items/{slug}` | `GET,HEAD` | One item |
+| `/items/{slug}/review` | `POST` | A review of the item by a customer with a delivered order that holds it (order number and sender's phone); pending until approved; limited like the track page (F30, wave 4b) |
 | `/legal` | `GET,HEAD` | Terms and privacy (F55) |
 | `/not-found` | `any` | The 404 and 400 pages, shown by the status-code handler only |
 | `/orders/{token}` | `GET,HEAD` | One order, by its unguessable token |

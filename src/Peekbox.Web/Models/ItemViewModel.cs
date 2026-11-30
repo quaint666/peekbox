@@ -4,7 +4,10 @@ namespace Peekbox.Web.Models;
 
 // The item page (F26 to F28). Box and DeliveryDate are null until the visitor has saved a budget and a delivery date
 // that can still be delivered; then the page asks them to do that on /builder instead of offering the add button.
-public sealed record ItemViewModel(ItemDetail Item, Box? Box)
+// Reviews is what the reviews box shows; Typed and Problems carry a refused form back to the page, Notice the thanks after a good one.
+public sealed record ReviewsBox(ReviewStats Stats, IReadOnlyList<PublicReview> List, string? Notice, IReadOnlyList<string> Problems, ReviewForm? Typed, bool NotFound);
+
+public sealed record ItemViewModel(ItemDetail Item, Box? Box, ReviewsBox Reviews)
 {
     public DateOnly? DeliveryDate => Box?.DeliveryDate;
 

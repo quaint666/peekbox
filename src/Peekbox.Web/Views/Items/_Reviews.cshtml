@@ -1,0 +1,87 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model ReviewsBox
+@{
+    var typed = Model.Typed;
+    var rating = typed?.Rating?.Trim() ?? "";
+    var slug = ((ItemViewModel)ViewData["ItemModel"]!).Item.Slug;
+    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
+}
+@* F30 (wave 4b): the approved reviews of this item with their average, and the form. Only a customer with a delivered order that holds
+   the item can write one (the order number and the sender's phone, as on the track page); it shows after the shop approves it. *@
+<section class="card reviews" id="danh-gia" aria-labelledby="danh-gia-title">
+    <h2 class="reviews__title" id="danh-gia-title">Đánh giá của khách</h2>
+
+    @if (Model.Notice is not null)
+    {
+        <p class="alert alert--success" role="status">@Model.Notice</p>
+    }
+
+    @if (Model.Stats.Count == 0)
+    {
+        <p class="reviews__empty meta">Món này chưa có đánh giá nào.</p>
+    }
+    else
+    {
+        <p class="reviews__summary"><strong class="reviews__avg">@Model.Stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong> trên 5 sao <span class="meta">(@Model.Stats.Count đánh giá)</span></p>
+        <ul class="reviews__list">
+            @foreach (var review in Model.List)
+            {
+                <li class="reviews__item">
+                    <p class="reviews__head"><strong>@review.AuthorName</strong> <span class="reviews__stars" aria-hidden="true">@Stars(review.Rating)</span><span class="visually-hidden">@review.Rating trên 5 sao</span> <span class="meta">@VnDate.Day(DateOnly.FromDateTime(review.CreatedAt.ToOffset(TimeSpan.FromHours(7)).DateTime))</span></p>
+                    <p class="reviews__text">@review.Text</p>
+                </li>
+            }
+        </ul>
+    }
+
+    <h3 class="reviews__sub">Viết đánh giá</h3>
+    <p class="reviews__note meta">Chỉ khách đã nhận món này mới viết được đánh giá. Nhập mã đơn hàng và số điện thoại người đặt, như ở mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a>. Tên và nội dung bạn viết sẽ hiện công khai sau khi cửa hàng duyệt.</p>
+
+    @if (Model.NotFound)
+    {
+        <p class="alert" role="alert">Không tìm thấy đơn đã giao nào khớp với mã đơn và số điện thoại này có món này.</p>
+    }
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert" role="alert">
+            <ul>
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="reviews__form" method="post" action="@(SiteLinks.Item(slug) + "/review")" asp-antiforgery="true">
+        <div class="field">
+            <label class="field__label" for="rv-number">Mã đơn hàng</label>
+            <input class="input" id="rv-number" name="number" maxlength="20" required autocomplete="off" placeholder="PEEK000123" value="@(typed?.Number ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="rv-phone">Số điện thoại người đặt</label>
+            <input class="input" id="rv-phone" name="phone" type="tel" maxlength="20" required autocomplete="tel" value="@(typed?.Phone ?? "")">
+        </div>
+        <fieldset class="reviews__rating">
+            <legend class="field__label">Số sao</legend>
+            @for (var star = 5; star >= 1; star--)
+            {
+                <span class="reviews__star">
+                    <input type="radio" id="rv-star-@star" name="rating" value="@star" checked="@(rating == star.ToString())" required>
+                    <label for="rv-star-@star">@star <span aria-hidden="true">★</span></label>
+                </span>
+            }
+        </fieldset>
+        <div class="field">
+            <label class="field__label" for="rv-name">Tên hiển thị (có thể là tên viết tắt)</label>
+            <input class="input" id="rv-name" name="name" maxlength="@Review.NameMaxLength" required autocomplete="off" value="@(typed?.Name ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="rv-text">Nội dung đánh giá</label>
+            <textarea class="input" id="rv-text" name="text" rows="4" maxlength="@Review.TextMaxLength" required>@(typed?.Text ?? "")</textarea>
+        </div>
+        <button type="submit" class="btn btn--primary">Gửi đánh giá</button>
+    </form>
+</section>

@@ -31,6 +31,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
+    public DbSet<Review> Reviews => Set<Review>();
+
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     public DbSet<DeliveryRule> DeliveryRules => Set<DeliveryRule>();
@@ -127,6 +129,19 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<Review>(review =>
+        {
+            review.Property(r => r.AuthorName).HasMaxLength(Review.NameMaxLength);
+            review.Property(r => r.Text).HasMaxLength(Review.TextMaxLength);
+            review.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            // One review per item per order: the database says no to a second, however many are sent at once.
+            review.HasIndex(r => new { r.OrderId, r.ProductId }).IsUnique();
+            review.HasIndex(r => new { r.Status, r.CreatedAt });
+            review.HasOne(r => r.Product).WithMany().HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+            review.HasOne<Order>().WithMany().HasForeignKey(r => r.OrderId).OnDelete(DeleteBehavior.Restrict);
+            review.ToTable(table => table.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5"));
         });
 
         modelBuilder.Entity<Campaign>(campaign =>
