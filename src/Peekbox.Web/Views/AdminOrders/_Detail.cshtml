@@ -6,6 +6,7 @@
     var order = Model.Selected!;
     var next = Model.NextStatus;
     var filter = Model.Filter;
+    var canCancel = AdminOrders.CanCancel(order.Status);
 }
 @* One order (mockup 02): who, where, what, how much, and the form that moves it one step forward. *@
 <aside class="card admin-detail" aria-labelledby="detail-title">
@@ -17,7 +18,7 @@
         <p class="admin-detail__line"><span class="admin-detail__label">Người nhận:</span> @order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</p>
         <p class="admin-detail__line"><span class="admin-detail__label">Địa chỉ:</span> @order.Street, @order.WardName</p>
         <p class="admin-detail__line"><span class="admin-detail__label">Người gửi:</span> @order.SenderName, @OrderPageModel.Phone(order.SenderPhone), @order.SenderEmail</p>
-        <p class="admin-detail__line"><span class="admin-detail__label">Thanh toán:</span> @OrderLabels.PaymentShort(order.PaymentMethod, order.PaymentStatus)</p>
+        <p class="admin-detail__line"><span class="admin-detail__label">Thanh toán:</span> @OrderLabels.PaymentShort(order.PaymentMethod, order.PaymentStatus)@(order.Status == OrderStatus.Cancelled && order.PaymentStatus == PaymentStatus.Paid && order.PaymentMethod == PaymentMethod.ZaloPay ? " · đơn đã huỷ, cần hoàn tiền cho khách" : "")</p>
         @if (order.CardMessage is { } card)
         {
             <p class="admin-detail__line"><span class="admin-detail__label">Lời nhắn trên thiệp:</span> <span class="admin-detail__card">@card</span></p>
@@ -60,8 +61,8 @@
                 <select class="input" id="order-status" name="to" aria-describedby="status-hint" disabled="@(next is null)">
                     @foreach (var status in Enum.GetValues<OrderStatus>())
                     {
-                        var reachable = status == order.Status || status == next;
-                        <option value="@OrderLabels.Key(status)" selected="@(status == order.Status)" disabled="@(!reachable)">@OrderLabels.Status(status)@(status == OrderStatus.Cancelled ? " (chưa dùng được)" : "")</option>
+                        var reachable = status == order.Status || status == next || (status == OrderStatus.Cancelled && canCancel);
+                        <option value="@OrderLabels.Key(status)" selected="@(status == order.Status)" disabled="@(!reachable)">@OrderLabels.Status(status)</option>
                     }
                 </select>
                 <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
@@ -74,7 +75,7 @@
                 }
                 else
                 {
-                    <text>Huỷ đơn chưa dùng được ở bản này.</text>
+                    <text>Chọn Đã huỷ để huỷ đơn: hàng được trả về kho và không đổi lại được.</text>
                 }
             </p>
         </div>

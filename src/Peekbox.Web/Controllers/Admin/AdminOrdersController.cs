@@ -8,7 +8,7 @@ using Peekbox.Web.Services;
 namespace Peekbox.Web.Controllers.Admin;
 
 // The orders of the admin (F57; mockups 02 and state 14). Any staff member may open and move them (they see phones and
-// addresses). A move is one step forward at a time; cancelling comes with F70. Filters are in the address (GET), so a page can
+// addresses). A move is one step forward at a time, or a cancel (F70). Filters are in the address (GET), so a page can
 // be bookmarked and Back keeps the list; the form of one order is a POST that comes back to the same list.
 public class AdminOrdersController(AdminOrders orders, BuilderLimits limits) : AdminControllerBase
 {
@@ -53,7 +53,9 @@ public class AdminOrdersController(AdminOrders orders, BuilderLimits limits) : A
             case StatusChange.Saved:
                 TempData[NoticeKey] = toStatus == fromStatus
                     ? $"Đã lưu đơn {number}."
-                    : $"Đã lưu đơn {number}, trạng thái: {OrderLabels.Status(toStatus.Value)}.";
+                    : toStatus == OrderStatus.Cancelled
+                        ? $"Đã huỷ đơn {number}, hàng đã trả về kho."
+                        : $"Đã lưu đơn {number}, trạng thái: {OrderLabels.Status(toStatus.Value)}.";
                 break;
             case StatusChange.NotFound:
                 TempData[ErrorKey] = $"Không tìm thấy đơn {number}.";

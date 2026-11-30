@@ -20,7 +20,7 @@ public enum StatusChange
     Saved,           // the status moved (or stayed) and the tracking code and the note were saved
     NotFound,        // no such order
     Stale,           // the order is no longer in the status the form was opened with (another person or tab moved it)
-    NotAllowed,      // not the next step: a step skipped, backward, cancel (not built yet), or from a final status
+    NotAllowed,      // not the next step and not a cancel: a step skipped, backward, or from a final status
     PaymentMissing,  // a ZaloPay order that is not paid cannot go out for delivery
     TooLong,         // the tracking code or the note is longer than the column
 }
@@ -34,7 +34,7 @@ public sealed class AdminOrders(PeekboxDbContext db)
 
     public const int SearchMaxLength = 60;
 
-    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is the next change (F70).
+    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is a different move (CanCancel).
     public static OrderStatus? Next(OrderStatus status) => status switch
     {
         OrderStatus.New => OrderStatus.Preparing,
@@ -42,6 +42,9 @@ public sealed class AdminOrders(PeekboxDbContext db)
         OrderStatus.Delivering => OrderStatus.Delivered,
         _ => null,
     };
+
+    // F70 (decision 2026-11-14): an order can be cancelled from Mới, Đang chuẩn bị or Đang giao; Đã giao and Đã huỷ are final.
+    public static bool CanCancel(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing or OrderStatus.Delivering;
 
     public async Task<AdminOrderList> ListAsync(AdminOrderFilter filter, CancellationToken cancellationToken = default)
     {
@@ -130,6 +133,11 @@ public sealed class AdminOrders(PeekboxDbContext db)
             return saved == 1 ? StatusChange.Saved : StatusChange.NotFound;
         }
 
+        if (to == OrderStatus.Cancelled && CanCancel(from))
+        {
+            return await CancelAsync(id, from, tracking, note, cancellationToken);
+        }
+
         if (Next(from) != to)
         {
             return StatusChange.NotAllowed;
@@ -151,6 +159,47 @@ public sealed class AdminOrders(PeekboxDbContext db)
         // Nothing matched: why? (Read after the fact; the UPDATE above is what decided.)
         var now = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status }).SingleOrDefaultAsync(cancellationToken);
         return now is null ? StatusChange.NotFound : now.Status != from ? StatusChange.Stale : StatusChange.PaymentMissing;
+    }
+
+    // F70. One transaction: the status goes to Đã huỷ (one UPDATE that also checks the status the form was opened with, so a
+    // double click or two tabs cancel once), then every line goes back to stock and the discount code gets its use back. The
+    // payment is not touched: a paid ZaloPay order stays "paid" and the detail panel says the money is owed back (refund is
+    // bookkeeping, done in ZaloPay's portal). Stock rows are updated in product-id order, as when an order is placed, so two
+    // cancels and an order cannot deadlock.
+    private async Task<StatusChange> CancelAsync(int id, OrderStatus from, string? tracking, string? note, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var moved = await db.Orders
+            .Where(o => o.Id == id && o.Status == from)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, OrderStatus.Cancelled)
+                .SetProperty(o => o.TrackingCode, tracking)
+                .SetProperty(o => o.AdminNote, note), cancellationToken);
+        if (moved == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            var now = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status }).SingleOrDefaultAsync(cancellationToken);
+            return now is null ? StatusChange.NotFound : StatusChange.Stale;
+        }
+
+        var lines = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == id)
+            .GroupBy(i => i.ProductId).Select(g => new { ProductId = g.Key, Quantity = g.Sum(i => i.Quantity) })
+            .OrderBy(g => g.ProductId).ToListAsync(cancellationToken);
+        foreach (var line in lines)
+        {
+            await db.Products.Where(p => p.Id == line.ProductId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + line.Quantity), cancellationToken);
+        }
+
+        var code = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => o.CouponCode).SingleAsync(cancellationToken);
+        if (code is not null)
+        {
+            await db.Coupons.Where(c => c.Code == code && c.Uses > 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Uses, c => c.Uses - 1), cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return StatusChange.Saved;
     }
 
     private static string? Normalize(string? text)

@@ -46,7 +46,7 @@ public class ShopInfoTests(PeekboxFixture fixture)
         Assert.Contains("<meta name=\"description\" content=\"Peekbox: ", home);
 
         var cart = await visitor.PageAsync("/cart");
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(cart, "<meta name=\"description\"").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(cart, "<meta name=\"description\""));
     }
 
     [Fact]
