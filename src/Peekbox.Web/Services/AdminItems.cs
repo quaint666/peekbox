@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 
@@ -133,14 +132,14 @@ public sealed class AdminItems(PeekboxDbContext db, BuilderLimits limits)
     {
         var problems = new List<string>();
 
-        var stock = ParseNumber(form.Stock, 0, MaxStock);
+        var stock = AdminInput.Number(form.Stock, 0, MaxStock);
         if (stock is null)
         {
-            problems.Add($"Tồn kho là số nguyên từ 0 đến {MaxStock.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.')}.");
+            problems.Add($"Tồn kho là số nguyên từ 0 đến {AdminInput.Thousands(MaxStock)}.");
         }
 
         // Without a valid "was", the stock is not touched: a hand-made request cannot overwrite it blindly.
-        var stockWas = ParseNumber(form.StockWas, 0, int.MaxValue);
+        var stockWas = AdminInput.Number(form.StockWas, 0, int.MaxValue);
         if (stockWas is null)
         {
             problems.Add("Trang đã cũ, hãy mở lại món rồi lưu.");
@@ -152,39 +151,29 @@ public sealed class AdminItems(PeekboxDbContext db, BuilderLimits limits)
         DateOnly? expiry = null;
         if (canEditAll)
         {
-            name = Required(form.Name, 200, "Tên món", problems);
-            brand = Required(form.Brand, 100, "Thương hiệu", problems);
-            origin = Required(form.Origin, 100, "Xuất xứ", problems);
-            description = Required(form.Description, 1000, "Mô tả", problems);
-            if (ParseNumber(form.Price, 1, MaxPriceVnd) is { } p)
+            name = AdminInput.Required(form.Name, 200, "Tên món", problems);
+            brand = AdminInput.Required(form.Brand, 100, "Thương hiệu", problems);
+            origin = AdminInput.Required(form.Origin, 100, "Xuất xứ", problems);
+            description = AdminInput.Required(form.Description, 1000, "Mô tả", problems);
+            if (AdminInput.Number(form.Price, 1, MaxPriceVnd) is { } p)
             {
                 price = p;
             }
             else
             {
-                problems.Add($"Giá là số nguyên từ 1 đến {MaxPriceVnd.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.')} đồng.");
+                problems.Add($"Giá là số nguyên từ 1 đến {AdminInput.Thousands(MaxPriceVnd)} đồng.");
             }
 
-            if (ParseNumber(form.Weight, 1, MaxWeightGrams) is { } w)
+            if (AdminInput.Number(form.Weight, 1, MaxWeightGrams) is { } w)
             {
                 weight = (int)w;
             }
             else
             {
-                problems.Add($"Khối lượng là số nguyên gam từ 1 đến {MaxWeightGrams.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.')}.");
+                problems.Add($"Khối lượng là số nguyên gam từ 1 đến {AdminInput.Thousands(MaxWeightGrams)}.");
             }
 
-            if (!string.IsNullOrWhiteSpace(form.Expiry))
-            {
-                if (DateOnly.TryParseExact(form.Expiry.Trim(), BuilderLimits.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                {
-                    expiry = date;
-                }
-                else
-                {
-                    problems.Add("Hạn dùng phải là một ngày hợp lệ, hoặc để trống.");
-                }
-            }
+            expiry = AdminInput.Date(form.Expiry, "Hạn dùng", problems);
         }
 
         if (problems.Count > 0)
@@ -236,31 +225,4 @@ public sealed class AdminItems(PeekboxDbContext db, BuilderLimits limits)
     }
 
     private Task<bool> ExistsAsync(int id, CancellationToken cancellationToken) => db.Products.AnyAsync(p => p.Id == id, cancellationToken);
-
-    private static string Required(string? text, int max, string label, List<string> problems)
-    {
-        var value = text?.Trim() ?? "";
-        if (value.Length == 0)
-        {
-            problems.Add($"{label} không được để trống.");
-        }
-        else if (value.Length > max)
-        {
-            problems.Add($"{label} tối đa {max} ký tự.");
-        }
-
-        return value;
-    }
-
-    // A whole number as typed: digits, with dots, commas or spaces allowed as thousands marks ("250.000"). Anything else is null.
-    private static long? ParseNumber(string? text, long min, long max)
-    {
-        var digits = new string((text ?? "").Where(c => c is not ('.' or ',' or ' ' or ' ')).ToArray());
-        if (digits.Length is 0 or > 12 || !digits.All(char.IsAsciiDigit) || !long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
-        {
-            return null;
-        }
-
-        return value >= min && value <= max ? value : null;
-    }
 }

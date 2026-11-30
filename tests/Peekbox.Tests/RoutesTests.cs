@@ -23,6 +23,8 @@ public class RoutesTests(PeekboxFixture fixture)
         "/admin/account GET,HEAD",
         "/admin/account/password POST",
         "/admin/account/sign-out-everywhere POST",
+        "/admin/coupons GET,HEAD",
+        "/admin/coupons/{id:int}/save POST",
         "/admin/denied GET",
         "/admin/login GET,HEAD",
         "/admin/login POST",

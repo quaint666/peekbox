@@ -29,6 +29,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/` | `GET,HEAD` | The home page |
 | `/about` | `GET,HEAD` | About and commitments (F54) |
 | `/admin` | `GET` | Goes to the orders. Signed-in staff only |
+| `/admin/coupons` | `GET,HEAD` | The discount codes, and the open one (`coupon`) or the empty form (`create=true`) (F59). Manager and Owner only |
+| `/admin/coupons/{id:int}/save` | `POST` | Makes a code (id 0) or edits one: kind, size, minimum, dates, most uses; never the code or the uses (F59) |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |

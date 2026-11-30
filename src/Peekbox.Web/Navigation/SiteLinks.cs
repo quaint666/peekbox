@@ -155,6 +155,11 @@ public static class SiteLinks
         return parts.Count == 0 ? AdminItemsPath : AdminItemsPath + "?" + string.Join("&", parts);
     }
 
+    // F59: the discount codes. /admin/coupons/0/save makes a new one.
+    public const string AdminCouponsPath = "/admin/coupons";
+
+    public static string AdminCouponSavePath(int id) => $"{AdminCouponsPath}/{id}/save";
+
     public const string AdminLoginPath = "/admin/login";
 
     public const string AdminLogoutPath = "/admin/logout";
