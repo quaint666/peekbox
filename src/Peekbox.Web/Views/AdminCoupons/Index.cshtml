@@ -1,0 +1,69 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminCouponsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Mã giảm giá";
+    ViewData["AdminNav"] = AdminNav.Coupons.Key;
+    ViewData["Wide"] = true;
+    var selectedId = Model.Selected?.Id;
+}
+
+@* The discount codes (F59). The list reuses the orders screen's layout and phone cards: the code in the first cell, what it
+   gives and when it works in the name cell, the uses in the total cell, the state in the badge. *@
+<div class="admin-orders">
+    <div class="admin-orders__head">
+        <h1 class="admin-title">Mã giảm giá</h1>
+        <a class="btn btn--primary" href="@(SiteLinks.AdminCouponsPath + "?create=true")">Tạo mã mới</a>
+    </div>
+
+    @if (Model.Notice is not null)
+    {
+        <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
+    }
+
+    <div class="admin-orders__body">
+        @if (Model.Rows.Count == 0)
+        {
+            <section class="card admin-empty" aria-labelledby="empty-title">
+                <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+                <h2 class="admin-empty__title" id="empty-title">Chưa có mã giảm giá nào</h2>
+                <p class="admin-empty__text">Bấm "Tạo mã mới" để thêm mã đầu tiên.</p>
+            </section>
+        }
+        else
+        {
+            <div class="card admin-list">
+                <table class="admin-table">
+                    <caption class="visually-hidden">Danh sách mã giảm giá</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã</th>
+                            <th scope="col">Giảm</th>
+                            <th scope="col">Thời hạn</th>
+                            <th scope="col" class="admin-table__num">Đã dùng</th>
+                            <th scope="col">Tình trạng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr class="admin-row@(row.Id == selectedId ? " admin-row--open" : "")">
+                                <th scope="row" class="admin-row__code"><a href="@Model.Link(row.Id)" aria-current="@(row.Id == selectedId ? "true" : null)">@row.Code</a></th>
+                                <td class="admin-row__name">@row.Label</td>
+                                <td class="admin-row__pay">@(row.ValidFrom is { } from ? "từ " + VnDate.Day(from) + " " : "")@(row.ValidTo is { } to ? "đến " + VnDate.Day(to) : row.ValidFrom is null ? "Không giới hạn" : "")</td>
+                                <td class="admin-table__num admin-row__total">@row.Uses@(row.MaxUses is { } max ? " / " + max : "")</td>
+                                <td class="admin-row__status"><span class="badge admin-status @(row.State == CouponProblem.None ? "admin-status--preparing" : row.State == CouponProblem.NotStarted ? "admin-status--delivering" : "admin-status--delivered")">@AdminCoupons.StateLabel(row.State)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.FormOpen)
+        {
+            <partial name="_Edit" model="Model" />
+        }
+    </div>
+</div>

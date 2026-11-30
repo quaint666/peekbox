@@ -11,24 +11,28 @@ namespace Peekbox.Web.Controllers.Admin;
 // The orders of the admin (F57; mockups 02 and state 14). Any staff member may open and move them (they see phones and
 // addresses). A move is one step forward at a time, or a cancel (F70). Filters are in the address (GET), so a page can
 // be bookmarked and Back keeps the list; the form of one order is a POST that comes back to the same list.
-public class AdminOrdersController(AdminOrders orders, BuilderLimits limits, ZaloPayPayments zaloPay) : AdminControllerBase
+public class AdminOrdersController(AdminOrders orders, AdminItems items, BuilderLimits limits, ZaloPayPayments zaloPay) : AdminControllerBase
 {
     private const string NoticeKey = "adminOrdersNotice";
     private const string ErrorKey = "adminOrdersError";
 
     [HttpGet(SiteLinks.AdminOrdersPath)]
     [HttpHead(SiteLinks.AdminOrdersPath)]
-    public async Task<IActionResult> Index(string? date, string? status, string? q, int? order, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? date, string? status, string? q, int? order, string? pay, CancellationToken cancellationToken)
     {
         // No "date" at all means today (in Vietnam); "date=" with nothing means every day; a text that is not a date is today.
         DateOnly? day = !Request.Query.ContainsKey("date") ? limits.Today : string.IsNullOrWhiteSpace(date) ? null : ParseDate(date) ?? limits.Today;
-        var filter = new AdminOrderFilter(day, OrderLabels.FromKey(status), AdminOrders.Clean(q));
+        var filter = new AdminOrderFilter(day, OrderLabels.FromKey(status), AdminOrders.Clean(q), AdminOrders.PayKey(pay));
         var list = await orders.ListAsync(filter, cancellationToken);
 
         var selectedId = order ?? list.Rows.FirstOrDefault()?.Id;
         var selected = selectedId is { } id ? await orders.FindAsync(id, cancellationToken) : null;
 
-        return View("Index", new AdminOrdersViewModel(filter, list, selected, TempData[NoticeKey] as string, TempData[ErrorKey] as string, limits.Today, zaloPay.IsOn));
+        var (newOrders, unpaid, refund) = await orders.AttentionAsync(cancellationToken);
+        var (soldOut, low, expired) = await items.CountsAsync(cancellationToken);
+        var attention = new AdminAttention(newOrders, unpaid, refund, soldOut, low, expired);
+
+        return View("Index", new AdminOrdersViewModel(filter, list, selected, TempData[NoticeKey] as string, TempData[ErrorKey] as string, limits.Today, zaloPay.IsOn, attention));
     }
 
     [HttpPost("/admin/orders/{id:int}/save")]

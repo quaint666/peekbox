@@ -130,14 +130,51 @@ public static class SiteLinks
 
     // The orders list with its filters and the open order in the address. "date" is always written, even empty (every day), so
     // that an address without it can mean "today".
-    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order)
+    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order, string? pay = null)
     {
         var parts = new List<string> { "date=" + (date is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "") };
         if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
         if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(pay)) { parts.Add("pay=" + Uri.EscapeDataString(pay)); }
         if (order is { } o) { parts.Add("order=" + o.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
         return AdminOrdersPath + "?" + string.Join("&", parts);
     }
+
+    // F58: the items and their stock, and the form of one item.
+    public const string AdminItemsPath = "/admin/items";
+
+    public static string AdminItemSavePath(int id) => $"{AdminItemsPath}/{id}/save";
+
+    // The items list with its filters and the open item in the address.
+    public static string AdminItems(string? search, string? status, string? category, int? item)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
+        if (!string.IsNullOrEmpty(category)) { parts.Add("category=" + Uri.EscapeDataString(category)); }
+        if (item is { } i) { parts.Add("item=" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminItemsPath : AdminItemsPath + "?" + string.Join("&", parts);
+    }
+
+    // F59: the discount codes. /admin/coupons/0/save makes a new one.
+    public const string AdminCouponsPath = "/admin/coupons";
+
+    public static string AdminCouponSavePath(int id) => $"{AdminCouponsPath}/{id}/save";
+
+    // F59: the people who can sign in. /admin/users/0/save makes a new one.
+    public const string AdminUsersPath = "/admin/users";
+
+    public static string AdminUserSavePath(int id) => $"{AdminUsersPath}/{id}/save";
+
+    public static string AdminUserPasswordPath(int id) => $"{AdminUsersPath}/{id}/password";
+
+    // F59: the shop's settings (Owner only).
+    public const string AdminSettingsPath = "/admin/settings";
+
+    // The delivery sheet of one day (date=yyyy-MM-dd; none means today), to print.
+    public const string AdminDeliveryPath = "/admin/delivery";
+
+    public static string AdminDelivery(DateOnly day) => AdminDeliveryPath + "?date=" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     public const string AdminLoginPath = "/admin/login";
 

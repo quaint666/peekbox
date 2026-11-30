@@ -5,7 +5,7 @@ namespace Peekbox.Web.Services;
 // The season banner (F05, decision 2026-11-20): one line over the header of the home page and the builder, for the occasion
 // the shop is in the season of. Like Bloomy's, it is switched on by the owner and not by dates: until the admin has a
 // switch for it, the setting Banner:Occasion (an environment variable Banner__Occasion) names the occasion whose banner shows,
-// and an empty one means no banner. The line is the occasion's "banner" in content/data/hampers.json; the bold lead is its
+// and an empty one means no banner; the Owner's Settings page (F59) replaces it once saved. The line is the occasion's "banner" in content/data/hampers.json; the bold lead is its
 // chip, and the link goes to the occasion's page.
 public sealed record SeasonBanner(string OccasionId, string Name, string Chip, string Accent, string Text)
 {
@@ -27,5 +27,5 @@ public sealed record SeasonBanner(string OccasionId, string Name, string Chip, s
     }
 }
 
-// The banner that is on (or none), read once when the app starts: one copy for every request, so it is read-only.
+// The banner that is on (or none), taken from the settings (SettingsStore) for each request, so a change in the admin shows at once.
 public sealed record CurrentBanner(SeasonBanner? Active);

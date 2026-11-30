@@ -64,21 +64,30 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderCancelling>();
 builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();
+builder.Services.AddScoped<AdminItems>();
+builder.Services.AddScoped<AdminCoupons>();
+builder.Services.AddScoped<AdminUsers>();
+builder.Services.AddScoped<DeliverySheet>();
 // The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
 builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
     services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));
 builder.Services.AddScoped<OrderMailer>();
-builder.Services.AddSingleton(DeliveryLimit.FromConfiguration(builder.Configuration));
+// The settings the Owner edits in the admin (F59): the values of the configuration, replaced by the saved row. The pages get them
+// per request, so a save shows at once. See Services/SettingsStore.cs.
+builder.Services.AddSingleton<SettingsStore>();
+builder.Services.AddHostedService<SettingsLoader>();
+builder.Services.AddScoped(services => new DeliveryLimit(services.GetRequiredService<SettingsStore>().Current.OrdersPerWindow));
+builder.Services.AddScoped<AdminSettings>();
 builder.Services.AddScoped<DeliveryCapacity>();
 builder.Services.AddSingleton<RateLimits>();
-builder.Services.AddSingleton(ShopInfo.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped(services => services.GetRequiredService<SettingsStore>().Current.Shop);
 builder.Services.AddScoped<HamperRetention>();
 builder.Services.AddHostedService<HamperPurgeService>();
 builder.Services.AddSingleton<UnpaidOrderExpiry>();
 builder.Services.AddHostedService(services => services.GetRequiredService<UnpaidOrderExpiry>());
 
 // The season banner (Banner:Occasion names the occasion whose banner shows, empty for none). See Services/SeasonBanner.cs.
-builder.Services.AddSingleton(new CurrentBanner(SeasonBanner.Load(builder.Configuration["Banner:Occasion"], SeedData.HampersFilePath)));
+builder.Services.AddScoped(services => new CurrentBanner(services.GetRequiredService<SettingsStore>().Current.Banner));
 
 // Demo mode (Demo:Enabled): the site runs for people to look at, and the checkout takes no order. See Services/DemoMode.cs.
 builder.Services.AddSingleton(SiteAddress.FromConfiguration(builder.Configuration));

@@ -27,6 +27,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<Coupon> Coupons => Set<Coupon>();
 
+    public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -104,6 +106,19 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             coupon.Property(c => c.Kind).HasConversion<string>().HasMaxLength(20);
             coupon.ToTable(table => table.HasCheckConstraint("CK_Coupons_Value",
                 "\"Value\" > 0 AND (\"Kind\" <> 'Percent' OR \"Value\" <= 100) AND \"MinGoodsVnd\" >= 0 AND \"Uses\" >= 0"));
+        });
+
+        modelBuilder.Entity<ShopSettings>(settings =>
+        {
+            settings.Property(s => s.Id).ValueGeneratedNever();
+            settings.Property(s => s.Phone).HasMaxLength(30);
+            settings.Property(s => s.Email).HasMaxLength(120);
+            settings.Property(s => s.Address).HasMaxLength(200);
+            settings.Property(s => s.SupportHours).HasMaxLength(60);
+            settings.Property(s => s.ZaloUrl).HasMaxLength(200);
+            settings.Property(s => s.BannerOccasion).HasMaxLength(40);
+            // One row only, and a window must take at least one order.
+            settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
         });
 
         modelBuilder.Entity<Ward>(ward =>

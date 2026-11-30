@@ -1,0 +1,72 @@
+@using Peekbox.Web.Data
+@model AdminCouponsViewModel
+@{
+    var coupon = Model.Selected;
+    var id = coupon?.Id ?? 0;
+    string Num(long? value) => value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    var kind = Model.Value(f => f.Kind, coupon?.Kind == CouponKind.Fixed ? "fixed" : "percent");
+}
+@* One discount code: the code (only when it is new), the kind and size of the discount, the least the goods must cost, the dates
+   and the most uses. The number of uses so far is shown and cannot be edited. *@
+<aside class="card admin-detail" aria-labelledby="detail-title">
+    <div class="admin-detail__head">
+        <h2 class="admin-detail__title" id="detail-title">@(coupon?.Code ?? "Mã mới")</h2>
+        @if (coupon is not null)
+        {
+            <p class="admin-detail__when">Đã dùng @coupon.Uses lần</p>
+        }
+    </div>
+
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert admin-note" role="alert">
+            <p>Chưa lưu được:</p>
+            <ul>
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="admin-detail__form" method="post" action="@SiteLinks.AdminCouponSavePath(id)" asp-antiforgery="true">
+        @if (coupon is null)
+        {
+            <div class="field">
+                <label class="field__label" for="coupon-code">Mã (chữ, số, - hoặc _)</label>
+                <input class="input" id="coupon-code" name="code" maxlength="@Coupon.CodeMaxLength" required autocomplete="off" autocapitalize="characters" value="@Model.Value(f => f.Code, "")">
+            </div>
+        }
+        <div class="field">
+            <label class="field__label" for="coupon-kind">Loại giảm giá</label>
+            <select class="input" id="coupon-kind" name="kind">
+                <option value="percent" selected="@(kind == "percent")">Phần trăm (%)</option>
+                <option value="fixed" selected="@(kind == "fixed")">Số tiền (đồng)</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="coupon-value">Mức giảm</label>
+            <input class="input" id="coupon-value" name="value" inputmode="numeric" autocomplete="off" required value="@Model.Value(f => f.Value, Num(coupon?.Value))">
+        </div>
+        <div class="field">
+            <label class="field__label" for="coupon-min">Tiền hàng tối thiểu (đồng, để trống nếu không có)</label>
+            <input class="input" id="coupon-min" name="minGoods" inputmode="numeric" autocomplete="off" value="@Model.Value(f => f.MinGoods, coupon is { MinGoodsVnd: > 0 } ? Num(coupon.MinGoodsVnd) : "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="coupon-from">Bắt đầu từ ngày (để trống nếu dùng ngay)</label>
+            <input class="input" id="coupon-from" name="from" type="date" value="@Model.Value(f => f.From, Day(coupon?.ValidFrom))">
+        </div>
+        <div class="field">
+            <label class="field__label" for="coupon-to">Hết hạn sau ngày (để trống nếu không hết hạn)</label>
+            <input class="input" id="coupon-to" name="to" type="date" value="@Model.Value(f => f.To, Day(coupon?.ValidTo))">
+        </div>
+        <div class="field">
+            <label class="field__label" for="coupon-max">Số lượt dùng tối đa (để trống nếu không giới hạn)</label>
+            <input class="input" id="coupon-max" name="maxUses" inputmode="numeric" autocomplete="off" value="@Model.Value(f => f.MaxUses, Num(coupon?.MaxUses))">
+        </div>
+        <p class="admin-hint">Không xóa được mã đã tạo vì đơn hàng cũ còn ghi mã này. Muốn ngừng dùng một mã, đặt ngày hết hạn là hôm qua.</p>
+        <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+    </form>
+</aside>

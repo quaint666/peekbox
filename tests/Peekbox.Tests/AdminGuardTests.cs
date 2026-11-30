@@ -106,6 +106,13 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/denied")]
     [InlineData("/admin/orders")]
     [InlineData("/admin/orders?date=&order=1")]
+    [InlineData("/admin/items")]
+    [InlineData("/admin/delivery")]
+    [InlineData("/admin/delivery?date=2031-01-01")]
+    [InlineData("/admin/items?item=1")]
+    [InlineData("/admin/coupons")]
+    [InlineData("/admin/users")]
+    [InlineData("/admin/settings")]
     public async Task Without_a_sign_in_every_guarded_page_is_a_redirect_never_a_page(string path)
     {
         var response = await fixture.Client().GetAsync(path);
@@ -120,6 +127,12 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/orders/1/save")]
     [InlineData("/admin/orders/1/reverify")]
     [InlineData("/admin/orders/1/refunded")]
+    [InlineData("/admin/items/1/save")]
+    [InlineData("/admin/coupons/0/save")]
+    [InlineData("/admin/coupons/1/save")]
+    [InlineData("/admin/users/0/save")]
+    [InlineData("/admin/settings")]
+    [InlineData("/admin/users/1/password")]
     public async Task Without_a_sign_in_a_guarded_form_is_a_redirect_even_with_a_valid_token(string path)
     {
         var visitor = new Visitor(fixture.Client());

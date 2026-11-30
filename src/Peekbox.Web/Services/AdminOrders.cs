@@ -7,7 +7,14 @@ using Peekbox.Web.Services.ZaloPay;
 namespace Peekbox.Web.Services;
 
 // What the orders screen asks for (F57). Date null: every day. Status null: every status. Search: free text.
-public sealed record AdminOrderFilter(DateOnly? Date, OrderStatus? Status, string? Search);
+// Pay narrows to the orders that need money looked at: "unpaid" (ZaloPay, not paid, not cancelled) or "refund" (cancelled and paid).
+public sealed record AdminOrderFilter(DateOnly? Date, OrderStatus? Status, string? Search, string? Pay = null);
+
+// What needs a person's eye, for the strip on the orders screen (every day, not only the one shown).
+public sealed record AdminAttention(int NewOrders, int Unpaid, int Refund, int SoldOut, int LowStock, int PastDate)
+{
+    public bool Any => NewOrders + Unpaid + Refund + SoldOut + LowStock + PastDate > 0;
+}
 
 // One line of the list.
 public sealed record AdminOrderRow(int Id, string Number, string RecipientName, int ItemCount, long TotalVnd, PaymentMethod Method, PaymentStatus Payment, OrderStatus Status);
@@ -47,6 +54,22 @@ public sealed class AdminOrders(PeekboxDbContext db, OrderCancelling cancelling,
     // F70 (decision 2026-11-14): an order can be cancelled from Mới, Đang chuẩn bị or Đang giao; Đã giao and Đã huỷ are final.
     public static bool CanCancel(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing or OrderStatus.Delivering;
 
+    public static string? PayKey(string? pay)
+    {
+        var key = pay?.Trim().ToLowerInvariant();
+        return key is "unpaid" or "refund" ? key : null;
+    }
+
+    // The counts of the strip. Orders over every day; the items are counted by the caller (AdminItems.CountsAsync).
+    public async Task<(int NewOrders, int Unpaid, int Refund)> AttentionAsync(CancellationToken cancellationToken = default)
+    {
+        var newOrders = await db.Orders.CountAsync(o => o.Status == OrderStatus.New, cancellationToken);
+        var unpaid = await db.Orders.CountAsync(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status != OrderStatus.Cancelled
+            && (o.PaymentStatus == PaymentStatus.Pending || o.PaymentStatus == PaymentStatus.Failed), cancellationToken);
+        var refund = await db.Orders.CountAsync(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid, cancellationToken);
+        return (newOrders, unpaid, refund);
+    }
+
     public async Task<AdminOrderList> ListAsync(AdminOrderFilter filter, CancellationToken cancellationToken = default)
     {
         var orders = db.Orders.AsNoTracking();
@@ -60,6 +83,17 @@ public sealed class AdminOrders(PeekboxDbContext db, OrderCancelling cancelling,
         if (filter.Status is { } status)
         {
             orders = orders.Where(o => o.Status == status);
+        }
+
+        switch (PayKey(filter.Pay))
+        {
+            case "unpaid":
+                orders = orders.Where(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status != OrderStatus.Cancelled
+                    && (o.PaymentStatus == PaymentStatus.Pending || o.PaymentStatus == PaymentStatus.Failed));
+                break;
+            case "refund":
+                orders = orders.Where(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid);
+                break;
         }
 
         if (Clean(filter.Search) is { } text)

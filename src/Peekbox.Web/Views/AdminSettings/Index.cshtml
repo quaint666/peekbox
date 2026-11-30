@@ -1,0 +1,73 @@
+@using Peekbox.Web.Services
+@model AdminSettingsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Cài đặt";
+    ViewData["AdminNav"] = AdminNav.Settings.Key;
+    var current = Model.Current;
+    var occasion = Model.Value(f => f.BannerOccasion, current.Banner?.OccasionId ?? "");
+}
+
+@* The shop's settings (F59, Owner only): one form, one card like the account page. A saved value is used at once by every page. *@
+<h1 class="admin-title">Cài đặt</h1>
+@if (Model.Notice is not null)
+{
+    <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
+}
+@if (Model.Problems.Count > 0)
+{
+    <div class="alert admin-note" role="alert">
+        <p>Chưa lưu được:</p>
+        <ul>
+            @foreach (var problem in Model.Problems)
+            {
+                <li>@problem</li>
+            }
+        </ul>
+    </div>
+}
+
+<form class="card admin-card" method="post" action="@SiteLinks.AdminSettingsPath" asp-antiforgery="true">
+    <h2 class="admin-card__title">Thông tin cửa hàng</h2>
+    <p class="admin-card__text">Hiện ở chân trang, dòng "Cần giúp?" và trang không tìm thấy.</p>
+    <div class="field">
+        <label class="field__label" for="set-phone">Số điện thoại</label>
+        <input class="input" id="set-phone" name="phone" maxlength="30" required autocomplete="off" value="@Model.Value(f => f.Phone, current.Shop.Phone)">
+    </div>
+    <div class="field">
+        <label class="field__label" for="set-email">Email</label>
+        <input class="input" id="set-email" name="email" type="email" maxlength="120" required autocomplete="off" value="@Model.Value(f => f.Email, current.Shop.Email)">
+    </div>
+    <div class="field">
+        <label class="field__label" for="set-address">Địa chỉ</label>
+        <input class="input" id="set-address" name="address" maxlength="200" required autocomplete="off" value="@Model.Value(f => f.Address, current.Shop.Address)">
+    </div>
+    <div class="field">
+        <label class="field__label" for="set-hours">Giờ hỗ trợ</label>
+        <input class="input" id="set-hours" name="supportHours" maxlength="60" required autocomplete="off" value="@Model.Value(f => f.SupportHours, current.Shop.SupportHours)">
+    </div>
+    <div class="field">
+        <label class="field__label" for="set-zalo">Liên kết Zalo</label>
+        <input class="input" id="set-zalo" name="zaloUrl" type="url" maxlength="200" required autocomplete="off" value="@Model.Value(f => f.ZaloUrl, current.Shop.ZaloUrl)">
+    </div>
+
+    <h2 class="admin-card__title">Biểu ngữ theo mùa</h2>
+    <div class="field">
+        <label class="field__label" for="set-banner">Dịp đang hiện ở đầu trang chủ và trang tạo hộp</label>
+        <select class="input" id="set-banner" name="bannerOccasion">
+            <option value="" selected="@(occasion == "")">Không có biểu ngữ</option>
+            @foreach (var option in Model.Occasions)
+            {
+                <option value="@option.Id" selected="@(occasion == option.Id)">@option.Name</option>
+            }
+        </select>
+    </div>
+
+    <h2 class="admin-card__title">Giao hàng</h2>
+    <div class="field">
+        <label class="field__label" for="set-capacity">Số đơn tối đa mỗi khung giờ giao</label>
+        <input class="input" id="set-capacity" name="ordersPerWindow" inputmode="numeric" required autocomplete="off" aria-describedby="capacity-hint" value="@Model.Value(f => f.OrdersPerWindow, current.OrdersPerWindow.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+        <p class="admin-hint" id="capacity-hint">Mỗi ngày có 3 khung giờ. Khung đầy thì khách chọn khung hoặc ngày khác. Đơn đã huỷ không tính. Từ 1 đến @AdminSettings.MaxOrdersPerWindow.</p>
+    </div>
+    <button type="submit" class="btn btn--primary admin-card__submit">Lưu cài đặt</button>
+</form>
