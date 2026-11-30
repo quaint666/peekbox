@@ -39,7 +39,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         Assert.Contains("autocomplete=\"username\"", html);
         Assert.Contains("type=\"password\" autocomplete=\"current-password\"", html);
         Assert.Contains("name=\"__RequestVerificationToken\"", html);
-        // The second step is not built: no field that would accept any digits, no recovery-code link.
+        // The first step has no code field and no mention of the second: that page comes only after a right password (Code.cshtml).
         Assert.DoesNotContain("2 bước", WebUtility.HtmlDecode(html));
         Assert.DoesNotContain("name=\"code\"", html);
         Assert.DoesNotContain("theme-init.js", html);   // the shop's theme script is not loaded: the admin is light only
@@ -198,7 +198,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         Assert.Contains("<span class=\"admin-chip__role\">Quản lý</span>", page);
         Assert.Contains("Ít nhất 10 ký tự.", page);   // the hint comes from the rule's own number
         Assert.Contains("Xác thực 2 bước", page);
-        Assert.Contains("Chưa dùng được.", page);   // the 2-step code is said not to exist yet
+        Assert.Contains("Xác thực 2 bước dành cho chủ cửa hàng.", page);   // a Manager is told it is the Owner's
         var raw = await visitor.GetAsync("/admin/account");
         Assert.Contains("no-store", raw.Headers.CacheControl?.ToString());
         Assert.Equal("noindex, nofollow", raw.Headers.GetValues("X-Robots-Tag").Single());

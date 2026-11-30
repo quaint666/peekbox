@@ -67,6 +67,15 @@
         <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
     </form>
 
+    @if (user is { TwoStep: true })
+    {
+        <form class="admin-detail__form" method="post" action="@SiteLinks.AdminUserTwoStepOffPath(user.Id)" asp-antiforgery="true">
+            <h3 class="admin-card__title">Xác thực 2 bước</h3>
+            <p class="admin-hint">Người này đang dùng xác thực 2 bước. Nếu họ mất điện thoại và không còn mã khôi phục, bạn có thể tắt nó; họ vẫn cần mật khẩu để đăng nhập.</p>
+            <button type="submit" class="btn btn--outline">Tắt xác thực 2 bước của người này</button>
+        </form>
+    }
+
     @if (user is not null)
     {
         <form class="admin-detail__form" method="post" action="@SiteLinks.AdminUserPasswordPath(user.Id)" asp-antiforgery="true">

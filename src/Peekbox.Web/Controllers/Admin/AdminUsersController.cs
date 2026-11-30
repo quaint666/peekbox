@@ -13,7 +13,7 @@ namespace Peekbox.Web.Controllers.Admin;
 // The people who can sign in to the admin (F59). Owner only. Nobody is deleted, only switched off; the last active Owner cannot be
 // demoted or switched off. A new person gets a password the Owner types (decision 2026-12-01: no forced change on first sign-in).
 [Authorize(Policy = AdminPolicies.OwnerOnly)]
-public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> userManager) : AdminControllerBase
+public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> userManager, AdminTotp totp) : AdminControllerBase
 {
     private const string NoticeKey = "adminUsersNotice";
     private const string ErrorKey = "adminUsersError";
@@ -66,6 +66,24 @@ public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> 
             default:
                 return await ShowAsync(id, false, null, [], result.Problems, cancellationToken);
         }
+    }
+
+    // Wave 4c: an Owner turns off another person's 2-step code (a lost phone with no recovery code). It does not give anyone a way in: that
+    // person still needs the password, and the next sign-in has no second step until they turn it on again.
+    [HttpPost(SiteLinks.AdminUsersPath + "/{id:int}/2fa-off")]
+    public async Task<IActionResult> TwoStepOff(int id, CancellationToken cancellationToken)
+    {
+        if (await totp.DisableAsync(id, cancellationToken))
+        {
+            await AuditAsync(AuditActions.TotpChange, $"user:{id}", "xác thực 2 bước bị tắt bởi chủ cửa hàng");
+            TempData[NoticeKey] = "Đã tắt xác thực 2 bước của người này.";
+        }
+        else
+        {
+            TempData[ErrorKey] = "Người này không bật xác thực 2 bước.";
+        }
+
+        return LocalRedirect(SiteLinks.AdminUsersPath + "?user=" + id);
     }
 
     private async Task<IActionResult> ShowAsync(int? open, bool creating, AdminUserForm? typed, IReadOnlyList<string> problems, IReadOnlyList<string>? passwordProblems, CancellationToken cancellationToken)

@@ -16,6 +16,14 @@ public class AdminUser : IdentityUser<int>
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    // The 2-step code (wave 4c, Owner only, optional until set up, then required at every sign-in). The secret is encrypted with Admin:TotpKey
+    // (TotpSettings); TotpLastStep is the last 30-second step whose code was accepted, so a code cannot be used twice.
+    public string? TotpSecret { get; set; }
+
+    public DateTimeOffset? TotpEnabledAt { get; set; }
+
+    public long TotpLastStep { get; set; }
+
     public const int DisplayNameMaxLength = 100;
     public const int UserNameMaxLength = 50;
 }

@@ -31,6 +31,8 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
 
+    public DbSet<AdminRecoveryCode> AdminRecoveryCodes => Set<AdminRecoveryCode>();
+
     public DbSet<DailyCounter> DailyCounters => Set<DailyCounter>();
 
     public DbSet<Review> Reviews => Set<Review>();
@@ -131,6 +133,14 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<AdminRecoveryCode>(code =>
+        {
+            code.ToTable("AdminRecoveryCodes");
+            code.Property(c => c.CodeHash).HasMaxLength(64);
+            code.HasIndex(c => new { c.UserId, c.CodeHash }).IsUnique();
+            code.HasOne<AdminUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<DailyCounter>(counter =>

@@ -312,3 +312,8 @@
     .admin-funnel__row { grid-template-columns: 220px minmax(0, 1fr) 110px; align-items: center; }
     .admin-stats__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }
+
+/* The 2-step code (wave 4c): the key and the recovery codes are read aloud or copied by hand, so they are monospace and spaced. */
+.admin-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-md); letter-spacing: 1px; overflow-wrap: anywhere; }
+.admin-steps { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--space-2); }
+.admin-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }

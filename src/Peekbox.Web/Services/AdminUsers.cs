@@ -5,7 +5,7 @@ using Peekbox.Web.Security.Admin;
 
 namespace Peekbox.Web.Services;
 
-public sealed record AdminUserRow(int Id, string UserName, string DisplayName, string Role, bool IsActive, DateTimeOffset CreatedAt);
+public sealed record AdminUserRow(int Id, string UserName, string DisplayName, string Role, bool IsActive, DateTimeOffset CreatedAt, bool TwoStep = false);
 
 // The boxes of the form, as typed. Active is "yes" or "no". UserName and Password are used only when a person is made.
 public sealed record AdminUserForm(string? UserName, string? DisplayName, string? Role, string? Active, string? Password);
@@ -29,9 +29,9 @@ public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users
             from u in db.Users.AsNoTracking()
             join ur in db.UserRoles on u.Id equals ur.UserId into roles
             from ur in roles.DefaultIfEmpty()
-            select new { u.Id, u.UserName, u.DisplayName, RoleId = (int?)ur.RoleId, u.IsActive, u.CreatedAt })
+            select new { u.Id, u.UserName, u.DisplayName, RoleId = (int?)ur.RoleId, u.IsActive, u.CreatedAt, TwoStep = u.TotpEnabledAt != null })
             .OrderBy(r => r.RoleId).ThenBy(r => r.UserName).ToListAsync(cancellationToken);
-        return rows.Select(r => new AdminUserRow(r.Id, r.UserName ?? "", r.DisplayName, RoleOf(r.RoleId), r.IsActive, r.CreatedAt)).ToList();
+        return rows.Select(r => new AdminUserRow(r.Id, r.UserName ?? "", r.DisplayName, RoleOf(r.RoleId), r.IsActive, r.CreatedAt, r.TwoStep)).ToList();
     }
 
     public async Task<AdminUserRow?> FindAsync(int id, CancellationToken cancellationToken = default) =>
