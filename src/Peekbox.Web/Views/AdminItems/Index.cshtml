@@ -33,7 +33,7 @@
             <select class="input" id="filter-status" name="status">
                 <option value="" selected="@(Model.StatusKey == "")">Tất cả</option>
                 <option value="out" selected="@(Model.StatusKey == "out")">Hết hàng</option>
-                <option value="low" selected="@(Model.StatusKey == "low")">Sắp hết (còn @AdminItems.LowStock hoặc ít hơn)</option>
+                <option value="low" selected="@(Model.StatusKey == "low")">Sắp hết (còn ≤ @AdminItems.LowStock)</option>
                 <option value="expired" selected="@(Model.StatusKey == "expired")">Quá hạn dùng</option>
             </select>
         </div>
