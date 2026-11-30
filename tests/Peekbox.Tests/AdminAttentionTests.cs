@@ -11,8 +11,13 @@ namespace Peekbox.Tests;
 // (a refund to record), items sold out, low or past their date. The numbers count every day and every test's rows, so each test
 // compares the number before and after it adds its own row.
 [Collection(DatabaseCollection.Name)]
-public class AdminAttentionTests(PeekboxFixture fixture)
+public class AdminAttentionTests(PeekboxFixture fixture) : IAsyncLifetime
 {
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
+    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+
     private async Task<Visitor> SignedInAsync(string role = AdminRoles.Staff) =>
         await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, role));
 
@@ -88,7 +93,7 @@ public class AdminAttentionTests(PeekboxFixture fixture)
             var category = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).FirstAsync();
             Product Make(int stock, DateOnly? expiry) => new()
             {
-                Slug = "t-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = "Món chú ý", Brand = "H", Origin = "VN",
+                Slug = "zz-test-" + Guid.NewGuid().ToString("N")[..12], CategoryId = category.Id, Name = "Món chú ý", Brand = "H", Origin = "VN",
                 WeightGrams = 10, ExpiryDate = expiry, PriceVnd = 1000, Stock = stock, Description = "x", ImagePath = "/images/x.webp",
             };
             db.Products.AddRange(Make(0, null), Make(2, null), Make(50, TestDates.TodayInVietnam.AddDays(-3)));

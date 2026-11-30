@@ -1,0 +1,64 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@model AdminCutoffsViewModel
+@{
+    var open = Model.Open?.Day;
+    var kind = Model.DayValue(f => f.Kind, open?.Kind switch { DeliveryDayKind.Limited => "limited", DeliveryDayKind.Open => "open", _ => "closed" });
+    string Iso(DateOnly? d) => d?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+}
+@* One special day: the date (typed only when it is new), what it is, the most orders when limited, and a note. *@
+<aside class="card admin-detail" aria-labelledby="detail-title">
+    <div class="admin-detail__head">
+        <h2 class="admin-detail__title" id="detail-title">@(open is { } d ? VnDate.Day(d.Date) : "Ngày mới")</h2>
+        @if (Model.Open is { OrdersTaken: > 0 } taken)
+        {
+            <p class="admin-detail__when">Đã có @taken.OrdersTaken đơn</p>
+        }
+    </div>
+
+    @if (Model.DayProblems.Count > 0)
+    {
+        <div class="alert admin-note" role="alert">
+            <p>Chưa lưu được:</p>
+            <ul>
+                @foreach (var problem in Model.DayProblems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="admin-detail__form" method="post" action="@(SiteLinks.AdminCutoffsPath + "/day")" asp-antiforgery="true">
+        <div class="field">
+            <label class="field__label" for="day-date">Ngày giao</label>
+            <input class="input" id="day-date" name="date" type="date" required value="@Model.DayValue(f => f.Date, Iso(open?.Date))" readonly="@(open is not null)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="day-kind">Tình trạng</label>
+            <select class="input" id="day-kind" name="kind">
+                <option value="closed" selected="@(kind == "closed")">Đóng (không nhận đơn giao ngày này)</option>
+                <option value="limited" selected="@(kind == "limited")">Giới hạn số đơn trong ngày</option>
+                <option value="open" selected="@(kind == "open")">Mở (chỉ ghi chú)</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="day-limit">Số đơn tối đa trong ngày (khi giới hạn)</label>
+            <input class="input" id="day-limit" name="limit" inputmode="numeric" autocomplete="off" value="@Model.DayValue(f => f.Limit, open?.Limit?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="day-note">Ghi chú (ví dụ nghỉ Tết)</label>
+            <input class="input" id="day-note" name="note" maxlength="@DeliveryDay.NoteMaxLength" autocomplete="off" value="@Model.DayValue(f => f.Note, open?.Note ?? "")">
+        </div>
+        <p class="admin-hint">Đơn đã đặt cho ngày này vẫn được giao. Quy tắc chỉ chặn đơn mới. Ngày đóng hoặc đã đủ số đơn hiện đầy ở trang thanh toán và khách được gợi ý ngày gần nhất còn chỗ.</p>
+        <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+    </form>
+
+    @if (open is not null)
+    {
+        <form class="admin-detail__form" method="post" action="@(SiteLinks.AdminCutoffsPath + "/day/delete")" asp-antiforgery="true">
+            <input type="hidden" name="date" value="@Iso(open.Date)">
+            <button type="submit" class="btn btn--outline">Bỏ quy tắc riêng của ngày này</button>
+        </form>
+    }
+</aside>

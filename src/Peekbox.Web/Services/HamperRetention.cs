@@ -52,6 +52,9 @@ public sealed class HamperPurgeService(IServiceScopeFactory scopes, ILogger<Hamp
             using var scope = scopes.CreateScope();
             var deleted = await scope.ServiceProvider.GetRequiredService<HamperRetention>().PurgeAsync(cancellationToken);
             logger.LogInformation("Purged {Count} unfinished hampers not touched for {Days} days", deleted, HamperRetention.Keep.Days);
+            // The same daily round also deletes audit lines older than a year (wave 4a).
+            var audit = await scope.ServiceProvider.GetRequiredService<AdminAudit>().PurgeAsync(cancellationToken);
+            logger.LogInformation("Purged {Count} audit lines older than {Days} days", audit, AdminAudit.Keep.Days);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

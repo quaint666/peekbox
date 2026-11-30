@@ -20,20 +20,21 @@ public class AdminSettingsController(AdminSettings settings) : AdminControllerBa
 
     [HttpPost(SiteLinks.AdminSettingsPath)]
     public async Task<IActionResult> Save(
-        string? phone, string? email, string? address, string? supportHours, string? zaloUrl, string? bannerOccasion, string? ordersPerWindow,
+        string? phone, string? email, string? address, string? supportHours, string? zaloUrl, string? ordersPerWindow,
         CancellationToken cancellationToken)
     {
-        var form = new AdminSettingsForm(phone, email, address, supportHours, zaloUrl, bannerOccasion, ordersPerWindow);
+        var form = new AdminSettingsForm(phone, email, address, supportHours, zaloUrl, ordersPerWindow);
         var result = await settings.SaveAsync(form, cancellationToken);
         if (!result.Saved)
         {
             return Page(form, result.Problems);
         }
 
+        await AuditAsync(AuditActions.SettingsSave, "settings", result.Summary);
         TempData[NoticeKey] = "Đã lưu cài đặt. Trang web đã dùng giá trị mới.";
         return LocalRedirect(SiteLinks.AdminSettingsPath);
     }
 
     private IActionResult Page(AdminSettingsForm? typed, IReadOnlyList<string> problems) =>
-        View("Index", new AdminSettingsViewModel(settings.Current, AdminSettings.Occasions(), TempData[NoticeKey] as string, problems, typed));
+        View("Index", new AdminSettingsViewModel(settings.Current, TempData[NoticeKey] as string, problems, typed));
 }

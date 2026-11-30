@@ -16,6 +16,10 @@
     <div class="admin-orders__head">
         <h1 class="admin-title">Món hàng</h1>
         <p class="admin-orders__count">Có <strong>@rows.Count@(Model.List.Capped ? "+" : "") món</strong>@(Model.Narrowed ? " khớp bộ lọc" : "")</p>
+        @if (Model.CanEditAll)
+        {
+            <p class="admin-orders__count"><a href="@SiteLinks.AdminItemsExportPath">Xuất CSV</a> · <a href="@SiteLinks.AdminItemsImportPath">Nhập từ CSV</a></p>
+        }
     </div>
 
     @if (Model.Notice is not null)

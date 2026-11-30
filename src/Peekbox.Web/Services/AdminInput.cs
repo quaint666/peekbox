@@ -9,11 +9,20 @@ internal static class AdminInput
 {
     public static string Thousands(long value) => value.ToString("N0", CultureInfo.InvariantCulture).Replace(',', '.');
 
-    // A whole number as typed: digits, with dots, commas or spaces allowed as thousands marks ("250.000"). Anything else is null.
+    // Plain digits, or digits in groups of three split by dots, commas or spaces ("250.000", "1 000 000"). A mark anywhere else is a typo,
+    // not a thousands mark: "1.5" and "55.0" would otherwise become 15 and 550 without a word (the same rule as the builder's budget box).
+    private static readonly System.Text.RegularExpressions.Regex Grouped = new(@"^[0-9]{1,3}([., \u00A0][0-9]{3})+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     public static long? Number(string? text, long min, long max)
     {
-        var digits = new string((text ?? "").Where(c => c is not ('.' or ',' or ' ' or ' ')).ToArray());
-        if (digits.Length is 0 or > 12 || !digits.All(char.IsAsciiDigit) || !long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+        var typed = (text ?? "").Trim();
+        if (typed.Length is 0 or > 20 || !(typed.All(char.IsAsciiDigit) || Grouped.IsMatch(typed)))
+        {
+            return null;
+        }
+
+        var digits = new string(typed.Where(char.IsAsciiDigit).ToArray());
+        if (digits.Length > 12 || !long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
         {
             return null;
         }

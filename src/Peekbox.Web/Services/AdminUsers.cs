@@ -12,7 +12,7 @@ public sealed record AdminUserForm(string? UserName, string? DisplayName, string
 
 public enum UserSave { Saved, NotFound, Invalid, LastOwner }
 
-public sealed record UserSaveResult(UserSave Outcome, IReadOnlyList<string> Problems, int Id = 0);
+public sealed record UserSaveResult(UserSave Outcome, IReadOnlyList<string> Problems, int Id = 0, string Summary = "");
 
 // The users of the admin (F59; Owner only). Nobody is deleted, only switched off. The last active Owner can never lose the role
 // or be switched off: "count the other owners, then write" is guarded by a database lock held until the transaction ends, so two
@@ -95,11 +95,11 @@ public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users
             db.UserRoles.Add(new IdentityUserRole<int> { UserId = user.Id, RoleId = AdminRoles.Id(role!) });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new UserSaveResult(UserSave.Saved, [], user.Id);
+            return new UserSaveResult(UserSave.Saved, [], user.Id, $"{userName} ({AdminRoles.Label(role!)})");
         }
 
         var current = await db.Users.AsNoTracking().Where(u => u.Id == id)
-            .Select(u => new { u.IsActive, RoleId = db.UserRoles.Where(ur => ur.UserId == u.Id).Select(ur => (int?)ur.RoleId).FirstOrDefault() })
+            .Select(u => new { u.UserName, u.DisplayName, u.IsActive, RoleId = db.UserRoles.Where(ur => ur.UserId == u.Id).Select(ur => (int?)ur.RoleId).FirstOrDefault() })
             .SingleOrDefaultAsync(cancellationToken);
         if (current is null)
         {
@@ -123,7 +123,11 @@ public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new UserSaveResult(UserSave.Saved, [], id);
+        var changes = new List<string>();
+        if (current.DisplayName != displayName) { changes.Add("tên hiển thị"); }
+        if (current.RoleId != AdminRoles.Id(role!)) { changes.Add($"vai trò {AdminRoles.Label(RoleOf(current.RoleId))} → {AdminRoles.Label(role!)}"); }
+        if (current.IsActive != active.Value) { changes.Add(active.Value ? "bật" : "tắt"); }
+        return new UserSaveResult(UserSave.Saved, [], id, changes.Count == 0 ? "" : $"{current.UserName}: {string.Join("; ", changes)}");
     }
 
     // The Owner types a new password for someone. One UPDATE: the new hash, a new security stamp (every other session of that person
@@ -158,6 +162,6 @@ public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users
         var rows = await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.PasswordHash, hash).SetProperty(u => u.SecurityStamp, stamp)
             .SetProperty(u => u.AccessFailedCount, 0).SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null), cancellationToken);
-        return new UserSaveResult(rows == 1 ? UserSave.Saved : UserSave.NotFound, [], id);
+        return new UserSaveResult(rows == 1 ? UserSave.Saved : UserSave.NotFound, [], id, $"{user.UserName}: mật khẩu mới");
     }
 }

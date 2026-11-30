@@ -29,6 +29,14 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
 
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
 
+    public DbSet<AdminAuditEntry> AdminAudit => Set<AdminAuditEntry>();
+
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<DeliveryRule> DeliveryRules => Set<DeliveryRule>();
+
+    public DbSet<DeliveryDay> DeliveryDays => Set<DeliveryDay>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -119,6 +127,41 @@ public class PeekboxDbContext(DbContextOptions<PeekboxDbContext> options)
             settings.Property(s => s.BannerOccasion).HasMaxLength(40);
             // One row only, and a window must take at least one order.
             settings.ToTable(table => table.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0"));
+        });
+
+        modelBuilder.Entity<Campaign>(campaign =>
+        {
+            campaign.Property(c => c.OccasionId).HasMaxLength(40);
+            campaign.Property(c => c.Name).HasMaxLength(Campaign.NameMaxLength);
+            campaign.Property(c => c.BannerText).HasMaxLength(Campaign.BannerMaxLength);
+            campaign.Property(c => c.Accent).HasMaxLength(20);
+            campaign.ToTable(table => table.HasCheckConstraint("CK_Campaigns_Dates", "\"StartDate\" <= \"EndDate\""));
+        });
+
+        modelBuilder.Entity<DeliveryRule>(rule =>
+        {
+            rule.Property(r => r.Id).ValueGeneratedNever();
+            rule.ToTable(table => table.HasCheckConstraint("CK_DeliveryRules_Row", "\"Id\" = 1 AND \"MinDaysAhead\" BETWEEN 1 AND 14"));
+        });
+
+        modelBuilder.Entity<DeliveryDay>(day =>
+        {
+            day.HasKey(d => d.Date);
+            day.Property(d => d.Date).ValueGeneratedNever();
+            day.Property(d => d.Kind).HasConversion<string>().HasMaxLength(20);
+            day.Property(d => d.Note).HasMaxLength(DeliveryDay.NoteMaxLength);
+            day.ToTable(table => table.HasCheckConstraint("CK_DeliveryDays_Limit",
+                "(\"Kind\" = 'Limited' AND \"Limit\" BETWEEN 1 AND 1000) OR (\"Kind\" <> 'Limited' AND \"Limit\" IS NULL)"));
+        });
+
+        modelBuilder.Entity<AdminAuditEntry>(entry =>
+        {
+            entry.ToTable("AdminAuditLog");
+            entry.Property(e => e.UserName).HasMaxLength(AdminUser.UserNameMaxLength);
+            entry.Property(e => e.Action).HasMaxLength(40);
+            entry.Property(e => e.Target).HasMaxLength(100);
+            entry.Property(e => e.Summary).HasMaxLength(AdminAuditEntry.SummaryMaxLength);
+            entry.HasIndex(e => e.At);
         });
 
         modelBuilder.Entity<Ward>(ward =>

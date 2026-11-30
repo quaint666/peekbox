@@ -56,6 +56,10 @@ public class AdminOrdersController(AdminOrders orders, AdminItems items, Builder
         switch (result)
         {
             case StatusChange.Saved:
+                await AuditAsync(
+                    toStatus == fromStatus ? AuditActions.OrderEdit : toStatus == OrderStatus.Cancelled ? AuditActions.OrderCancel : AuditActions.OrderStatus,
+                    number,
+                    toStatus == fromStatus ? "mã vận đơn hoặc ghi chú" : $"{OrderLabels.Status(fromStatus.Value)} → {OrderLabels.Status(toStatus.Value)}");
                 TempData[NoticeKey] = toStatus == fromStatus
                     ? $"Đã lưu đơn {number}."
                     : toStatus == OrderStatus.Cancelled
@@ -88,6 +92,11 @@ public class AdminOrdersController(AdminOrders orders, AdminItems items, Builder
     {
         var number = OrderNumber.Format(id);
         var result = await orders.ReverifyAsync(id, cancellationToken);
+        if (result != PayCheck.Unavailable)
+        {
+            await AuditAsync(AuditActions.OrderReverify, number, result == PayCheck.Paid ? "ZaloPay xác nhận đã thanh toán" : "ZaloPay chưa báo đã thanh toán");
+        }
+
         if (result == PayCheck.Unavailable)
         {
             TempData[ErrorKey] = "Chưa kết nối được ZaloPay để kiểm tra. Thử lại sau ít phút.";
@@ -112,6 +121,7 @@ public class AdminOrdersController(AdminOrders orders, AdminItems items, Builder
         var number = OrderNumber.Format(id);
         if (await orders.MarkRefundedAsync(id, cancellationToken))
         {
+            await AuditAsync(AuditActions.OrderRefunded, number, "ghi nhận đã hoàn tiền");
             TempData[NoticeKey] = $"Đã ghi nhận hoàn tiền cho đơn {number}.";
         }
         else

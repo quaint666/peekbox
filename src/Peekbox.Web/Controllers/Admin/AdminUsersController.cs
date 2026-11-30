@@ -32,6 +32,11 @@ public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> 
         switch (result.Outcome)
         {
             case UserSave.Saved:
+                if (result.Summary.Length > 0)
+                {
+                    await AuditAsync(id == 0 ? AuditActions.UserCreate : AuditActions.UserSave, $"user:{result.Id}", result.Summary);
+                }
+
                 TempData[NoticeKey] = id == 0 ? "Đã tạo tài khoản." : "Đã lưu tài khoản.";
                 return LocalRedirect(SiteLinks.AdminUsersPath + "?user=" + result.Id);
             case UserSave.NotFound:
@@ -52,6 +57,7 @@ public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> 
         switch (result.Outcome)
         {
             case UserSave.Saved:
+                await AuditAsync(AuditActions.UserReset, $"user:{id}", result.Summary);
                 TempData[NoticeKey] = "Đã đặt mật khẩu mới. Người này bị đăng xuất khỏi mọi thiết bị.";
                 return LocalRedirect(SiteLinks.AdminUsersPath + "?user=" + id);
             case UserSave.NotFound:

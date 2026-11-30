@@ -145,6 +145,13 @@ public static class SiteLinks
 
     public static string AdminItemSavePath(int id) => $"{AdminItemsPath}/{id}/save";
 
+    // Items from and to a CSV (wave 4a).
+    public const string AdminItemsExportPath = "/admin/items/export.csv";
+
+    public const string AdminItemsImportPath = "/admin/items/import";
+
+    public const string AdminItemsImportApplyPath = "/admin/items/import/apply";
+
     // The items list with its filters and the open item in the address.
     public static string AdminItems(string? search, string? status, string? category, int? item)
     {
@@ -175,6 +182,28 @@ public static class SiteLinks
     public const string AdminDeliveryPath = "/admin/delivery";
 
     public static string AdminDelivery(DateOnly day) => AdminDeliveryPath + "?date=" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    // The audit log (Owner only). The filter is "kind", not "action": "action" is a route value of MVC and would take its place.
+    public const string AdminAuditPath = "/admin/audit";
+
+    public static string AdminAudit(string? action, string? user, int page)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(action)) { parts.Add("kind=" + Uri.EscapeDataString(action)); }
+        if (!string.IsNullOrEmpty(user)) { parts.Add("user=" + Uri.EscapeDataString(user)); }
+        if (page > 1) { parts.Add("page=" + page.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminAuditPath : AdminAuditPath + "?" + string.Join("&", parts);
+    }
+
+    // The delivery limits: the general rule and the days with their own rule (wave 4a).
+    public const string AdminCutoffsPath = "/admin/cutoffs";
+
+    // The season campaigns (wave 4a). /admin/campaigns/0/save makes a new one.
+    public const string AdminCampaignsPath = "/admin/campaigns";
+
+    public static string AdminCampaignSavePath(int id) => $"{AdminCampaignsPath}/{id}/save";
+
+    public static string AdminCampaignDeletePath(int id) => $"{AdminCampaignsPath}/{id}/delete";
 
     public const string AdminLoginPath = "/admin/login";
 

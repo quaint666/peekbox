@@ -5,7 +5,6 @@
     ViewData["Title"] = "Cài đặt";
     ViewData["AdminNav"] = AdminNav.Settings.Key;
     var current = Model.Current;
-    var occasion = Model.Value(f => f.BannerOccasion, current.Banner?.OccasionId ?? "");
 }
 
 @* The shop's settings (F59, Owner only): one form, one card like the account page. A saved value is used at once by every page. *@
@@ -49,18 +48,6 @@
     <div class="field">
         <label class="field__label" for="set-zalo">Liên kết Zalo</label>
         <input class="input" id="set-zalo" name="zaloUrl" type="url" maxlength="200" required autocomplete="off" value="@Model.Value(f => f.ZaloUrl, current.Shop.ZaloUrl)">
-    </div>
-
-    <h2 class="admin-card__title">Biểu ngữ theo mùa</h2>
-    <div class="field">
-        <label class="field__label" for="set-banner">Dịp đang hiện ở đầu trang chủ và trang tạo hộp</label>
-        <select class="input" id="set-banner" name="bannerOccasion">
-            <option value="" selected="@(occasion == "")">Không có biểu ngữ</option>
-            @foreach (var option in Model.Occasions)
-            {
-                <option value="@option.Id" selected="@(occasion == option.Id)">@option.Name</option>
-            }
-        </select>
     </div>
 
     <h2 class="admin-card__title">Giao hàng</h2>

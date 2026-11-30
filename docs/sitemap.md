@@ -27,9 +27,14 @@ Peekbox
     ├── Đơn hàng ............................. /admin/orders
     ├── Phiếu giao hàng ...................... /admin/delivery
     ├── Món hàng ............................. /admin/items
+    │   ├── Xuất CSV ......................... /admin/items/export.csv
+    │   └── Nhập từ CSV ...................... /admin/items/import
+    ├── Giới hạn giao hàng ................... /admin/cutoffs
+    ├── Chiến dịch theo dịp .................. /admin/campaigns
     ├── Mã giảm giá .......................... /admin/coupons
     ├── Nhân viên (chủ cửa hàng) ............. /admin/users
     ├── Cài đặt (chủ cửa hàng) ............... /admin/settings
+    ├── Nhật ký thay đổi (chủ cửa hàng) ...... /admin/audit
     ├── Tài khoản ............................ /admin/account
     ├── Không có quyền (403) ................. /admin/denied
     └── later: campaigns, cutoffs, reviews, stats, CSV import (wave 4)
