@@ -184,7 +184,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
 
         var get = await client.SendAsync(WithCookie("/builder", token));
         var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync());
-        var antiForgeryCookie = get.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(".AspNetCore.Antiforgery")).Split(';')[0];
+        var antiForgeryCookie = get.Headers.GetValues("Set-Cookie").Single(c => c.Contains("Antiforgery")).Split(';')[0];
         var post = new HttpRequestMessage(HttpMethod.Post, "/builder")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -436,7 +436,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
                 ["__RequestVerificationToken"] = Regex.Match(page, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value,
             }),
         };
-        post.Headers.Add("Cookie", $"{HamperCookie.Name}={token}; {get.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(".AspNetCore.Antiforgery")).Split(';')[0]}");
+        post.Headers.Add("Cookie", $"{HamperCookie.Name}={token}; {get.Headers.GetValues("Set-Cookie").Single(c => c.Contains("Antiforgery")).Split(';')[0]}");
         AssertWellFormed("wrong budget and date", await RawAsync(client, post));
     }
 

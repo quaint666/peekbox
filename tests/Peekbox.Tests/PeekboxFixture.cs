@@ -39,8 +39,10 @@ public sealed class PeekboxFixture : IAsyncLifetime
 
     // A client that keeps no cookies and follows no redirect, so a test says exactly what it sends and sees every
     // answer. factory: an app made with WithWebHostBuilder (another setting); the shared app otherwise.
+    // The address is https, like the live site: the app made as Production refuses a form page on plain http (the anti-forgery
+    // cookie is Secure, see Program.cs). Nothing is encrypted, the test host has no network.
     public HttpClient Client(WebApplicationFactory<Program>? factory = null) =>
-        (factory ?? Factory).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        (factory ?? Factory).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
 
     public async Task InitializeAsync()
     {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Peekbox.Web.Content;
@@ -98,6 +99,27 @@ builder.Services.AddDataProtection()
 builder.Services.AddDbContext<PeekboxDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSeeding((context, _) => SeedData.Run(context)));
+
+// The two other cookies the framework sets (the anti-forgery token and TempData) get the "__Host-" names and Secure too, see
+// Security/CookieNames.cs. The anti-forgery system throws (a 500 on every form page) when it is told "Always" and the request
+// is plain http, so in Development (dotnet run over http) it keeps the framework's own cookie; everywhere else it needs
+// https, which the proxy's X-Forwarded-Proto gives once ForwardedHeaders:Hops is set.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.Cookie.Name = CookieNames.Antiforgery;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.Path = "/";
+    });
+}
+
+builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+{
+    options.Cookie.Name = CookieNames.TempData;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.Path = "/";
+});
 
 // The admin's sign-in (F56, F69): see Security/Admin/AdminSignInExtensions.cs.
 builder.Services.AddAdminSignIn(builder.Configuration);

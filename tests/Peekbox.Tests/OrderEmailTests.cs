@@ -210,7 +210,7 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
             var mail = Assert.Single(kept.Sent);
             Assert.Equal("ten@example.com", mail.To);
             Assert.Matches("^Đơn hàng PEEK[0-9]{6} đã được ghi nhận$", mail.Subject);
-            Assert.Contains($"http://localhost{location}", mail.Body);   // the test server's own address, and the page the checkout opened
+            Assert.Contains($"https://localhost{location}", mail.Body);   // the test server's own address, and the page the checkout opened
             Assert.Contains("Tổng cộng: 245.000đ", mail.Body);   // 180.000 + 40.000 packaging + 25.000 delivery
         }
         finally
@@ -296,7 +296,7 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
             Assert.EndsWith("/payment", response.Headers.Location?.OriginalString);
             var mail = Assert.Single(kept.Sent);
             Assert.Contains("Thanh toán: Thanh toán ZaloPay chưa thành công", mail.Body);
-            Assert.Contains("http://localhost/orders/", mail.Body);
+            Assert.Contains("https://localhost/orders/", mail.Body);
         }
         finally
         {

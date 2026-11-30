@@ -30,7 +30,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
             var raw = await response.Content.ReadAsStringAsync();
             if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
             {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
+                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
             }
 
             _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;

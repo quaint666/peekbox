@@ -73,7 +73,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         {
             Assert.Equal(HttpStatusCode.OK, attempt.Status);
             Assert.Contains(Generic, attempt.Html);
-            Assert.DoesNotContain("Peekbox.Admin", string.Join(";", attempt.Visitor.LastSetCookies));
+            Assert.DoesNotContain(Peekbox.Web.Security.CookieNames.Admin, string.Join(";", attempt.Visitor.LastSetCookies));
         }
 
         // What was typed as the name stays; the password never comes back.
@@ -118,7 +118,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         var right = await AttemptAsync(name, AdminTestKit.Password);
         Assert.Equal(HttpStatusCode.OK, right.Status);
         Assert.Contains("đăng nhập bị khóa 15 phút", WebUtility.HtmlDecode(right.Html));
-        Assert.DoesNotContain("Peekbox.Admin", string.Join(";", right.Visitor.LastSetCookies));
+        Assert.DoesNotContain(Peekbox.Web.Security.CookieNames.Admin, string.Join(";", right.Visitor.LastSetCookies));
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/admin/orders", response.Headers.Location?.OriginalString);
-        var cookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith("Peekbox.Admin=", StringComparison.Ordinal));
+        var cookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith(Peekbox.Web.Security.CookieNames.Admin + "=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("expires=", cookie, StringComparison.OrdinalIgnoreCase);   // a session cookie: no "remember me"
@@ -204,34 +204,23 @@ public class AdminSignInTests(PeekboxFixture fixture)
         Assert.Equal("noindex, nofollow", raw.Headers.GetValues("X-Robots-Tag").Single());
     }
 
-    // Behind the proxy the app sees http; ForwardedHeaders makes the request https again, and then the cookie is Secure.
+    // Every cookie of the site is a "__Host-" cookie: the browser insists on Secure, Path=/ and no Domain, so another
+    // subdomain cannot plant one. Secure is always set, also when the app itself sees plain http (behind the proxy it can).
     [Fact]
-    public async Task The_cookie_is_secure_when_the_proxy_says_the_request_was_https_and_not_on_plain_http()
+    public async Task The_admin_cookie_is_a_host_cookie_with_secure_and_path_and_no_domain_on_plain_http_too()
     {
-        await using var proxied = fixture.Factory.WithWebHostBuilder(b => b.UseSetting("ForwardedHeaders:Hops", "1"));
         var name = await AdminTestKit.CreateUserAsync(fixture);
+        // A plain http client on purpose: the test client is https, where "same as the request" would also give Secure.
+        var visitor = new Visitor(fixture.Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }));
+        await visitor.PageAsync("/admin/login");
 
-        async Task<string> CookieAsync(bool https)
-        {
-            var client = fixture.Client(proxied);
-            var page = new HttpRequestMessage(HttpMethod.Get, "/admin/login");
-            if (https) { page.Headers.Add("X-Forwarded-Proto", "https"); }
-            var loginPage = await client.SendAsync(page);
-            var raw = await loginPage.Content.ReadAsStringAsync();
-            var token = System.Text.RegularExpressions.Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            var antiforgery = loginPage.Headers.GetValues("Set-Cookie").First(c => c.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
-            var post = new HttpRequestMessage(HttpMethod.Post, "/admin/login")
-            {
-                Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["userName"] = name, ["password"] = AdminTestKit.Password, ["__RequestVerificationToken"] = token }),
-            };
-            post.Headers.Add("Cookie", antiforgery);
-            if (https) { post.Headers.Add("X-Forwarded-Proto", "https"); }
-            var response = await client.SendAsync(post);
-            return response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("Peekbox.Admin=", StringComparison.Ordinal));
-        }
+        await visitor.PostAsync("/admin/login", new() { ["userName"] = name, ["password"] = AdminTestKit.Password });
 
-        Assert.Contains("secure", await CookieAsync(https: true), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("secure", await CookieAsync(https: false), StringComparison.OrdinalIgnoreCase);
+        var cookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith(Peekbox.Web.Security.CookieNames.Admin + "=", StringComparison.Ordinal)).ToLowerInvariant();
+        Assert.StartsWith("__host-", cookie, StringComparison.Ordinal);
+        Assert.Contains("; secure", cookie);
+        Assert.Contains("; path=/", cookie);
+        Assert.DoesNotContain("domain=", cookie);
     }
 
     [Theory]

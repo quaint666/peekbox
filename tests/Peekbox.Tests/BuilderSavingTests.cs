@@ -98,17 +98,20 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_cookie_is_named_peekbox_hamper_lasts_180_days_and_is_http_only_and_same_site_lax()
+    public async Task The_cookie_is_a_host_cookie_lasts_180_days_and_is_secure_http_only_and_same_site_lax()
     {
         var visitor = NewVisitor();
 
         await visitor.PostAsync(new() { ["budget"] = "300000" });
 
-        var setCookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith("peekbox_hamper=")).ToLowerInvariant();
+        var setCookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith(HamperCookie.Name + "=")).ToLowerInvariant();
         Assert.Contains("httponly", setCookie);
         Assert.Contains("samesite=lax", setCookie);
         Assert.Contains($"max-age={180 * 24 * 60 * 60}", setCookie);
-        Assert.DoesNotContain("secure", setCookie);   // the test site runs on plain http; "Secure" is only added on https
+        Assert.StartsWith("__host-peekbox_hamper=", setCookie, StringComparison.Ordinal);
+        Assert.Contains("; secure", setCookie);   // always, even though the test site runs on plain http: the "__Host-" name needs it
+        Assert.Contains("; path=/", setCookie);
+        Assert.DoesNotContain("domain=", setCookie);
     }
 
     [Fact]
