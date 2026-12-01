@@ -6,7 +6,6 @@
     var typed = Model.Typed;
     var rating = typed?.Rating?.Trim() ?? "";
     var slug = ((ItemViewModel)ViewData["ItemModel"]!).Item.Slug;
-    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
 }
 @* F30 (wave 4b): the approved reviews of this item with their average, and the form. Only a customer with a delivered order that holds
    the item can write one (the order number and the sender's phone, as on the track page); it shows after the shop approves it. *@
@@ -24,8 +23,10 @@
     }
     else
     {
-        <p class="reviews__summary"><strong class="reviews__avg">@Model.Stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong> trên 5 sao <span class="meta">(@Model.Stats.Count đánh giá)</span></p>
-        @* F63: how many reviews gave each number of stars (a meter for each, five at the top). *@
+        @* F63: the average with its stars on the left, and on the right how many reviews gave each number of stars (a meter for each,
+           five at the top); the two sit side by side on a phone as well. *@
+        <div class="reviews__summary">
+        <p class="reviews__big"><strong class="reviews__avg">@Model.Stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong><span class="visually-hidden"> trên 5 sao</span><partial name="_Stars" model="Model.Stats.Average" /><span class="meta">(@Model.Stats.Count đánh giá)</span></p>
         <ul class="reviews__bars" aria-label="Số đánh giá theo số sao">
             @for (var star = 5; star >= 1; star--)
             {
@@ -33,11 +34,12 @@
                 <li class="reviews__bar-row"><span class="reviews__bar-label">@star sao</span><meter class="reviews__bar" min="0" max="@Model.Stats.Count" value="@n" aria-label="@star sao: @n đánh giá"></meter><span class="reviews__bar-count">@n</span></li>
             }
         </ul>
+        </div>
         <ul class="reviews__list">
             @foreach (var review in Model.List)
             {
                 <li class="reviews__item">
-                    <p class="reviews__head"><strong>@review.AuthorName</strong> <span class="reviews__stars" aria-hidden="true">@Stars(review.Rating)</span><span class="visually-hidden">@review.Rating trên 5 sao</span> <span class="meta">@VnDate.Day(DateOnly.FromDateTime(review.CreatedAt.ToOffset(TimeSpan.FromHours(7)).DateTime))</span></p>
+                    <p class="reviews__head"><strong>@review.AuthorName</strong> <partial name="_Stars" model="(double)review.Rating" /><span class="visually-hidden">@review.Rating trên 5 sao</span> <span class="meta">@VnDate.Day(DateOnly.FromDateTime(review.CreatedAt.ToOffset(TimeSpan.FromHours(7)).DateTime))</span></p>
                     <p class="reviews__text">@review.Text</p>
                 </li>
             }

@@ -42,7 +42,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F28 | Add to hamper, with the budget bar | Item | M |
 | F29 | Description; ingredients, allergens, storage and "last reviewed" date [placeholders] | Item | S |
 | F30 | Reviews (sample text only, no invented reviews) | Item | C |
-| F31 | Share: copy link, Facebook, system share sheet | Item | S |
+| F31 | Share: copy link, system share sheet (no Facebook link, H 2026-12-01) | Item | S |
 | F32 | "Recently viewed" strip | Item | C |
 | F62 | Gallery: a main photo and up to 4 thumbnails; a tap or click shows that photo (on a phone, swipe) | Item | S |
 | F63 | Rating summary under the name (average and count, a link to the reviews) and, in the reviews box, the average with a bar for each star count | Item | S |

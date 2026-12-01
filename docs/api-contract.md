@@ -75,7 +75,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/builder` | `GET,HEAD` | The builder: budget, items, packaging (F13 to F20) |
 | `/builder` | `POST` | Save the budget and the delivery date |
 | `/builder/packaging` | `POST` | Choose the packaging |
-| `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it) |
+| `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it). `from=item&on=<slug>`: come back to that item's page at "Hay đi cùng" (an unknown `on` is ignored) |
 | `/builder/review` | `GET,HEAD` | Review the box before checkout |
 | `/cart` | `GET,HEAD` | The cart |
 | `/cart/add` | `POST` | Put the box in the cart |

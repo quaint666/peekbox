@@ -62,6 +62,9 @@ public static class SiteLinks
     // The amount form's address when it should not go back to the list (the item page, the review page, the cart).
     public static string Quantity(ReturnTo back) => back == ReturnTo.Builder ? QuantityPath : $"{QuantityPath}?from={back.Value()}";
 
+    // On the item page, the add form of a related item: "on" is the page to come back to (an item's slug, checked by the controller).
+    public static string QuantityOnItem(string onSlug) => $"{QuantityPath}?from=item&on={Uri.EscapeDataString(onSlug)}";
+
     public const string PackagingPath = "/builder/packaging";
 
     // The cart's forms: "Thêm vào giỏ hàng" on the review page (F36) and "Xóa hộp" (F37).

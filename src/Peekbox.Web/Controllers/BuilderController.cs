@@ -155,7 +155,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // button the page showed as off, or a made-up request, changes nothing. An amount that is not a number is refused:
     // bound as 0, it would take the item out.
     [HttpPost(SiteLinks.QuantityPath)]
-    public async Task<IActionResult> Quantity(string? slug, [BindRequired] int quantity, string? category, string? q, string? sort, ReturnTo from = ReturnTo.Builder, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Quantity(string? slug, [BindRequired] int quantity, string? category, string? q, string? sort, ReturnTo from = ReturnTo.Builder, bool inDate = true, bool fit = false, string? on = null, CancellationToken cancellationToken = default)
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         if (hamper is not null && ItemsOpen(hamper) && !string.IsNullOrEmpty(slug))
@@ -166,6 +166,13 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             }
 
             HamperCookie.Write(Response, hamper.Token);   // a change of the box starts the cookie's time again (HamperCookie)
+        }
+
+        // "Hay đi cùng": the amount of another item changed on this page, so the visitor stays on this page, at that list.
+        // "on" is looked up, never used as an address, so only a real item's page can come out of it.
+        if (from == ReturnTo.Item && !string.IsNullOrEmpty(on) && await catalog.FindAsync(on, cancellationToken) is not null)
+        {
+            return LocalRedirect(SiteLinks.Item(on) + Anchors.Link(Anchors.Together));
         }
 
         if (from == ReturnTo.Item && !string.IsNullOrEmpty(slug))

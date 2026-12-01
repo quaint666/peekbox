@@ -7,6 +7,8 @@ namespace Peekbox.Web.Controllers;
 
 public class ItemsController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, Reviews reviews, RateLimits rateLimits) : Controller
 {
+    private const int TogetherCount = 4;
+
     // The page of one item: /items/tra-sen (F26 to F28). An unknown slug is a 404. The add control posts to
     // /builder/quantity, which brings the visitor back here.
     [HttpGet(SiteLinks.ItemsPath + "/{slug}")]
@@ -60,6 +62,6 @@ public class ItemsController(BuilderLimits limits, HamperService hampers, ItemCa
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is not null && limits.ItemsOpen(hamper.DeliveryDate) ? await hampers.BoxAsync(hamper, cancellationToken) : null;
         var box2 = new ReviewsBox(await reviews.StatsAsync(item.Slug, cancellationToken), await reviews.ForItemAsync(item.Slug, cancellationToken), notice, problems, typed, notFound);
-        return View("Index", new ItemViewModel(item, box, box2));
+        return View("Index", new ItemViewModel(item, box, box2, box is null ? [] : await catalog.TogetherAsync(item, box, TogetherCount, cancellationToken)));
     }
 }
