@@ -7,4 +7,7 @@ public sealed class BuilderForm
     public string? Budget { get; set; }
 
     public string? DeliveryDate { get; set; }
+
+    // A day chip pressed (wave 5): a yyyy-mm-dd that replaces what is typed in the date box. Not the date box's own name, so the two never both come.
+    public string? PickDate { get; set; }
 }

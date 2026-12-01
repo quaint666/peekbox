@@ -65,6 +65,7 @@
 
 @section Scripts {
     <script type="module" src="~/js/builder.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
 }
 
 <div class="builder">
@@ -108,6 +109,32 @@
             <button type="submit" class="btn btn--primary budget-card__save">Lưu</button>
         </div>
 
+        @* Wave 5: the days from the earliest one. A free day is a button that saves the budget in the box and that day at once; a day that is
+           closed or full in every window is off and says "Kín". Without a script the buttons still work (a plain form post). *@
+        @if (Model.Days.Count > 0)
+        {
+            <div class="date-days" role="group" aria-labelledby="date-days-ten">
+                <span class="field__label" id="date-days-ten">Ngày giao gần nhất</span>
+                <ul class="date-days__list">
+                    @foreach (var day in Model.Days)
+                    {
+                        var iso = day.Date.ToString(BuilderLimits.DateFormat, System.Globalization.CultureInfo.InvariantCulture);
+                        var label = $"{VnDate.Weekday(day.Date)} {day.Date:dd/MM}";
+                        <li>
+                            @if (day.Free)
+                            {
+                                <button type="submit" class="date-days__day" name="pickDate" value="@iso" formnovalidate aria-current="@(iso == Model.DeliveryDateText ? "date" : null)" aria-label="Chọn ngày @VnDate.Day(day.Date)">@label</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="date-days__day date-days__day--full" disabled aria-label="Ngày @VnDate.Day(day.Date) đã kín">@label · Kín</button>
+                            }
+                        </li>
+                    }
+                </ul>
+                <p class="date-days__note meta">“Kín” là ngày đã đủ đơn hoặc cửa hàng không nhận giao. Bấm một ngày để lưu cùng ngân sách ở trên.</p>
+            </div>
+        }
         <p class="alert alert--warn budget-card__unsaved" id="chua-luu" role="status" hidden="@(Model.PickedBudgetVnd is null)">@(Model.PickedBudgetVnd is { } picked ? UnsavedNote(picked) : "")</p>
         <p class="budget-card__hint meta">Chúng tôi dùng ngày giao để kiểm tra hạn sử dụng của từng món. Tổng tiền do hệ thống tính và luôn hiện ở bên phải.</p>
     </form>

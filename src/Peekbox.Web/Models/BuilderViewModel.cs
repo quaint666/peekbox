@@ -22,6 +22,9 @@ public sealed record BuilderViewModel
     // "Hộp gợi ý" (F15): ready hampers for the saved budget; null while the items are locked or under the lowest budget.
     public Suggestions? Suggestions { get; init; }
 
+    // The next days from the earliest one, each free or "Kín" (wave 5); empty when the page is shown after a post with errors.
+    public IReadOnlyList<DayChoice> Days { get; init; } = [];
+
     // "Bạn tặng ai?" (wave 5): the groups as tiles, the one chosen (?cho=) and its hampers.
     public WhoForPick? WhoFor { get; init; }
 
