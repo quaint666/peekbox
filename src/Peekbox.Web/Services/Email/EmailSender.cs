@@ -1,7 +1,7 @@
 namespace Peekbox.Web.Services.Email;
 
-// One email, as plain text.
-public sealed record EmailMessage(string To, string Subject, string Body);
+// One email, as plain text. The idempotency key (the order's number and the kind of email) lets a provider drop a repeat.
+public sealed record EmailMessage(string To, string Subject, string Body, string? IdempotencyKey = null);
 
 // Sends an email (F61). The site only knows this one method, so a real sender (SMTP or a provider's API) can replace the
 // stand-in later by changing what is registered in Program.cs, with nothing else touched.

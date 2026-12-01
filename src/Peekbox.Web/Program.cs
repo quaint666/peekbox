@@ -77,9 +77,20 @@ builder.Services.AddScoped<AdminReviews>();
 builder.Services.AddScoped<AdminItemsCsv>();
 builder.Services.AddScoped<AdminCampaigns>();
 builder.Services.AddScoped<AdminDeliveryRules>();
-// The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
-builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
-    services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));
+// Email:Mode "send" (with Email:ResendApiKey and Email:From) sends through Resend; anything else is the stand-in, which logs the
+// email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
+var emailSettings = EmailSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(emailSettings);
+if (emailSettings.Send)
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>((http, _) => new ResendEmailSender(http, emailSettings));
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
+        services.GetRequiredService<ILogger<LogEmailSender>>(), emailSettings.LogBody));
+}
+
 builder.Services.AddScoped<OrderMailer>();
 builder.Services.AddScoped<SiteIndex>();
 // The settings the Owner edits in the admin (F59): the values of the configuration, replaced by the saved row. The pages get them

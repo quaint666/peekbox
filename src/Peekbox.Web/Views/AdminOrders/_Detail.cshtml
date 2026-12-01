@@ -17,7 +17,7 @@
     <div class="admin-detail__facts">
         <p class="admin-detail__line"><span class="admin-detail__label">Người nhận:</span> @order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</p>
         <p class="admin-detail__line"><span class="admin-detail__label">Địa chỉ:</span> @order.Street, @order.WardName</p>
-        <p class="admin-detail__line"><span class="admin-detail__label">Người gửi:</span> @order.SenderName, @OrderPageModel.Phone(order.SenderPhone), @order.SenderEmail</p>
+        <p class="admin-detail__line"><span class="admin-detail__label">Người gửi:</span> @order.SenderName, @OrderPageModel.Phone(order.SenderPhone)@(order.SenderEmail.Length > 0 ? ", " + order.SenderEmail : ", không nhập email")</p>
         <p class="admin-detail__line"><span class="admin-detail__label">Thanh toán:</span> @OrderLabels.PaymentShort(order.PaymentMethod, order.PaymentStatus)@(order.Status == OrderStatus.Cancelled && order.PaymentStatus == PaymentStatus.Paid && order.PaymentMethod == PaymentMethod.ZaloPay ? " · đơn đã huỷ, cần hoàn tiền cho khách" : "")</p>
         @if (order.CardMessage is { } card)
         {

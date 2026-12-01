@@ -2,6 +2,7 @@
 @using Peekbox.Web.Formatting
 @model CartViewModel
 @{
+    ViewData["NoIndex"] = true;   // a page of one visitor's own (the cart) or a form (track): not for a search result
     ViewData["Title"] = "Giỏ hàng";
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(SiteLinks.Cart.Label));
     ViewData["Nav"] = SiteLinks.Cart.Key;
