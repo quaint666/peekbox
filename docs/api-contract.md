@@ -105,6 +105,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/track` | `POST` | Look an order up |
 | `/api/payments/zalopay/ipn` | `POST` | ZaloPay calls this, not the browser. No anti-forgery token: the signature (key 2, constant time) on the body is the proof, checked before anything is read or changed. Answers JSON `{ return_code, return_message }`: `1` stop sending (paid, repeat, or an id that matches no order), `-1` wrong and do not send again (bad signature, bad body, wrong amount), `0` our fault, send again. Finds the order by the attempt id, or by the order number inside an older attempt's id |
 | `/healthz` | `GET,HEAD` | The health check (a minimal endpoint, not a controller): `ok` |
+| `/robots.txt` | `GET,HEAD` | What a crawler may fetch (a minimal endpoint): everything, and the address of the sitemap |
+| `/sitemap.xml` | `GET,HEAD` | The pages worth a search result (a minimal endpoint): the home page, the builder, About, Legal, the blog and its posts, each occasion, ready hamper and item |
 
 ## JSON endpoints
 

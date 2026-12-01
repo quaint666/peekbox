@@ -19,6 +19,10 @@ public static class SiteLinks
     // The health check (Program.cs): not a page, so no link or route test lists it.
     public const string HealthPath = "/healthz";
 
+    // What a search engine reads (wave 6); see Services/SiteIndex.cs.
+    public const string RobotsPath = "/robots.txt";
+    public const string SitemapPath = "/sitemap.xml";
+
     // The page shown after an unexpected error. Only the exception handler opens it; a direct visit is a 404.
     public const string ErrorPath = "/error";
 
