@@ -20,16 +20,16 @@ public class StaticFilesTests(PeekboxFixture fixture)
         var request = new HttpRequestMessage(HttpMethod.Get, "/css/" + name);
         request.Headers.Add("Accept-Encoding", "gzip");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         // The compressed copy is what browsers get, so it is the one to check (not the plain fallback).
         Assert.Contains("gzip", response.Content.Headers.ContentEncoding);
-        using var unzip = new GZipStream(new MemoryStream(await response.Content.ReadAsByteArrayAsync()), CompressionMode.Decompress);
+        using var unzip = new GZipStream(new MemoryStream(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)), CompressionMode.Decompress);
         using var plain = new MemoryStream();
-        await unzip.CopyToAsync(plain);
+        await unzip.CopyToAsync(plain, TestContext.Current.CancellationToken);
         var body = plain.ToArray();
 
-        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", name)), body);
+        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", name), TestContext.Current.CancellationToken), body);
     }
 }

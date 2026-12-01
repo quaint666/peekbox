@@ -38,7 +38,7 @@ public class HamperPageTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/hop/khong-co")).StatusCode);
-        var head = await fixture.Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/hop/an-khang"));
+        var head = await fixture.Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/hop/an-khang"), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, head.StatusCode);
     }
 
@@ -135,7 +135,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         // One link to the page per card.
         Assert.Single(Regex.Matches(html, @"href=""/hop/an-khang\?from=tet"""));
 
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"));
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
         Assert.Contains(".hamper__link::after { content: ''; position: absolute; inset: 0; }", css);
         Assert.Contains(".hamper { position: relative; }", css);
     }

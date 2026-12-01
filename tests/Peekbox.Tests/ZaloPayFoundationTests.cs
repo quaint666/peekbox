@@ -237,7 +237,7 @@ public class ZaloPayFoundationTests
     {
         var (client, fake) = Client((_, _) => Task.FromResult(Json("{\"return_code\":1,\"return_message\":\"Giao dich thanh cong\",\"order_url\":\"https://pay.example/x\",\"zp_trans_token\":\"t\"}")));
 
-        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn", 1800);
+        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn", 1800, TestContext.Current.CancellationToken);
 
         Assert.True(created.Succeeded);
         Assert.Equal("https://pay.example/x", created.OrderUrl);
@@ -262,8 +262,8 @@ public class ZaloPayFoundationTests
             ? "{\"return_code\":2,\"return_message\":\"Giao dich that bai\",\"sub_return_code\":-401,\"sub_return_message\":\"" + longText + "\"}"
             : "{\"return_code\":3,\"is_processing\":true,\"amount\":0,\"return_message\":\"Chua thanh toan\",\"sub_return_code\":-49,\"sub_return_message\":\"Don hang chua thanh toan\"}")));
 
-        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800);
-        var queried = await client.QueryAsync("a");
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken);
+        var queried = await client.QueryAsync("a", TestContext.Current.CancellationToken);
 
         Assert.Equal((2, -401, "Giao dich that bai"), (created.ReturnCode, created.SubReturnCode, created.Message));
         Assert.Equal(200, created.SubMessage.Length);   // cut short
@@ -275,7 +275,7 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => Task.FromResult(Json("{\"return_code\":-49,\"return_message\":\"Giao dich bi tu choi\"}")));
 
-        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800);
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken);
 
         Assert.False(created.Succeeded);
         Assert.Equal(-49, created.ReturnCode);
@@ -287,7 +287,7 @@ public class ZaloPayFoundationTests
     {
         var (client, fake) = Client((_, _) => Task.FromResult(Json("{\"return_code\":1,\"is_processing\":false,\"amount\":150000,\"zp_trans_id\":220101000012345}")));
 
-        var queried = await client.QueryAsync("261130_42_1700000000000");
+        var queried = await client.QueryAsync("261130_42_1700000000000", TestContext.Current.CancellationToken);
 
         Assert.True(queried.Paid);
         Assert.False(queried.IsProcessing);
@@ -304,7 +304,7 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => Task.FromResult(Json("{\"return_code\":3,\"is_processing\":true,\"amount\":0}")));
 
-        var queried = await client.QueryAsync("a");
+        var queried = await client.QueryAsync("a", TestContext.Current.CancellationToken);
 
         Assert.False(queried.Paid);
         Assert.True(queried.IsProcessing);
@@ -319,8 +319,8 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => Task.FromResult(Json(body, (HttpStatusCode)status)));
 
-        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a"));
-        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i", 1800));
+        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => throw new HttpRequestException("connection refused"));
 
-        var ex = await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a"));
+        var ex = await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a", TestContext.Current.CancellationToken));
         Assert.DoesNotContain("key-one", ex.Message);
     }
 
@@ -342,7 +342,7 @@ public class ZaloPayFoundationTests
         }
 
         var (slow, _) = Client(Hang, TimeSpan.FromMilliseconds(100));
-        var ex = await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => slow.QueryAsync("a"));
+        var ex = await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => slow.QueryAsync("a", TestContext.Current.CancellationToken));
         Assert.Contains("did not answer", ex.Message);
 
         var (patient, _) = Client(Hang, TimeSpan.FromSeconds(30));

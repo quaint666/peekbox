@@ -39,7 +39,7 @@ public class RequestMapTests(PeekboxFixture fixture)
                     continue;
                 }
 
-                var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+                var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path), TestContext.Current.CancellationToken);
                 if (response.StatusCode != HttpStatusCode.MethodNotAllowed)
                 {
                     wrong.Add($"{method} {path} -> {(int)response.StatusCode}");

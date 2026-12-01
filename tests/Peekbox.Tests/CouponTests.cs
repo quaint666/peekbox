@@ -329,7 +329,7 @@ public class CouponTests(PeekboxFixture fixture)
             var (token, _, _) = await TestOrders.PlaceAsync(fixture, 1, PaymentMethod.CashOnDelivery);
             var order = await fixture.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Token == token));
             Assert.Equal((null, 0L), (order.CouponCode, order.DiscountVnd));
-            Assert.DoesNotContain("order-sums__discount", await fixture.Client().GetStringAsync($"/orders/{token}"));
+            Assert.DoesNotContain("order-sums__discount", await fixture.Client().GetStringAsync($"/orders/{token}", TestContext.Current.CancellationToken));
         }
         finally
         {

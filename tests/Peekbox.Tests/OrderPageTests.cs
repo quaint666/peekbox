@@ -39,7 +39,7 @@ public class OrderPageTests(PeekboxFixture fixture)
         try
         {
             var number = await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).Select(o => o.Id).SingleAsync());
-            var response = await fixture.Client().GetAsync($"/orders/{token}");
+            var response = await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken);
             var html = await PageAsync(token);
 
             Assert.Equal("no-store,no-cache", string.Join(",", response.Headers.CacheControl!.ToString().Split(", ")));
@@ -154,7 +154,7 @@ public class OrderPageTests(PeekboxFixture fixture)
     [InlineData("1")]
     public async Task An_unknown_token_is_not_found(string token)
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync($"/orders/{token}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -163,9 +163,9 @@ public class OrderPageTests(PeekboxFixture fixture)
         var (token, _, stock) = await PlaceAsync(2, PaymentMethod.ZaloPay);
         try
         {
-            BuilderItemsTests.AssertWellFormed("new", await (await fixture.Client().GetAsync($"/orders/{token}")).Content.ReadAsStringAsync());
+            BuilderItemsTests.AssertWellFormed("new", await (await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
             await SetAsync(token, OrderStatus.Cancelled);
-            BuilderItemsTests.AssertWellFormed("cancelled", await (await fixture.Client().GetAsync($"/orders/{token}")).Content.ReadAsStringAsync());
+            BuilderItemsTests.AssertWellFormed("cancelled", await (await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
         finally
         {

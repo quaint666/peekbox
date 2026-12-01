@@ -27,7 +27,7 @@ public class DataProtectionTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_page_with_a_form_makes_a_key_and_it_is_stored()
     {
-        var response = await fixture.Client().GetAsync("/track");
+        var response = await fixture.Client().GetAsync("/track", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var stored = await fixture.WithDbAsync(db => db.DataProtectionKeys.AsNoTracking().CountAsync());
@@ -40,8 +40,8 @@ public class DataProtectionTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_form_opened_before_a_restart_is_still_accepted_after_it()
     {
-        var first = await fixture.Client().GetAsync("/track");
-        var html = await first.Content.ReadAsStringAsync();
+        var first = await fixture.Client().GetAsync("/track", TestContext.Current.CancellationToken);
+        var html = await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var token = Regex.Match(html, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
         var cookie = string.Join("; ", first.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0]));
         Assert.NotEmpty(token);
@@ -52,7 +52,7 @@ public class DataProtectionTests(PeekboxFixture fixture)
             Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["number"] = "PEEK000001", ["phone"] = "0900000000" }),
         };
         request.Headers.Add("Cookie", cookie);
-        var second = await fixture.Client(restarted).SendAsync(request);
+        var second = await fixture.Client(restarted).SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(HttpStatusCode.BadRequest, second.StatusCode);
     }

@@ -32,13 +32,13 @@ public class AdminOrdersTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_orders_screen_asks_for_a_sign_in_and_the_menu_leads_to_it()
     {
-        var anonymous = await fixture.Client().GetAsync("/admin/orders");
+        var anonymous = await fixture.Client().GetAsync("/admin/orders", TestContext.Current.CancellationToken);
         Assert.StartsWith("/admin/login", AdminTestKit.Where(anonymous));
 
         var owner = await OwnerAsync();
         Assert.Equal("/admin/orders", (await owner.GetAsync("/admin")).Headers.Location?.OriginalString);
         var page = await owner.GetAsync("/admin/orders");
-        var html = await page.Content.ReadAsStringAsync();
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("no-store", page.Headers.CacheControl?.ToString());
         Assert.Matches(@"<a class=""admin-side__link"" href=""/admin/orders"" aria-current=""page"">", html);
         Assert.Contains("aria-current=\"page\">Đơn hàng</a>", System.Net.WebUtility.HtmlDecode(html));
@@ -391,7 +391,7 @@ public class AdminOrdersTests(PeekboxFixture fixture)
         var id = await OrderAsync(fixture, day, recipient: "<img src=x onerror=alert(1)>", adminNote: "<script>alert(2)</script>");
         var visitor = await OwnerAsync();
 
-        var raw = await (await visitor.GetAsync($"/admin/orders?date={Ymd(day)}&order={id}")).Content.ReadAsStringAsync();
+        var raw = await (await visitor.GetAsync($"/admin/orders?date={Ymd(day)}&order={id}")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("<img src=x", raw);
         Assert.DoesNotContain("<script>alert", raw);

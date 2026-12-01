@@ -160,7 +160,7 @@ public class OrderEmailBuildTests
     {
         var logger = new ListLogger();
 
-        await new LogEmailSender(logger, logBody: true).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"));
+        await new LogEmailSender(logger, logBody: true).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"), TestContext.Current.CancellationToken);
 
         var line = Assert.Single(logger.Lines);
         Assert.StartsWith("Information: Email (stand-in, not sent) to ten@example.com: Chủ đề", line);
@@ -176,7 +176,7 @@ public class OrderEmailBuildTests
     {
         var logger = new ListLogger();
 
-        await new LogEmailSender(logger, logBody: false).SendAsync(new EmailMessage(to, "Chủ đề", "Nguyễn Văn A, 12 Lê Lợi, 0912345678"));
+        await new LogEmailSender(logger, logBody: false).SendAsync(new EmailMessage(to, "Chủ đề", "Nguyễn Văn A, 12 Lê Lợi, 0912345678"), TestContext.Current.CancellationToken);
 
         var line = Assert.Single(logger.Lines);
         Assert.Contains($"to an address at {domain}: Chủ đề", line);
@@ -348,7 +348,7 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
 
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.Empty(kept.Sent);
-            var page = WebUtility.HtmlDecode(await fixture.Client(factory).GetStringAsync(response.Headers.Location!.OriginalString));
+            var page = WebUtility.HtmlDecode(await fixture.Client(factory).GetStringAsync(response.Headers.Location!.OriginalString, TestContext.Current.CancellationToken));
             Assert.Contains("Bạn chưa nhập email nên chúng tôi không gửi email xác nhận.", page);
             Assert.Contains("Tra cứu đơn hàng", page);
         }

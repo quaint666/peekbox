@@ -22,18 +22,18 @@ public class SiteIndexTests(PeekboxFixture fixture)
     [Fact]
     public async Task Robots_allows_everything_and_names_the_sitemap()
     {
-        var response = await fixture.Client().GetAsync("/robots.txt");
+        var response = await fixture.Client().GetAsync("/robots.txt", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/plain", response.Content.Headers.ContentType!.MediaType);
-        Assert.Equal("User-agent: *\nAllow: /\n\nSitemap: https://localhost/sitemap.xml\n", await response.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.OK, (await fixture.Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/robots.txt"))).StatusCode);
+        Assert.Equal("User-agent: *\nAllow: /\n\nSitemap: https://localhost/sitemap.xml\n", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.OK, (await fixture.Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/robots.txt"), TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
     public async Task The_sitemap_is_xml_with_one_absolute_address_for_each_page_worth_a_result()
     {
-        var response = await fixture.Client().GetAsync("/sitemap.xml");
+        var response = await fixture.Client().GetAsync("/sitemap.xml", TestContext.Current.CancellationToken);
         Assert.Equal("application/xml", response.Content.Headers.ContentType!.MediaType);
 
         var locs = await LocsAsync();
@@ -73,7 +73,7 @@ public class SiteIndexTests(PeekboxFixture fixture)
         var failed = new List<string>();
         foreach (var loc in await LocsAsync())
         {
-            var status = (await client.GetAsync(new Uri(loc).PathAndQuery)).StatusCode;
+            var status = (await client.GetAsync(new Uri(loc).PathAndQuery, TestContext.Current.CancellationToken)).StatusCode;
             if (status != HttpStatusCode.OK)
             {
                 failed.Add($"{loc} -> {(int)status}");
@@ -89,6 +89,6 @@ public class SiteIndexTests(PeekboxFixture fixture)
         await using var factory = fixture.Factory.WithWebHostBuilder(b => b.UseSetting("Site:BaseUrl", "https://shop.example"));
 
         Assert.All(await LocsAsync(factory), loc => Assert.StartsWith("https://shop.example/", loc));
-        Assert.Contains("Sitemap: https://shop.example/sitemap.xml", await fixture.Client(factory).GetStringAsync("/robots.txt"));
+        Assert.Contains("Sitemap: https://shop.example/sitemap.xml", await fixture.Client(factory).GetStringAsync("/robots.txt", TestContext.Current.CancellationToken));
     }
 }

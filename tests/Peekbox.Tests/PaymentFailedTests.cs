@@ -155,15 +155,15 @@ public class PaymentFailedTests(PeekboxFixture fixture)
             var (token, _, _) = await TestOrders.PlaceAsync(fixture, 1, PaymentMethod.ZaloPay);   // paid at once
             var client = fixture.Client();
 
-            Assert.Equal($"/orders/{token}", (await client.GetAsync($"/orders/{token}/payment")).Headers.Location?.OriginalString);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/orders/" + new string('a', 43) + "/payment")).StatusCode);
+            Assert.Equal($"/orders/{token}", (await client.GetAsync($"/orders/{token}/payment", TestContext.Current.CancellationToken)).Headers.Location?.OriginalString);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/orders/" + new string('a', 43) + "/payment", TestContext.Current.CancellationToken)).StatusCode);
 
             // A cancelled failed order is not "failed": nothing to retry, and a retry changes nothing.
             await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).ExecuteUpdateAsync(s =>
                 s.SetProperty(o => o.PaymentStatus, PaymentStatus.Failed).SetProperty(o => o.Status, OrderStatus.Cancelled)));
             var visitor = new Visitor(client);
             await visitor.PageAsync($"/orders/{token}");
-            Assert.Equal($"/orders/{token}", (await client.GetAsync($"/orders/{token}/payment")).Headers.Location?.OriginalString);
+            Assert.Equal($"/orders/{token}", (await client.GetAsync($"/orders/{token}/payment", TestContext.Current.CancellationToken)).Headers.Location?.OriginalString);
             await visitor.PostAsync($"/orders/{token}/payment/cash", []);
             await visitor.PostAsync($"/orders/{token}/payment/retry", []);
             var order = await fixture.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Token == token));

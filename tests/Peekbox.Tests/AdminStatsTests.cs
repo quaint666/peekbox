@@ -204,7 +204,7 @@ public class AdminStatsTests(PeekboxFixture fixture)
         var visitor = new Visitor(fixture.Client(), withItems);
         await visitor.PageAsync("/cart");
         var first = await fixture.WithDbAsync(db => db.Hampers.AsNoTracking().Where(h => h.Token == withItems).Select(h => h.CartViewedAt).SingleAsync());
-        await Task.Delay(20);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
         await visitor.PageAsync("/cart");
         var second = await fixture.WithDbAsync(db => db.Hampers.AsNoTracking().Where(h => h.Token == withItems).Select(h => h.CartViewedAt).SingleAsync());
         await new Visitor(fixture.Client(), empty).PageAsync("/cart");
@@ -287,7 +287,7 @@ public class AdminStatsTests(PeekboxFixture fixture)
     public async Task The_page_uses_no_inline_style_because_the_csp_forbids_it()
     {
         await MakeAsync();
-        var raw = await (await (await SignedInAsync()).GetAsync("/admin/stats")).Content.ReadAsStringAsync();
+        var raw = await (await (await SignedInAsync()).GetAsync("/admin/stats")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("style=\"", raw);
     }

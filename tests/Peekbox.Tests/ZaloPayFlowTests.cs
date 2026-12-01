@@ -500,7 +500,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
 
             using (var scope = app.Services.CreateScope())
             {
-                await scope.ServiceProvider.GetRequiredService<ZaloPayPayments>().ConfirmAsync(order.Id);
+                await scope.ServiceProvider.GetRequiredService<ZaloPayPayments>().ConfirmAsync(order.Id, TestContext.Current.CancellationToken);
             }
 
             var all = string.Join("\n", logs.Lines.Where(l => l.Contains("ZaloPay create answered", StringComparison.Ordinal) || l.Contains("ZaloPay query answered", StringComparison.Ordinal)));   // the lines under test (the email stand-in logs other things)

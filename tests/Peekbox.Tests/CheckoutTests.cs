@@ -280,11 +280,11 @@ public class CheckoutTests(PeekboxFixture fixture)
     {
         var visitor = await VisitorAsync(("tra-sen", 1));
         var ward = await WardAsync(1);
-        BuilderItemsTests.AssertWellFormed("first", await (await visitor.GetAsync("/checkout")).Content.ReadAsStringAsync());
-        BuilderItemsTests.AssertWellFormed("ward", await (await visitor.GetAsync($"/checkout?ward={ward.Id}")).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("first", await (await visitor.GetAsync("/checkout")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        BuilderItemsTests.AssertWellFormed("ward", await (await visitor.GetAsync($"/checkout?ward={ward.Id}")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var form = Form(ward.Id);
         form["senderPhone"] = "";
-        BuilderItemsTests.AssertWellFormed("errors", await (await visitor.PostAsync("/checkout", form)).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("errors", await (await visitor.PostAsync("/checkout", form)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     // ---- F42: a window that is full, F43: the card message and the price checkbox ----

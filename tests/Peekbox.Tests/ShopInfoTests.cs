@@ -58,8 +58,8 @@ public class ShopInfoTests(PeekboxFixture fixture)
             .UseSetting("Shop:Address", "1 Đường Thử, TP.HCM")
             .UseSetting("Shop:SupportHours", "8:00 – 20:00"));
 
-        var missing = await fixture.Client(other).GetAsync("/khong-co-trang-nay");
-        var html = Text(await missing.Content.ReadAsStringAsync());
+        var missing = await fixture.Client(other).GetAsync("/khong-co-trang-nay", TestContext.Current.CancellationToken);
+        var html = Text(await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Contains("<a href=\"tel:02873001234\">028 7300 1234</a> hoặc <a href=\"mailto:ho-tro@example.test\">ho-tro@example.test</a> · Hỗ trợ 8:00 – 20:00", html);

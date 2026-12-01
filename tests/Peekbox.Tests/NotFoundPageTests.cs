@@ -12,8 +12,8 @@ public class NotFoundPageTests(PeekboxFixture fixture)
     [InlineData("/not-found")]
     public async Task An_unknown_address_shows_the_page_with_a_404(string path)
     {
-        var response = await fixture.Client().GetAsync(path);
-        var html = await response.Content.ReadAsStringAsync();
+        var response = await fixture.Client().GetAsync(path, TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("Không tìm thấy trang này", html);
@@ -27,8 +27,8 @@ public class NotFoundPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_form_without_its_token_gets_the_request_not_valid_page_with_a_400()
     {
-        var response = await fixture.Client().PostAsync("/track", new FormUrlEncodedContent(new Dictionary<string, string> { ["number"] = "PEEK000001", ["phone"] = "0900000000" }));
-        var html = await response.Content.ReadAsStringAsync();
+        var response = await fixture.Client().PostAsync("/track", new FormUrlEncodedContent(new Dictionary<string, string> { ["number"] = "PEEK000001", ["phone"] = "0900000000" }), TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("Yêu cầu không hợp lệ", html);
@@ -41,17 +41,17 @@ public class NotFoundPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_address_with_a_value_that_cannot_be_read_gets_the_same_page()
     {
-        var response = await fixture.Client().GetAsync("/builder?inDate=abc");
+        var response = await fixture.Client().GetAsync("/builder?inDate=abc", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Yêu cầu không hợp lệ", await response.Content.ReadAsStringAsync());
+        Assert.Contains("Yêu cầu không hợp lệ", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task A_wrong_method_keeps_its_own_status_and_gets_no_page()
     {
-        var response = await fixture.Client().PostAsync("/healthz", new StringContent(""));
-        var body = await response.Content.ReadAsStringAsync();
+        var response = await fixture.Client().PostAsync("/healthz", new StringContent(""), TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
         Assert.DoesNotContain("Không tìm thấy", body);

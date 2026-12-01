@@ -230,7 +230,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     {
         var visitor = await VisitorAsync(Delivery);
         var response = await visitor.GetAsync("/builder");
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("<a class=\"item-card__photo\" href=\"/items/tra-sen\" tabindex=\"-1\" aria-hidden=\"true\"><img class=\"item-card__img\"", html);
         Assert.Contains("<h3 class=\"item-card__name\"><a class=\"item-card__link\" href=\"/items/tra-sen\">", html);
@@ -372,7 +372,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     {
         var response = await new Visitor(fixture.Client(), null).GetAsync("/");
 
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("data-recent", html);
         Assert.DoesNotContain("recent.js", html);
     }

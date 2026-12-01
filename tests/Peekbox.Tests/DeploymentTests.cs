@@ -112,10 +112,10 @@ public class DeploymentTests(PeekboxFixture fixture)
         await using var factory = fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("AllowedHosts", "peekbox-staging.example;localhost"));
         var client = fixture.Client(factory);
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/healthz")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/healthz", TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Get(client, "/healthz", "peekbox-staging.example")).StatusCode);
         // HEAD too, as uptime monitors ask: it was a 405.
-        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/healthz"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/healthz"), TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Get(client, "/healthz", "evil.example")).StatusCode);
     }
 
@@ -129,10 +129,10 @@ public class DeploymentTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_health_check_says_200_when_the_database_answers()
     {
-        var response = await fixture.Client().GetAsync("/healthz");
+        var response = await fixture.Client().GetAsync("/healthz", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+        Assert.Equal("ok", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class DeploymentTests(PeekboxFixture fixture)
         await using var factory = fixture.Factory.WithWebHostBuilder(builder =>
             builder.UseSetting("ConnectionStrings:Default", "Host=127.0.0.1;Port=1;Username=x;Password=x;Database=x;Timeout=2"));
 
-        var response = await fixture.Client(factory).GetAsync("/healthz");
+        var response = await fixture.Client(factory).GetAsync("/healthz", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
@@ -165,7 +165,7 @@ public class DeploymentTests(PeekboxFixture fixture)
         Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
         Assert.Contains("Đây là bản xem thử", afterPost);
         Assert.Equal(before, await fixture.WithDbAsync(db => db.Orders.CountAsync()));
-        BuilderItemsTests.AssertWellFormed("demo checkout", await (await visitor.GetAsync("/checkout")).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("demo checkout", await (await visitor.GetAsync("/checkout")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

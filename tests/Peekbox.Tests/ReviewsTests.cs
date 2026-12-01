@@ -18,9 +18,9 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
 {
     private const string Slug = "tra-sen";
 
-    public Task InitializeAsync() => fixture.WithDbAsync(db => db.Reviews.ExecuteDeleteAsync());
+    public async ValueTask InitializeAsync() => await fixture.WithDbAsync(db => db.Reviews.ExecuteDeleteAsync());
 
-    public Task DisposeAsync() => fixture.WithDbAsync(db => db.Reviews.ExecuteDeleteAsync());
+    public async ValueTask DisposeAsync() => await fixture.WithDbAsync(db => db.Reviews.ExecuteDeleteAsync());
 
     private async Task<Visitor> ManagerAsync(string role = AdminRoles.Manager) =>
         await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, role));
@@ -236,11 +236,11 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task The_star_picture_and_every_fill_step_the_page_can_ask_for_exist()
     {
-        var svg = await fixture.Client().GetAsync("/images/star.svg");
+        var svg = await fixture.Client().GetAsync("/images/star.svg", TestContext.Current.CancellationToken);
         Assert.Equal(System.Net.HttpStatusCode.OK, svg.StatusCode);
         Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType!.MediaType);
 
-        var css = await fixture.Client().GetStringAsync("/css/item.css");
+        var css = await fixture.Client().GetStringAsync("/css/item.css", TestContext.Current.CancellationToken);
         Assert.Contains("url('/images/star.svg')", css);
         for (var percent = 0; percent <= 100; percent += 5)
         {
@@ -251,7 +251,7 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task The_price_bar_is_not_switched_off_on_a_wide_screen()
     {
-        var css = await fixture.Client().GetStringAsync("/css/item.css");
+        var css = await fixture.Client().GetStringAsync("/css/item.css", TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(".item-bar { display: none; }", css);
         Assert.Contains(".item-bar { flex-direction: row;", css);
@@ -290,7 +290,7 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
     {
         await ReviewAsync(ReviewStatus.Approved, 5, "<b>Tên</b>", "<script>alert(1)</script>\ndòng hai");
 
-        var raw = await (await fixture.Client().GetAsync($"/items/{Slug}")).Content.ReadAsStringAsync();
+        var raw = await (await fixture.Client().GetAsync($"/items/{Slug}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", raw);
         Assert.Contains("&lt;b&gt;T", raw);
@@ -401,7 +401,7 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         await ReviewAsync(ReviewStatus.Pending, 5, "Tên", "<img src=x onerror=alert(1)>");
         var manager = await ManagerAsync();
 
-        var raw = await (await manager.GetAsync("/admin/reviews")).Content.ReadAsStringAsync();
+        var raw = await (await manager.GetAsync("/admin/reviews")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("&lt;img src=x onerror=alert(1)&gt;", raw);
         Assert.DoesNotContain("<img src=x", raw);

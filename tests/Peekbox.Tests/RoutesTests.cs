@@ -129,13 +129,13 @@ public class RoutesTests(PeekboxFixture fixture)
     [InlineData("/Cart/Index/x")]
     public async Task An_address_of_the_old_default_route_is_a_404(string path)
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync(path, TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
     public async Task The_error_page_opened_directly_is_a_404()
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/error")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/error", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     // Production, with a database that cannot be reached: the item page fails, and the visitor gets our page, not the
@@ -147,8 +147,8 @@ public class RoutesTests(PeekboxFixture fixture)
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Default", "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2"));
 
-        var response = await fixture.Client(broken).GetAsync("/items/tra-sen");
-        var html = await response.Content.ReadAsStringAsync();
+        var response = await fixture.Client(broken).GetAsync("/items/tra-sen", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Contains("<h1 class=\"not-found__title\" id=\"error-title\">Có lỗi xảy ra</h1>", html);

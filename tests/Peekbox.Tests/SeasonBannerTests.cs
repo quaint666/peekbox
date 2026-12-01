@@ -82,7 +82,7 @@ public class SeasonBannerTests(PeekboxFixture fixture)
     public async Task Every_occasion_has_a_line_and_its_accent_has_a_banner_rule()
     {
         var hampers = SeedData.LoadHampers(Path.Combine(RepoRoot.Path, "content", "data", "hampers.json"));
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "components.css"));
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "components.css"), TestContext.Current.CancellationToken);
 
         Assert.Equal(6, hampers.Occasions.Count);
         Assert.All(hampers.Occasions, o =>

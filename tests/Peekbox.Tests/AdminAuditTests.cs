@@ -14,10 +14,10 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
-    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+    public async ValueTask DisposeAsync() => await AdminTestKit.DeleteTestProductsAsync(fixture);
 
     private async Task<(Visitor Visitor, string UserName)> SignedInAsync(string role = AdminRoles.Owner)
     {
@@ -190,7 +190,7 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
             return 0;
         });
 
-        var raw = await (await owner.GetAsync($"/admin/audit?user={name}")).Content.ReadAsStringAsync();
+        var raw = await (await owner.GetAsync($"/admin/audit?user={name}")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("&lt;img src=x onerror=alert(1)&gt;", raw);
         Assert.DoesNotContain("<img src=x", raw);
@@ -235,7 +235,7 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         });
 
         using var scope = fixture.Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AdminAudit>().PurgeAsync();
+        await scope.ServiceProvider.GetRequiredService<AdminAudit>().PurgeAsync(TestContext.Current.CancellationToken);
 
         var left = await LinesAsync(name);
         Assert.Equal(["new"], left.Select(l => l.Target));

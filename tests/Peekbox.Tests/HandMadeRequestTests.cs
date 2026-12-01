@@ -54,7 +54,7 @@ public class HandMadeRequestTests(PeekboxFixture fixture)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.Add("Cookie", $"{HamperCookie.Name}={cookie}");
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"{path} with the cookie {cookie} answered {(int)response.StatusCode}");
         }

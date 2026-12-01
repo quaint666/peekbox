@@ -13,10 +13,10 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
-    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+    public async ValueTask DisposeAsync() => await AdminTestKit.DeleteTestProductsAsync(fixture);
 
     // ---- the parser ----
 
@@ -156,7 +156,7 @@ public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/csv; charset=utf-8", response.Content.Headers.ContentType?.ToString());
         Assert.Matches(@"attachment; filename=mon-hang-\d{4}-\d{2}-\d{2}\.csv", response.Content.Headers.ContentDisposition?.ToString());
-        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var bytes = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
         var text = Encoding.UTF8.GetString(bytes);
         Assert.StartsWith("﻿slug,name,price,stock,expiry\r\n", text);
@@ -168,7 +168,7 @@ public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
     {
         await ItemAsync();
         var visitor = await SignedInAsync();
-        var exported = await (await visitor.GetAsync("/admin/items/export.csv")).Content.ReadAsByteArrayAsync();
+        var exported = await (await visitor.GetAsync("/admin/items/export.csv")).Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
 
         var page = await visitor.TextAsync(await UploadAsync(visitor, exported));
 
@@ -276,7 +276,7 @@ public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
         var visitor = await SignedInAsync();
 
         var response = await UploadAsync(visitor, Csv("slug,stock", $"{a.Slug},1", $"{a.Slug},2", ",3", "<script>alert(1)</script>,4"));
-        var raw = await response.Content.ReadAsStringAsync();
+        var raw = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var text = System.Net.WebUtility.HtmlDecode(raw);
 
         Assert.Contains("bị lặp trong tệp", text);   // the page's Vietnamese is entity-encoded in the raw answer, so read it decoded
@@ -349,7 +349,7 @@ public class ItemCsvTests(PeekboxFixture fixture) : IAsyncLifetime
         string payload;
         using (var scope = fixture.Factory.Services.CreateScope())
         {
-            var preview = await scope.ServiceProvider.GetRequiredService<AdminItemsCsv>().PreviewAsync(Csv("slug,stock", $"{a.Slug},3"), userId);
+            var preview = await scope.ServiceProvider.GetRequiredService<AdminItemsCsv>().PreviewAsync(Csv("slug,stock", $"{a.Slug},3"), userId, TestContext.Current.CancellationToken);
             payload = preview.Payload!;
         }
 
