@@ -490,3 +490,15 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
 /* F10: a part of the page that is being swapped in from the server and is slow (scripts/lib/busy.ts adds data-slow after
    400 ms): dimmed, with the progress cursor. No animation, so it applies with "reduce motion" too; the page stays usable. */
 [data-slow] { opacity: 0.55; cursor: progress; }
+
+/* Dates typed as dd/mm/yyyy (vi-dates.ts): the text box in front, the real date box behind it only to anchor the calendar. */
+.date-vi { position: relative; display: flex; }
+.date-vi > .input { flex: 1; min-width: 0; padding-right: 52px; }
+.date-vi__native { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.date-vi__pick { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 48px; padding: 0; border: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: none; color: var(--color-primary-text); cursor: pointer; }
+.date-vi__pick:active:not(:disabled) { background: var(--color-tint); }
+.date-vi__pick:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.date-vi__pick:disabled { color: var(--color-muted); cursor: not-allowed; }
+@media (hover: hover) {
+    .date-vi__pick:hover:not(:disabled) { background: var(--color-tint); }
+}

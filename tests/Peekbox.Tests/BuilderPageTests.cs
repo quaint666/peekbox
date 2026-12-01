@@ -78,13 +78,16 @@ public class BuilderPageTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task Pressing_Enter_in_a_field_means_Luu_and_the_form_has_no_other_submit_button()
+    public async Task Pressing_Enter_in_a_field_means_Luu_because_it_is_the_first_submit_button_and_the_only_others_are_day_chips()
     {
-        // The browser presses the first submit button of the form: "Lưu". "Chọn nhanh" is a plain button.
+        // The browser presses the first submit button of the form: "Lưu" (the day chips come after it, in the page and in the tab order).
+        // "Chọn nhanh" is a plain button.
         var form = FormIn(await GetBuilderAsync());
 
-        var submits = Regex.Matches(form, @"<button type=""submit""[^>]*>([^<]*)</button>").Select(m => m.Groups[1].Value).ToList();
-        Assert.Equal(["Lưu"], submits);
+        var submits = Regex.Matches(form, @"<button type=""submit""([^>]*)>([^<]*)</button>").Select(m => (Attrs: m.Groups[1].Value, Text: m.Groups[2].Value)).ToList();
+        Assert.Equal("Lưu", submits[0].Text);
+        Assert.All(submits.Skip(1), s => Assert.Contains("name=\"pickDate\"", s.Attrs));   // nothing else can be mistaken for "Lưu"
+        Assert.True(form.IndexOf(">Lưu</button>", StringComparison.Ordinal) < form.IndexOf("name=\"pickDate\"", StringComparison.Ordinal), "Lưu before the first day chip");
         Assert.Equal(Regex.Matches(form, "<button ").Count, submits.Count + Regex.Matches(form, @"<button type=""button""").Count);
     }
 }
