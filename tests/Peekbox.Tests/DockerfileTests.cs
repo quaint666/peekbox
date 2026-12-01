@@ -42,4 +42,30 @@ public class DockerfileTests
         var missing = needed.Where(n => !copied.Contains(n!)).ToList();
         Assert.True(missing.Count == 0, "Dockerfile, stage \"bundle\": add a COPY for " + string.Join(", ", missing));
     }
+
+    [Fact]
+    public void The_last_stage_labels_the_image_with_the_commit_and_the_time_and_passes_them_to_the_site()
+    {
+        var dockerfile = File.ReadAllText(Path.Combine(RepoRoot.Path, "Dockerfile"));
+        var last = dockerfile[dockerfile.LastIndexOf("AS web", StringComparison.Ordinal)..];   // declared in the last stage: a new commit rebuilds nothing above it
+
+        Assert.Contains("ARG GIT_SHA=unknown", last);
+        Assert.Contains("ARG BUILD_TIME=unknown", last);
+        Assert.Contains("ENV Build__Sha=$GIT_SHA Build__Time=$BUILD_TIME", last);
+        Assert.Contains("org.opencontainers.image.revision=$GIT_SHA", last);
+        Assert.Contains("org.opencontainers.image.created=$BUILD_TIME", last);
+    }
+
+    // The staging deploy reads the images run's log for exactly one "ghcr.io/quaint666/peekbox@sha256:<digest>" (decision 2026-11-20 and
+    // the homelab's peekbox_bump_line.sh): adding the build arguments must not add a second line that holds an image with a digest.
+    [Fact]
+    public void The_images_workflow_passes_the_commit_and_still_prints_one_digest_line()
+    {
+        var workflow = File.ReadAllText(Path.Combine(RepoRoot.Path, ".github", "workflows", "images.yml"));
+
+        Assert.Contains("--build-arg GIT_SHA=\"$GITHUB_SHA\"", workflow);
+        Assert.Contains("--build-arg BUILD_TIME=", workflow);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(workflow, "RepoDigests"));   // the one place a digest is read, then printed
+        Assert.DoesNotContain("docker image inspect --format '{{index .RepoDigests", workflow.Split("# The homelab helper")[0].Split("Log in and push")[0]);
+    }
 }

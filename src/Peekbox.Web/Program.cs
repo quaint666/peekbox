@@ -177,6 +177,7 @@ builder.Services.AddAdminSignIn(builder.Configuration);
 
 var app = builder.Build();
 
+app.Logger.LogInformation("{Build}", BuildInfo.Describe(app.Configuration));
 foreach (var warning in StartupWarnings.Find(app.Configuration, app.Environment))
 {
     app.Logger.LogWarning("Start-up check: {Warning}", warning);

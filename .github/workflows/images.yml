@@ -43,7 +43,10 @@ jobs:
         run: echo "TAG=${SHA:0:12}" >> "$GITHUB_ENV"
 
       - name: Build the image (the site and the migration bundle)
-        run: docker build --provenance=false -t "$APP_IMAGE:$TAG" .
+        run: |
+          docker build --provenance=false \
+            --build-arg GIT_SHA="$GITHUB_SHA" --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t "$APP_IMAGE:$TAG" .
 
       - name: Start a throwaway Postgres on a private network
         run: |
@@ -120,6 +123,9 @@ jobs:
           grep -qi '^content-encoding: gzip' "$RUNNER_TEMP/h"
           gzip -dc "$RUNNER_TEMP/b" | grep -q 'box-sizing'
           [ "$(req -o /dev/null -w '%{http_code}' "http://$IP:8080/cart/add")" = 405 ]
+          # Which build this is: the image's label names the commit, and the site logged it at start.
+          [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP_IMAGE:$TAG")" = "$GITHUB_SHA" ]
+          docker logs "$CI_NAME-web" 2>&1 | grep -q "Peekbox build $TAG, built 20"
 
       - name: Show the web logs if something above failed
         if: failure()
