@@ -292,6 +292,7 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .suggest__chip--valentine { --chip-fill: var(--accent-valentine); }
 .suggest__chip--midautumn { --chip-fill: var(--accent-midautumn); }
 .suggest__chip--christmas { --chip-fill: var(--accent-christmas); }
+.suggest__chip--who { --chip-fill: var(--color-primary); }   /* "Bạn tặng ai?": no occasion colour, the brand's */
 .suggest__chip[aria-current='true'] { border-color: var(--chip-fill); background: var(--chip-fill); color: var(--color-on-primary); }
 .suggest__text { font-size: var(--text-sm); }
 .suggest__text a { color: var(--color-primary-text); font-weight: 600; }

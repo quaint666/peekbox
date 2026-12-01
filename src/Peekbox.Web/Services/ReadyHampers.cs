@@ -40,6 +40,12 @@ public sealed class ReadyHampers(PeekboxDbContext db)
         return new OccasionPage(occasion, groups);
     }
 
+    // The hampers whose "for whom" label is one of these (a WhoForGroup), cheapest first, at most `perBudget` of each budget so that a group of
+    // twenty-five does not bury the higher budgets (the file's own order picks which).
+    public async Task<IReadOnlyList<ReadyHamperCard>> ForWhomAsync(IReadOnlyCollection<string> labels, int perBudget, CancellationToken cancellationToken = default) =>
+        (await CardsAsync(db.ReadyHampers.Where(h => labels.Contains(h.ForWhom)), cancellationToken))
+            .GroupBy(c => c.BudgetVnd).SelectMany(g => g.Take(perBudget)).ToList();
+
     // One hamper by its slug, or null.
     public async Task<ReadyHamperCard?> FindAsync(string slug, CancellationToken cancellationToken = default) =>
         (await CardsAsync(db.ReadyHampers.Where(h => h.Slug == slug), cancellationToken)).SingleOrDefault();

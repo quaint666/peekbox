@@ -1,0 +1,37 @@
+@using Peekbox.Web.Formatting
+@model WhoForPick
+@* "Bạn tặng ai?" (wave 5): five tiles that are plain links (?cho=), so it works without a script. A tile shows the ready hampers meant for those
+   people, two for each budget, cheapest first; "Dùng hộp này" fills the box, and the date and "Lưu" come next as after any starter hamper. Shown
+   only before the items open: after that the builder has its own "Hộp gợi ý". *@
+<section class="suggest suggest--who" id="@Anchors.WhoFor" aria-labelledby="cho-ai-ten" data-row>
+    <div class="suggest__head">
+        <h2 class="suggest__title" id="cho-ai-ten">Bạn tặng ai?</h2>
+        @if (Model.Chosen is not null)
+        {
+            <div class="row-buttons" hidden>
+                <button type="button" class="icon-btn row-buttons__btn" data-row-prev aria-label="Hộp trước"><partial name="_Icon" model='"arrow-left"' /></button>
+                <button type="button" class="icon-btn row-buttons__btn" data-row-next aria-label="Hộp sau"><partial name="_Icon" model='"arrow"' /></button>
+            </div>
+        }
+    </div>
+    <ul class="suggest__occasions" aria-label="Người nhận">
+        @foreach (var group in Model.Groups)
+        {
+            <li><a class="suggest__chip suggest__chip--who" href="@(SiteLinks.Builder.Href)?cho=@group.Id@Anchors.Link(Anchors.WhoFor)" aria-current="@(group.Id == Model.Chosen?.Id ? "true" : null)">@group.Label</a></li>
+        }
+    </ul>
+    @if (Model.Chosen is null)
+    {
+        <p class="suggest__text meta">Chọn người nhận để xem các hộp quà làm sẵn cho họ. Bạn vẫn sửa được từng món sau đó.</p>
+    }
+    else
+    {
+        <p class="suggest__text meta">Hộp quà cho <strong>@Model.Chosen.Label.ToLowerInvariant()</strong>, từ thấp đến cao theo ngân sách. Bắt đầu nhanh, rồi sửa tùy ý.</p>
+        <ul class="suggest__row" data-row-track tabindex="0" aria-label="Hộp quà cho @Model.Chosen.Label.ToLowerInvariant()">
+            @foreach (var card in Model.Hampers)
+            {
+                <partial name="_SuggestCard" model='new SuggestCard(card, Model.Accents[card.Slug], null, "cho-ai")' />
+            }
+        </ul>
+    }
+</section>

@@ -74,6 +74,11 @@
     @* Outside the head, so it stays at the top of the screen for the whole page (sticky only works inside its parent). *@
     <partial name="_BuilderSteps" model="currentStep" />
 
+    @if (items is null && Model.WhoFor is { } whoFor)
+    {
+        <partial name="_WhoFor" model="whoFor" />
+    }
+
     @* Step 1 (F14, decision 2026-11-17): the budget field with "Chọn nhanh", the date and "Lưu" on one line, the notes
        under them. "Chọn nhanh" only fills the field: its amounts are links (/builder?chon=800000) that work without a
        script, and builder.ts fills the field in place. Nothing is saved without "Lưu". *@
@@ -185,19 +190,7 @@
                     <ul class="suggest__row" data-row-track tabindex="0" aria-label="Hộp gợi ý @suggestions.Chosen.Name">
                         @foreach (var card in suggestions.Hampers)
                         {
-                            <li class="suggest-card">
-                                <div class="suggest-card__media">
-                                    <img class="suggest-card__photo" src="@card.ImagePath" alt="" width="570" height="380" loading="lazy">
-                                    <span class="card-go" aria-hidden="true"><partial name="_Icon" model='"arrow"' /></span>
-                                </div>
-                                <div class="suggest-card__body">
-                                    <span class="suggest-card__who suggest-card__who--@suggestions.Chosen.Accent">@card.ForWhom</span>
-                                    <h3 class="suggest-card__name"><a href="@SiteLinks.Hamper(card.Slug, Peekbox.Web.Controllers.OccasionsController.FromBuilder)">@card.Name</a></h3>
-                                    <p class="meta">@card.Count món · @Vnd.Format(card.Quote.TotalVnd)</p>
-                                    <partial name="_UseHamper" model='new UseHamperControl(card, Peekbox.Web.Controllers.OccasionsController.FromBuilder, box, "goi-y")' />
-                                    <partial name="_ReplaceHamper" model='new UseHamperControl(card, Peekbox.Web.Controllers.OccasionsController.FromBuilder, box, "ask")' />
-                                </div>
-                            </li>
+                            <partial name="_SuggestCard" model='new SuggestCard(card, suggestions.Chosen.Accent, box, "goi-y")' />
                         }
                     </ul>
                 </section>
