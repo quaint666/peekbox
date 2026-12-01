@@ -20,7 +20,7 @@ beforeEach(async () => {
   HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement) { shown.add(this); };
   HTMLElement.prototype.hidePopover = function hidePopover(this: HTMLElement) { shown.delete(this); };
   const matches = Element.prototype.matches;
-  Element.prototype.matches = function patched(this: Element, selector: string): boolean { return selector === ':popover-open' ? shown.has(this) : matches.call(this, selector); };
+  Element.prototype.matches = function patched(this: Element, selector: string): boolean { return selector === ':popover-open' ? shown.has(this) : matches.call(this, selector); } as typeof Element.prototype.matches;
   await load('builder', html);
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });

@@ -37,7 +37,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 describe('the conversion', () => {
   it('turns dd/mm/yyyy into the ISO day and back, and refuses a day that does not exist', async () => {
-    const { toIso, toVietnamese } = await import('../Scripts/vi-dates.ts');
+    const { toIso, toVietnamese } = await import('../Scripts/vi-dates.js');
 
     expect(toIso('25/12/2026')).toBe('2026-12-25');
     expect(toIso(' 5/1/2027 ')).toBe('2027-01-05');
@@ -120,7 +120,7 @@ describe('a date box of the admin', () => {
   });
 
   it('do the work once for a box, even when asked twice', async () => {
-    const { enhanceAll } = await import('../Scripts/vi-dates.ts');
+    const { enhanceAll } = await import('../Scripts/vi-dates.js');
     enhanceAll();
     expect(document.querySelectorAll('.date-vi')).toHaveLength(2);
   });
