@@ -149,6 +149,40 @@
                 <a class="btn btn--outline" href="@SiteLinks.Home.Href">Về trang chủ</a>
             </div>
             <p class="order-note">Giá và phí giao hàng là giá mẫu.</p>
+            @* Wave 5: "Đặt lại hộp này" puts this order's items and packaging in the visitor's box. Short of an item today: off, and says
+               which. A box that already holds items: asks first ("Thay hộp hiện tại?"), as "Dùng hộp này" does. *@
+            @{
+                var missing = (IReadOnlyList<OrderAgainShort>)ViewData["AgainShort"]!;
+                var boxCount = (int)ViewData["AgainBoxCount"]!;
+            }
+            <div class="order-again">
+                @if (missing.Count > 0)
+                {
+                    <p class="order-again__why" id="order-again-why">@string.Join("; ", missing.Select(l => $"{l.Name} (cần {l.Wanted}, còn {l.Stock})")). Bạn vẫn có thể tự tạo hộp với các món còn lại.</p>
+                    <button type="button" class="btn btn--outline" disabled aria-describedby="order-again-why">Tạm chưa đặt lại được</button>
+                }
+                else if (boxCount > 0)
+                {
+                    <button type="button" class="btn btn--outline" popovertarget="order-again-replace">Đặt lại hộp này</button>
+                    <div class="confirm" id="order-again-replace" popover role="dialog" aria-labelledby="order-again-replace-title">
+                        <h2 class="confirm__title" id="order-again-replace-title">Thay hộp hiện tại?</h2>
+                        <p class="confirm__text">Hộp của bạn đang có @boxCount món. Đặt lại đơn @order.Number sẽ thay các món và kiểu đóng gói bằng của đơn này. Ngân sách và ngày giao của hộp hiện tại vẫn được giữ.</p>
+                        <div class="confirm__actions">
+                            <button type="button" class="btn btn--outline" popovertarget="order-again-replace" popovertargetaction="hide" autofocus>Giữ hộp của tôi</button>
+                            <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
+                                <input type="hidden" name="replace" value="true">
+                                <button type="submit" class="btn btn--primary">Thay hộp</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
+                        <button type="submit" class="btn btn--outline">Đặt lại hộp này</button>
+                    </form>
+                }
+            </div>
         </aside>
     </div>
 </div>

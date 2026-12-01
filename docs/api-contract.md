@@ -94,6 +94,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/legal` | `GET,HEAD` | Terms and privacy (F55) |
 | `/not-found` | `any` | The 404 and 400 pages, shown by the status-code handler only |
 | `/orders/{token}` | `GET,HEAD` | One order, by its unguessable token |
+| `/orders/{token}/again` | `POST` | Wave 5, "Đặt lại hộp này": puts the order's items and packaging in the visitor's box; asks first (`replace=true`) when the box holds items; refused, back to the order page, when an item is short |
 | `/orders/{token}/delivery.ics` | `GET` | Wave 5: the delivery day as a calendar file (an attachment; 404 for an order that is cancelled or delivered) |
 | `/orders/{token}/payment` | `GET,HEAD` | F49: the payment-failed page (an order whose ZaloPay payment failed; any other order goes to its own page) |
 | `/orders/{token}/payment/retry` | `POST` | F49: try the payment again (in ZaloPay mode: a new payment attempt) |

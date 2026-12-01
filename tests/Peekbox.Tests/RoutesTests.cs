@@ -82,6 +82,7 @@ public class RoutesTests(PeekboxFixture fixture)
         "/not-found any",
         "/legal GET,HEAD",
         "/orders/{token} GET,HEAD",
+        "/orders/{token}/again POST",
         "/orders/{token}/delivery.ics GET",
         "/orders/{token}/payment GET,HEAD",
         "/orders/{token}/payment/cash POST",
