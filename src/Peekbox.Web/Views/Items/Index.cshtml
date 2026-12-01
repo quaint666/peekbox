@@ -14,11 +14,7 @@
 }
 
 @section Head {
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="@item.Name · Peekbox">
-    <meta property="og:description" content="@item.Description">
-    <meta property="og:image" content="@(origin + item.ImagePath)">
-    <meta property="og:url" content="@shareUrl">
+    <partial name="_ShareTags" model="new ShareTags(item.Name, item.Description, item.ImagePath, SiteLinks.Item(item.Slug))" />
 }
 
 @section Scripts {

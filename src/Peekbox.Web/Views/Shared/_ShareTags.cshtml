@@ -1,0 +1,15 @@
+@using Peekbox.Web.Services
+@model ShareTags
+@inject SiteAddress site
+@* The tags that make the card shown when a link to the page is pasted into Zalo, Facebook, Messenger and the like (wave 5, #107 item 28).
+   One place for every page that has one (an item, a ready hamper, an occasion, a blog post), so the four cannot drift apart. The picture and
+   the address are absolute: a card is built by another site's server, which has no "current page" to resolve a relative address against. *@
+@{
+    var origin = site.Origin(Context.Request);
+}
+<meta property="og:type" content="website">
+<meta property="og:title" content="@Model.Title · Peekbox">
+<meta property="og:description" content="@Model.Description">
+<meta property="og:image" content="@(origin + Model.ImagePath)">
+<meta property="og:url" content="@(origin + Model.Path)">
+<meta name="twitter:card" content="summary_large_image">
