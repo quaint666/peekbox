@@ -14,6 +14,9 @@ public static class VnDate
 
     public static string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
+    // "T2" to "T7" and "CN": the short weekday on a day chip.
+    public static string Weekday(DateOnly date) => date.DayOfWeek == DayOfWeek.Sunday ? "CN" : $"T{(int)date.DayOfWeek + 1}";
+
     // 12/2027: the short expiry on an item card that is in date
     public static string Month(DateOnly date) => date.ToString("MM/yyyy", CultureInfo.InvariantCulture);
 

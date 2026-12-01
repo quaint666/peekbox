@@ -10,7 +10,7 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers;
 
-public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, ReadyHampers readyHampers, RateLimits rateLimits) : Controller
+public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, ReadyHampers readyHampers, RateLimits rateLimits, DeliveryCapacity capacity) : Controller
 {
     // The page of the hamper builder (/builder). It shows the saved budget and date, found by the cookie, and once both
     // are saved, the items. The filter form sends the category, the "only items in date" checkbox, the search words (q)
@@ -27,7 +27,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         var who = await WhoForAsync(cho, cancellationToken);
         if (hamper is null)
         {
-            return View(new BuilderViewModel { BudgetText = picked is { } p ? Vnd.Format(p) : "", PickedBudgetVnd = picked, UsedHamper = used, WhoFor = who });
+            return View(new BuilderViewModel { BudgetText = picked is { } p ? Vnd.Format(p) : "", PickedBudgetVnd = picked, UsedHamper = used, WhoFor = who, Days = await DaysAsync(cancellationToken) });
         }
 
         var model = await WithItemsAsync(hamper, new BuilderViewModel
@@ -46,6 +46,12 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         }, new ItemFilter(category, inDate, q, sort, fit), cancellationToken);
         return View(model.Box is null ? model : model with { Suggestions = await SuggestionsAsync(model.Box.BudgetVnd, dip, cancellationToken) });
     }
+
+    // How many day chips the builder shows, from the earliest day that can be delivered.
+    private const int DayChips = 10;
+
+    private async Task<IReadOnlyList<DayChoice>> DaysAsync(CancellationToken cancellationToken) =>
+        await capacity.DaysAsync(limits.Earliest, DayChips, cancellationToken);
 
     // "Bạn tặng ai?": the five tiles, and the chosen group's hampers (two for each budget, cheapest first).
     private async Task<WhoForPick> WhoForAsync(string? cho, CancellationToken cancellationToken)
@@ -80,6 +86,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
     private async Task<BuilderViewModel> WithItemsAsync(Hamper? hamper, BuilderViewModel model, ItemFilter filter, CancellationToken cancellationToken)
     {
+        model = model with { Days = await DaysAsync(cancellationToken) };
         if (hamper is null || !ItemsOpen(hamper))
         {
             return model;
@@ -191,7 +198,9 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     {
         var budgetText = form.Budget;
         var budgetProblem = limits.ParseBudget(budgetText, out var budget);
-        var dateProblem = limits.ParseDate(form.DeliveryDate, out var date);
+        // A day chip pressed replaces what is in the date box (the chip's value is the day in yyyy-mm-dd, parsed by the same rule).
+        var dateText = string.IsNullOrWhiteSpace(form.PickDate) ? form.DeliveryDate : form.PickDate;
+        var dateProblem = limits.ParseDate(dateText, out var date);
 
         if (budgetProblem != BudgetProblem.None || dateProblem != DateProblem.None)
         {
@@ -201,7 +210,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             {
                 BudgetText = budgetProblem == BudgetProblem.None ? Vnd.Format(budget) : budgetText ?? "",
                 SavedBudgetVnd = saved?.BudgetVnd,
-                DeliveryDateText = form.DeliveryDate ?? "",
+                DeliveryDateText = dateText ?? "",
                 BudgetProblem = budgetProblem,
                 DateProblem = dateProblem,
             }, new ItemFilter(), cancellationToken));

@@ -200,17 +200,6 @@
 .admin-detail__head--edit { align-items: flex-start; flex-wrap: nowrap; }
 .admin-detail__headtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .admin-detail__save-top { display: none; }
-/* Dates typed as dd/mm/yyyy (vi-dates.ts): the text box in front, the real date box behind it only to anchor the calendar. */
-.date-vi { position: relative; display: flex; }
-.date-vi > .input { flex: 1; min-width: 0; padding-right: 52px; }
-.date-vi__native { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.date-vi__pick { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 48px; padding: 0; border: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: none; color: var(--color-primary-text); cursor: pointer; }
-.date-vi__pick:active:not(:disabled) { background: var(--color-tint); }
-.date-vi__pick:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
-.date-vi__pick:disabled { color: var(--color-muted); cursor: not-allowed; }
-@media (hover: hover) {
-    .date-vi__pick:hover:not(:disabled) { background: var(--color-tint); }
-}
 .admin-detail textarea.admin-detail__note { min-height: 0; padding: 10px var(--space-3); resize: vertical; font-family: inherit; font-size: var(--text-sm); }
 
 /* The list becomes cards on a phone (mockup 02, phone): the code and the badge, then name and items, then payment and total. */

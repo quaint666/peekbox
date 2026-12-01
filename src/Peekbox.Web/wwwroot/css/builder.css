@@ -506,6 +506,13 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .budget-meter::-webkit-meter-optimum-value { border-radius: 5px; background: var(--color-primary); }
 .budget-meter::-moz-meter-bar { border-radius: 5px; background: var(--color-primary); }
 
+.date-days { display: flex; flex-direction: column; gap: var(--space-2); }
+.date-days__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.date-days__day { min-height: var(--tap-min); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.date-days__day[aria-current='date'] { border-color: var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); }
+.date-days__day:disabled { border-style: dashed; background: transparent; color: var(--color-muted); font-weight: 400; cursor: not-allowed; }
+.date-days__note { margin: 0; }
+@media (hover: hover) { .date-days__day:hover:not(:disabled) { background: var(--color-tint); } }
 .box-panel__note { margin: 0; padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); line-height: 1.5; }  /* 14px, 13px: from the mockup */
 .box-panel__note--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
 .box-panel__next { width: 100%; min-height: 48px; }  /* 48px: the mockup's big button */
