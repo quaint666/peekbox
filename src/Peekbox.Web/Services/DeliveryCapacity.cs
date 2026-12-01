@@ -10,7 +10,11 @@ public sealed record DaySlots(DateOnly Date, IReadOnlySet<DeliveryWindow> Full, 
     public bool DayFull => Full.Count == DeliveryWindows.All.Count;
 }
 
-// The setting, read once at start so a wrong value stops the site at once, not at the first checkout.
+// One day of the builder's chips: Free is false for a day that is closed, at its own limit or full in every window ("Kín").
+public sealed record DayChoice(DateOnly Date, bool Free);
+
+// The setting. The value of the configuration is checked at start so a wrong value stops the site at once; the Owner's Settings
+// page (F59) checks it when it is saved, and the saved number is used from then on (SettingsStore).
 public sealed record DeliveryLimit(int PerWindow)
 {
     public static DeliveryLimit FromConfiguration(IConfiguration configuration) =>
@@ -31,7 +35,8 @@ public sealed class DeliveryCapacity(PeekboxDbContext db, DeliveryLimit limit, B
 
     public IQueryable<Order> Counted => db.Orders.Where(o => o.Status != OrderStatus.Cancelled);
 
-    // The windows of one day that have reached the limit.
+    // The windows of one day that have reached the limit. A closed day, and a day that has taken the most orders its own rule allows
+    // (wave 4a), have every window full, so the checkout offers the nearest day that still has room.
     public async Task<DaySlots> SlotsAsync(DateOnly date, CancellationToken cancellationToken = default)
     {
         var from = date.AddDays(-SearchDays);
@@ -41,8 +46,13 @@ public sealed class DeliveryCapacity(PeekboxDbContext db, DeliveryLimit limit, B
             .GroupBy(o => new { o.DeliveryDate, o.DeliveryWindow })
             .Select(g => new { g.Key.DeliveryDate, g.Key.DeliveryWindow, Count = g.Count() })
             .ToListAsync(cancellationToken);
+        var days = await db.DeliveryDays.AsNoTracking().Where(d => d.Date >= from && d.Date <= to).ToDictionaryAsync(d => d.Date, cancellationToken);
 
-        var full = FullWindows(rows.Where(r => r.DeliveryDate == date).Select(r => (r.DeliveryWindow, r.Count)));
+        bool Blocked(DateOnly day) => days.TryGetValue(day, out var rule) && DayBlocked(rule, rows.Where(r => r.DeliveryDate == day).Sum(r => r.Count));
+
+        var full = Blocked(date)
+            ? DeliveryWindows.All.ToHashSet()
+            : FullWindows(rows.Where(r => r.DeliveryDate == date).Select(r => (r.DeliveryWindow, r.Count)));
         if (full.Count < DeliveryWindows.All.Count)
         {
             return new DaySlots(date, full, null);
@@ -53,7 +63,7 @@ public sealed class DeliveryCapacity(PeekboxDbContext db, DeliveryLimit limit, B
         {
             foreach (var candidate in new[] { date.AddDays(step), date.AddDays(-step) })
             {
-                if (candidate < limits.Earliest || candidate > limits.Latest)
+                if (candidate < limits.Earliest || candidate > limits.Latest || Blocked(candidate))
                 {
                     continue;
                 }
@@ -68,6 +78,36 @@ public sealed class DeliveryCapacity(PeekboxDbContext db, DeliveryLimit limit, B
 
         return new DaySlots(date, full, null);
     }
+
+    // Wave 5: for the builder's day chips, whether each of `count` days from `from` can still take an order: not closed, not at the
+    // day's own limit, and at least one window with room. One look at the orders and the rules for the whole range, not one per day.
+    public async Task<IReadOnlyList<DayChoice>> DaysAsync(DateOnly from, int count, CancellationToken cancellationToken = default)
+    {
+        var to = from.AddDays(count - 1);
+        var rows = await Counted.AsNoTracking()
+            .Where(o => o.DeliveryDate >= from && o.DeliveryDate <= to)
+            .GroupBy(o => new { o.DeliveryDate, o.DeliveryWindow })
+            .Select(g => new { g.Key.DeliveryDate, g.Key.DeliveryWindow, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var rules = await db.DeliveryDays.AsNoTracking().Where(d => d.Date >= from && d.Date <= to).ToDictionaryAsync(d => d.Date, cancellationToken);
+
+        return Enumerable.Range(0, count).Select(i =>
+        {
+            var day = from.AddDays(i);
+            var taken = rows.Where(r => r.DeliveryDate == day).Select(r => (r.DeliveryWindow, r.Count)).ToList();
+            var blocked = rules.TryGetValue(day, out var rule) && DayBlocked(rule, taken.Sum(t => t.Count));
+            var free = !blocked && day <= limits.Latest && FullWindows(taken).Count < DeliveryWindows.All.Count;
+            return new DayChoice(day, free);
+        }).ToList();
+    }
+
+    // A day's own rule says no more orders: it is closed, or it has taken as many as it may (orders already placed stay).
+    public static bool DayBlocked(DeliveryDay rule, int takenInDay) => rule.Kind switch
+    {
+        DeliveryDayKind.Closed => true,
+        DeliveryDayKind.Limited => takenInDay >= (rule.Limit ?? 0),
+        _ => false,
+    };
 
     private HashSet<DeliveryWindow> FullWindows(IEnumerable<(DeliveryWindow Window, int Count)> counts) =>
         counts.Where(c => c.Count >= PerWindow).Select(c => c.Window).ToHashSet();

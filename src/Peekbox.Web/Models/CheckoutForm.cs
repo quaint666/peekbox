@@ -31,6 +31,15 @@ public sealed class CheckoutForm
     public string? CardMessage { get; set; }
 
     public bool HidePrices { get; set; }
+
+    // F45 (wave 4b): the checkbox "I want a company invoice" and, only when it is ticked, who the invoice is for.
+    public bool InvoiceRequested { get; set; }
+
+    public string? InvoiceCompany { get; set; }
+
+    public string? InvoiceTaxCode { get; set; }
+
+    public string? InvoiceAddress { get; set; }
 }
 
 // One problem with one field. Summary is the line in the red box at the top; Message is the text under the field.
@@ -53,11 +62,8 @@ public static class CheckoutCheck
         var senderName = Name(form.SenderName, "sender-name", "Nhập họ và tên người gửi", errors);
         var senderPhone = Phone(form.SenderPhone, "sender-phone", "người gửi", errors);
         var email = (form.SenderEmail ?? "").Trim();
-        if (email.Length == 0)
-        {
-            errors.Add(new FieldError("sender-email", "Nhập email nhận xác nhận đơn hàng", "Nhập email để nhận xác nhận đơn hàng."));
-        }
-        else if (email.Length > EmailMax || !Email.IsMatch(email))
+        // The email is optional (decision 2026-12-01): none typed means none is sent; one typed must still look like an address.
+        if (email.Length > 0 && (email.Length > EmailMax || !Email.IsMatch(email)))
         {
             errors.Add(new FieldError("sender-email", "Email chưa đúng dạng", "Email chưa đúng dạng. Ví dụ: ten@example.com"));
         }
@@ -97,11 +103,53 @@ public static class CheckoutCheck
             errors.Add(new FieldError("card-message", "Lời nhắn quá dài", $"Lời nhắn dài tối đa {CardMessageRules.MaxLength} ký tự. Bạn đã nhập {card.Length} ký tự."));
         }
 
+        // F45: the invoice boxes are read only when the checkbox is ticked; unticked, whatever is in them is ignored and never stored.
+        InvoiceRequest? invoice = null;
+        if (form.InvoiceRequested)
+        {
+            var company = (form.InvoiceCompany ?? "").Trim();
+            if (company.Length == 0)
+            {
+                errors.Add(new FieldError("invoice-company", "Nhập tên công ty hoặc đơn vị xuất hóa đơn", "Nhập tên công ty hoặc đơn vị xuất hóa đơn."));
+            }
+            else if (company.Length > InvoiceRules.CompanyMax)
+            {
+                errors.Add(new FieldError("invoice-company", "Tên công ty quá dài", $"Tên công ty dài tối đa {InvoiceRules.CompanyMax} ký tự."));
+            }
+
+            var taxCode = NormalizeTaxCode(form.InvoiceTaxCode);
+            if (taxCode is null)
+            {
+                errors.Add(new FieldError("invoice-tax-code", "Mã số thuế chưa đúng", "Mã số thuế gồm 10 chữ số, hoặc 13 chữ số nếu là chi nhánh (ví dụ 0123456789-001)."));
+            }
+
+            var address = (form.InvoiceAddress ?? "").Trim();
+            if (address.Length == 0)
+            {
+                errors.Add(new FieldError("invoice-address", "Nhập địa chỉ xuất hóa đơn", "Nhập địa chỉ xuất hóa đơn."));
+            }
+            else if (address.Length > InvoiceRules.AddressMax)
+            {
+                errors.Add(new FieldError("invoice-address", "Địa chỉ xuất hóa đơn quá dài", $"Địa chỉ dài tối đa {InvoiceRules.AddressMax} ký tự."));
+            }
+
+            invoice = errors.Count == 0 ? new InvoiceRequest(company, taxCode!, address) : null;
+        }
+
         request = errors.Count > 0
             ? null
             : new OrderRequest(senderName, senderPhone, email, recipientName, recipientPhone, form.Ward!.Value, street, form.Window, form.Payment,
-                card.Length == 0 ? null : card, form.HidePrices);
+                card.Length == 0 ? null : card, form.HidePrices, invoice);
         return errors;
+    }
+
+    // "0123456789", "0123 456 789", "0123456789-001" and "0123456789001" are tax codes; the last two give "0123456789-001". Anything else is null.
+    // [0-9], not \d: \d also matches digits of other scripts.
+    public static string? NormalizeTaxCode(string? text)
+    {
+        var cleaned = new string((text ?? "").Trim().Where(c => c is not (' ' or '.')).ToArray());
+        var match = Regex.Match(cleaned, @"^([0-9]{10})(?:-?([0-9]{3}))?$", RegexOptions.CultureInvariant);
+        return !match.Success ? null : match.Groups[2].Success ? $"{match.Groups[1].Value}-{match.Groups[2].Value}" : match.Groups[1].Value;
     }
 
     private static string Name(string? text, string field, string summary, List<FieldError> errors)

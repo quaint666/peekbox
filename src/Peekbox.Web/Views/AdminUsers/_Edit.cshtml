@@ -1,0 +1,102 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Security.Admin
+@model AdminUsersViewModel
+@{
+    var user = Model.Selected;
+    var id = user?.Id ?? 0;
+    var role = Model.Value(f => f.Role, user?.Role ?? AdminRoles.Staff);
+    var active = Model.Value(f => f.Active, user is null || user.IsActive ? "yes" : "no");
+}
+@* One person: who they are and what they may do. The user name is typed only when the person is made. A new password is a
+   separate small form (the box below), so editing a name never touches the password. *@
+<aside class="card admin-detail" aria-labelledby="detail-title">
+    <div class="admin-detail__head">
+        <h2 class="admin-detail__title" id="detail-title">@(user?.UserName ?? "Người mới")</h2>
+        @if (user is not null && user.Id == Model.SignedInId)
+        {
+            <p class="admin-detail__when">Đây là tài khoản của bạn</p>
+        }
+    </div>
+
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert admin-note" role="alert">
+            <p>Chưa lưu được:</p>
+            <ul>
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="admin-detail__form" method="post" action="@SiteLinks.AdminUserSavePath(id)" asp-antiforgery="true">
+        @if (user is null)
+        {
+            <div class="field">
+                <label class="field__label" for="user-name">Tên đăng nhập (chữ không dấu, số, . - _)</label>
+                <input class="input" id="user-name" name="userName" maxlength="@AdminUser.UserNameMaxLength" required autocomplete="off" autocapitalize="none" value="@Model.Value(f => f.UserName, "")">
+            </div>
+            <div class="field">
+                <label class="field__label" for="user-password">Mật khẩu (ít nhất @AdminSignInExtensions.PasswordMinLength ký tự)</label>
+                <input class="input" id="user-password" name="password" type="password" required autocomplete="new-password" maxlength="@AdminSignInExtensions.PasswordMaxLength">
+            </div>
+        }
+        <div class="field">
+            <label class="field__label" for="user-display">Tên hiển thị</label>
+            <input class="input" id="user-display" name="displayName" maxlength="@AdminUser.DisplayNameMaxLength" required value="@Model.Value(f => f.DisplayName, user?.DisplayName ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="user-role">Vai trò</label>
+            <select class="input" id="user-role" name="role" aria-describedby="role-hint">
+                @foreach (var option in AdminRoles.All)
+                {
+                    <option value="@option" selected="@(role == option)">@AdminRoles.Label(option)</option>
+                }
+            </select>
+            <p class="admin-hint" id="role-hint">Chủ cửa hàng làm được mọi việc. Quản lý: đơn hàng, món hàng, mã giảm giá. Nhân viên: xem và chuyển trạng thái đơn, đổi tồn kho.</p>
+        </div>
+        <div class="field">
+            <label class="field__label" for="user-active">Tình trạng</label>
+            <select class="input" id="user-active" name="active">
+                <option value="yes" selected="@(active == "yes")">Đang hoạt động</option>
+                <option value="no" selected="@(active == "no")">Đã tắt (không đăng nhập được)</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+    </form>
+
+    @if (user is { TwoStep: true })
+    {
+        <form class="admin-detail__form" method="post" action="@SiteLinks.AdminUserTwoStepOffPath(user.Id)" asp-antiforgery="true">
+            <h3 class="admin-card__title">Xác thực 2 bước</h3>
+            <p class="admin-hint">Người này đang dùng xác thực 2 bước. Nếu họ mất điện thoại và không còn mã khôi phục, bạn có thể tắt nó; họ vẫn cần mật khẩu để đăng nhập.</p>
+            <button type="submit" class="btn btn--outline">Tắt xác thực 2 bước của người này</button>
+        </form>
+    }
+
+    @if (user is not null)
+    {
+        <form class="admin-detail__form" method="post" action="@SiteLinks.AdminUserPasswordPath(user.Id)" asp-antiforgery="true">
+            <h3 class="admin-card__title">Đặt mật khẩu mới</h3>
+            @if (Model.PasswordProblems is { Count: > 0 })
+            {
+                <div class="alert admin-note" role="alert">
+                    <ul>
+                        @foreach (var problem in Model.PasswordProblems)
+                        {
+                            <li>@problem</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <div class="field">
+                <label class="field__label" for="user-newpassword">Mật khẩu mới (ít nhất @AdminSignInExtensions.PasswordMinLength ký tự)</label>
+                <input class="input" id="user-newpassword" name="password" type="password" required autocomplete="new-password" maxlength="@AdminSignInExtensions.PasswordMaxLength" aria-describedby="password-hint">
+                <p class="admin-hint" id="password-hint">Người này sẽ bị đăng xuất khỏi mọi thiết bị, và tài khoản được mở khóa nếu đang bị khóa.</p>
+            </div>
+            <button type="submit" class="btn btn--outline">Đặt mật khẩu</button>
+        </form>
+    }
+</aside>

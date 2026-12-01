@@ -22,7 +22,7 @@ namespace Peekbox.Web.Controllers.Admin;
 [AllowAnonymous]
 public class AdminSignInController(
     SignInManager<AdminUser> signIn, UserManager<AdminUser> users, IPasswordHasher<AdminUser> hasher, AdminLockout lockout, RateLimits rateLimits,
-    IOptions<IdentityOptions> identityOptions, TimeProvider clock) : Controller
+    IOptions<IdentityOptions> identityOptions, TimeProvider clock, AdminTotp totp) : Controller
 {
     private const string NoticeKey = "adminNotice";
 
@@ -87,9 +87,55 @@ public class AdminSignInController(
                 : Refused(userName, back, record: false);
         }
 
+        // Wave 4c: a person who turned the 2-step code on is not signed in by the password alone. The count of wrong tries is NOT cleared
+        // here (only a complete sign-in clears it), or a person who knows the password could try codes for ever, one password between each.
+        if (user.TotpEnabledAt is not null)
+        {
+            return totp.Available
+                ? View("Code", new AdminCodeViewModel(totp.IssuePending(user, back), null, false))
+                : View("Login", new AdminLoginViewModel(userName, "Tài khoản này dùng xác thực 2 bước nhưng máy chủ chưa có khóa cấu hình, nên chưa đăng nhập được. Hãy báo người quản trị máy chủ.", back, false));
+        }
+
         await lockout.ResetAsync(user.Id, cancellationToken);
         await signIn.SignInAsync(user, isPersistent: false);
         return LocalRedirect(back);
+    }
+
+    // The second step (wave 4c): the 6-digit code of the app, or a recovery code, with the pending box that the password step gave.
+    // A wrong code counts like a wrong password: against the account (5 in a row lock it) and against the address.
+    [HttpPost(SiteLinks.AdminLoginCodePath)]
+    public async Task<IActionResult> Code(string? pending, string? code, CancellationToken cancellationToken)
+    {
+        if (rateLimits.AdminLoginBlocked(HttpContext))
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return View("Code", new AdminCodeViewModel(pending ?? "", "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.", false));
+        }
+
+        if (code is { Length: > 64 } || await totp.ReadPendingAsync(pending, cancellationToken) is not { } found)
+        {
+            TempData[NoticeKey] = "Phiên nhập mã đã hết hạn hoặc không dùng được. Hãy đăng nhập lại.";
+            return LocalRedirect(SiteLinks.AdminLoginPath);
+        }
+
+        var (user, back) = found;
+        if (AdminLockout.LockedUntil(user, clock.GetUtcNow()) is { } lockedUntil)
+        {
+            rateLimits.RecordAdminLoginFailure(HttpContext);
+            return LockedPage(lockedUntil, user.UserName ?? "", SafeReturn(back));
+        }
+
+        if (!await totp.VerifyAsync(user, code, cancellationToken))
+        {
+            rateLimits.RecordAdminLoginFailure(HttpContext);
+            return await lockout.RecordFailureAsync(user.Id, cancellationToken) is { } nowLockedUntil
+                ? LockedPage(nowLockedUntil, user.UserName ?? "", SafeReturn(back))
+                : View("Code", new AdminCodeViewModel(totp.IssuePending(user, back), "Mã chưa đúng hoặc đã dùng rồi. Nhập mã mới của ứng dụng, hoặc một mã khôi phục.", false));
+        }
+
+        await lockout.ResetAsync(user.Id, cancellationToken);
+        await signIn.SignInAsync(user, isPersistent: false);
+        return LocalRedirect(SafeReturn(back));
     }
 
     [HttpPost(SiteLinks.AdminLogoutPath)]

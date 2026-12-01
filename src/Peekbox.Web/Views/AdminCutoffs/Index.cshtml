@@ -1,0 +1,100 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminCutoffsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Giới hạn giao hàng";
+    ViewData["AdminNav"] = AdminNav.Cutoffs.Key;
+    ViewData["Wide"] = true;
+    var selectedDate = Model.Open?.Day.Date;
+    string Kind(DeliveryDayKind kind) => kind switch { DeliveryDayKind.Closed => "Đóng", DeliveryDayKind.Limited => "Giới hạn", _ => "Mở" };
+}
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
+
+@* The delivery limits (wave 4a; mockup 06): the general rule in one card, and the days with their own rule as a list with the form
+   beside it, the layout of the orders screen. *@
+<div class="admin-orders">
+    <div class="admin-orders__head">
+        <h1 class="admin-title">Giới hạn giao hàng</h1>
+        <a class="btn btn--primary" href="@(SiteLinks.AdminCutoffsPath + "?create=true")">Thêm ngày</a>
+    </div>
+
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
+
+    <form class="card admin-card" method="post" action="@(SiteLinks.AdminCutoffsPath + "/rule")" asp-antiforgery="true">
+        <h2 class="admin-card__title">Quy tắc chung</h2>
+        <p class="admin-card__text">Khách chỉ chọn được ngày giao từ ngày sớm nhất bên dưới. Số đơn mỗi khung giờ đặt ở mục Cài đặt (hiện là @Model.Rule.MinDaysAhead ngày đặt trước@(Model.Rule.Cutoff is { } c ? $", chốt lúc {c:HH\\:mm}" : "")).</p>
+        @if (Model.RuleProblems.Count > 0)
+        {
+            <div class="alert admin-note" role="alert">
+                <p>Chưa lưu được:</p>
+                <ul>
+                    @foreach (var problem in Model.RuleProblems)
+                    {
+                        <li>@problem</li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="admin-card__pair">
+            <div class="field">
+                <label class="field__label" for="rule-days">Đặt trước tối thiểu (ngày)</label>
+                <input class="input" id="rule-days" name="minDaysAhead" inputmode="numeric" required autocomplete="off" value="@Model.RuleValue(f => f.MinDaysAhead, Model.Rule.MinDaysAhead.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+            </div>
+            <div class="field">
+                <label class="field__label" for="rule-cutoff">Giờ chốt đơn mỗi ngày</label>
+                <input class="input" id="rule-cutoff" name="cutoff" type="time" aria-describedby="cutoff-hint" value="@Model.RuleValue(f => f.Cutoff, Model.Rule.Cutoff is { } t ? t.ToString("HH\\:mm") : "")">
+            </div>
+        </div>
+        <p class="admin-hint" id="cutoff-hint">Sau giờ chốt (giờ Việt Nam), đơn tính như đặt vào ngày hôm sau, nên ngày giao sớm nhất lùi thêm 1 ngày. Để trống nếu không có giờ chốt.</p>
+        <button type="submit" class="btn btn--primary admin-card__submit">Lưu quy tắc</button>
+    </form>
+
+    <div class="admin-orders__body">
+        @if (Model.Days.Count == 0)
+        {
+            <section class="card admin-empty" aria-labelledby="empty-title">
+                <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+                <h2 class="admin-empty__title" id="empty-title">Chưa có ngày đặc biệt nào</h2>
+                <p class="admin-empty__text">Thêm ngày nghỉ Tết, ngày cao điểm giới hạn số đơn, hoặc ngày mở kèm ghi chú.</p>
+            </section>
+        }
+        else
+        {
+            <div class="card admin-list">
+                <table class="admin-table">
+                    <caption class="visually-hidden">Ngày đặc biệt</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Ngày giao</th>
+                            <th scope="col">Tình trạng</th>
+                            <th scope="col">Ghi chú</th>
+                            <th scope="col" class="admin-table__num">Đã có</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Days)
+                        {
+                            var day = row.Day;
+                            <tr class="admin-row@(day.Date == selectedDate ? " admin-row--open" : "")">
+                                <th scope="row" class="admin-row__code"><a href="@Model.Link(day.Date)" aria-current="@(day.Date == selectedDate ? "true" : null)">@VnDate.Day(day.Date)</a></th>
+                                <td class="admin-row__status"><span class="badge admin-status @(day.Kind == DeliveryDayKind.Closed ? "admin-status--cancelled" : day.Kind == DeliveryDayKind.Limited ? "admin-status--delivering" : "admin-status--preparing")">@Kind(day.Kind)@(day.Limit is { } limit ? $" {limit} đơn" : "")</span></td>
+                                <td class="admin-row__name">@(day.Note ?? "")</td>
+                                <td class="admin-table__num admin-row__total">@row.OrdersTaken đơn</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.FormOpen)
+        {
+            <partial name="_Day" model="Model" />
+        }
+    </div>
+</div>

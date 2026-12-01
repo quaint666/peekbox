@@ -8,17 +8,14 @@
     ViewData["Description"] = item.Description;
     var categoryLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.Builder.Href, "category", item.CategoryId) + Anchors.Link(Anchors.Items);
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Builder), Crumbs.To(item.CategoryName, categoryLink), Crumbs.Here(item.Name));
-    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var origin = Context.RequestServices.GetRequiredService<Peekbox.Web.Services.SiteAddress>().Origin(Context.Request);
     var shareUrl = origin + SiteLinks.Item(item.Slug);
-    var facebook = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("https://www.facebook.com/sharer/sharer.php", "u", shareUrl);
+    var detail = ItemDetails.For(item.CategoryId);
+    var stats = Model.Reviews.Stats;
 }
 
 @section Head {
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="@item.Name · Peekbox">
-    <meta property="og:description" content="@item.Description">
-    <meta property="og:image" content="@(origin + item.ImagePath)">
-    <meta property="og:url" content="@shareUrl">
+    <partial name="_ShareTags" model="new ShareTags(item.Name, item.Description, item.ImagePath, SiteLinks.Item(item.Slug))" />
 }
 
 @section Scripts {
@@ -41,8 +38,21 @@
                 <a class="item-chip" href="@categoryLink">@item.CategoryName</a>
                 <h1 class="item-title">@item.Name</h1>
                 <p class="item-brand">@item.Brand</p>
+                @* F63: the average and the count, a link to the reviews below. *@
+                <p class="item-rating">
+                    @if (stats.Count == 0)
+                    {
+                        <a class="item-rating__link item-rating__link--none" href="#danh-gia">Chưa có đánh giá</a>
+                    }
+                    else
+                    {
+                        <a class="item-rating__link" href="#danh-gia" aria-label="@stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) trên 5 sao, @stats.Count đánh giá. Xem đánh giá"><span class="item-rating__star" aria-hidden="true">★</span> <strong>@stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong> <span>(@stats.Count đánh giá)</span></a>
+                    }
+                </p>
             </div>
             <p class="item-price"><span class="item-price__value">@Vnd.Format(item.PriceVnd)</span><span class="item-price__tax">Đã gồm thuế</span></p>
+            @* F66: the allergen line stays next to the price, not in a tab. *@
+            <p class="item-allergen"><partial name="_Icon" model='"warning"' /><span><strong>Chất gây dị ứng:</strong> @detail.Allergens</span></p>
             <ul class="item-facts">
                 <li><partial name="_Icon" model='"calendar"' />@VnDate.Expiry(item.ExpiryDate)</li>
                 <li><partial name="_Icon" model='"pin"' />@item.Origin</li>
@@ -73,11 +83,11 @@
                 <partial name="_ItemBuy" model="Model" />
             </div>
 
-            @* F31: a plain link to Facebook; the two buttons appear when share.ts runs (hidden until then). *@
-            <div class="item-share" data-share-url="@shareUrl" data-share-title="@item.Name · Peekbox" role="group" aria-label="Chia sẻ món này">
+            @* F31: copy the link (and the system share sheet where the browser has one). Both are buttons, so the whole block waits
+               for share.ts: without a script there is nothing to press, and the label alone would be a stray word. *@
+            <div class="item-share" data-share-url="@shareUrl" data-share-title="@item.Name · Peekbox" role="group" aria-label="Chia sẻ món này" hidden>
                 <span class="item-share__label">Chia sẻ</span>
                 <button type="button" class="item-share__btn" data-share-copy hidden><partial name="_Icon" model='"link"' />Sao chép liên kết</button>
-                <a class="item-share__btn" href="@facebook" target="_blank" rel="noopener noreferrer"><partial name="_Icon" model='"external"' />Facebook<span class="visually-hidden"> (mở trang mới)</span></a>
                 <button type="button" class="item-share__btn" data-share-system hidden><partial name="_Icon" model='"share"' />Chia sẻ…</button>
             </div>
 
@@ -89,21 +99,43 @@
         </div>
     </div>
 
-    <section class="card item-about" aria-labelledby="mo-ta">
-        <h2 class="item-about__title" id="mo-ta">Mô tả</h2>
-        <p class="item-about__text">@item.Description</p>
-        <h3 class="item-about__sub">Thông tin chi tiết</h3>
-        <dl class="item-details">
-            <div><dt>Danh mục</dt><dd>@item.CategoryName</dd></div>
-            <div><dt>Thương hiệu</dt><dd>@item.Brand</dd></div>
-            <div><dt>Trọng lượng</dt><dd>@item.WeightGrams g</dd></div>
-            <div><dt>Xuất xứ</dt><dd>@item.Origin</dd></div>
-            <div><dt>Hạn sử dụng</dt><dd>@(item.ExpiryDate is { } expiry ? VnDate.Day(expiry) : VnDate.NoExpiry)</dd></div>
-        </dl>
-        @{ var detail = ItemDetails.For(item.CategoryId); }
+    @* F66: three tabs, with no script: the radio buttons are the state and the CSS shows one panel. The arrow keys move between the tabs as
+       they do between any radio buttons. Ingredients, allergens and storage are not in a tab (below), and every panel shows when printed. *@
+    <section class="card item-about item-tabs" aria-label="Thông tin món">
+        <div class="item-tabs__bar" role="radiogroup" aria-label="Chọn nội dung">
+            <label class="item-tabs__tab" for="tab-mo-ta"><input class="item-tabs__radio" id="tab-mo-ta" type="radio" name="item-tab" value="mo-ta" checked><span>Mô tả</span></label>
+            <label class="item-tabs__tab" for="tab-chi-tiet"><input class="item-tabs__radio" id="tab-chi-tiet" type="radio" name="item-tab" value="chi-tiet"><span>Thông tin chi tiết</span></label>
+            <label class="item-tabs__tab" for="tab-giao-hang"><input class="item-tabs__radio" id="tab-giao-hang" type="radio" name="item-tab" value="giao-hang"><span>Giao hàng và đổi trả</span></label>
+        </div>
+        <div class="item-tabs__panel" data-panel="mo-ta">
+            <h2 class="item-about__title" id="mo-ta">Mô tả</h2>
+            <p class="item-about__text">@item.Description</p>
+        </div>
+        <div class="item-tabs__panel" data-panel="chi-tiet">
+            <h2 class="item-about__title">Thông tin chi tiết</h2>
+            <dl class="item-details">
+                <div><dt>Danh mục</dt><dd>@item.CategoryName</dd></div>
+                <div><dt>Thương hiệu</dt><dd>@item.Brand</dd></div>
+                <div><dt>Trọng lượng</dt><dd>@item.WeightGrams g</dd></div>
+                <div><dt>Xuất xứ</dt><dd>@item.Origin</dd></div>
+                <div><dt>Hạn sử dụng</dt><dd>@(item.ExpiryDate is { } expiry ? VnDate.Day(expiry) : VnDate.NoExpiry)</dd></div>
+            </dl>
+        </div>
+        <div class="item-tabs__panel" data-panel="giao-hang">
+            <h2 class="item-about__title">Giao hàng và đổi trả</h2>
+            <dl class="item-details">
+                <div><dt>Giao hàng</dt><dd>Giao tận nơi trong Thành phố Hồ Chí Minh, theo ngày bạn chọn, ở một trong ba khung giờ: @string.Join("; ", DeliveryWindows.All.Select(DeliveryWindows.Label)).</dd></div>
+                <div><dt>Phí giao hàng</dt><dd>@string.Join(", ", new[] { 1, 2, 3 }.Select(r => Vnd.Format(DeliveryFees.ForRing(r)))) tùy phường nhận hàng. Chọn phường ở <a href="@SiteLinks.Cart.Href">giỏ hàng</a> để xem phí.</dd></div>
+                <div><dt>Hạn sử dụng</dt><dd>Mỗi món được kiểm tra hạn dùng so với ngày giao bạn chọn; món không đủ hạn không đặt được.</dd></div>
+                <div><dt>Đổi trả và hoàn tiền</dt><dd>Xem mục “Đổi trả và hoàn tiền” trong <a href="@SiteLinks.Terms.Href">Điều khoản</a>.</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="card item-about item-safety" id="thanh-phan" aria-labelledby="thanh-phan-title">
+        <h2 class="item-about__title" id="thanh-phan-title">Thành phần và bảo quản</h2>
         @* F29: placeholders (Services/ItemDetails.cs): one text for the group of items, and the page says so. *@
-        <h3 class="item-about__sub">Thành phần và bảo quản</h3>
-        <dl class="item-details" id="thanh-phan">
+        <dl class="item-details">
             @if (detail.Ingredients is { } ingredients)
             {
                 <div><dt>Thành phần</dt><dd>@ingredients</dd></div>
@@ -114,6 +146,23 @@
         </dl>
         <p class="item-about__note meta">Thông tin mẫu theo nhóm món, chưa phải thông tin riêng của sản phẩm này. Xem bao bì khi nhận hàng.</p>
     </section>
+
+    @if (Model.Together.Count > 0)
+    {
+        @* F65: other items of the category, each with the builder's card and add control; the form sends the visitor back here. *@
+        <section class="card item-together" id="@Anchors.Together" aria-labelledby="hay-di-cung-title">
+            <h2 class="item-about__title" id="hay-di-cung-title">Hay đi cùng</h2>
+            <ul class="item-grid">
+                @foreach (var other in Model.Together)
+                {
+                    <partial name="_ItemCard" model="new ItemCardView(other, SiteLinks.QuantityOnItem(item.Slug))" />
+                }
+            </ul>
+        </section>
+    }
+
+    @{ ViewData["ItemModel"] = Model; }
+    <partial name="_Reviews" model="Model.Reviews" view-data="ViewData" />
 
     @* F32: filled by recent.ts from this browser's own list; hidden until it has something to show (no script: stays hidden). *@
     <section class="card recent" aria-labelledby="da-xem" data-recent data-slug="@item.Slug" data-name="@item.Name" data-image="@item.ImagePath" data-href-prefix="@(SiteLinks.ItemsPath + "/")" hidden>

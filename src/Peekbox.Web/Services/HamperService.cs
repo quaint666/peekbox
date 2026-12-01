@@ -202,6 +202,46 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         return hamper;
     }
 
+    // "Đặt lại hộp này" (wave 5): the items of an earlier order, how many of each, as they are on sale now. An item that cannot be had in
+    // that amount (short of stock) stops the whole thing: a hamper is not changed behind the visitor's back by leaving something out.
+    // The expiry rule waits for a delivery date, as after "Dùng hộp này".
+    public async Task<IReadOnlyList<OrderAgainShort>> ShortOfAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        var ids = order.Items.Select(i => i.ProductId).ToList();
+        var stock = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Stock, cancellationToken);
+        return order.Items
+            .Where(i => !stock.TryGetValue(i.ProductId, out var have) || have < i.Quantity)
+            .Select(i => new OrderAgainShort(i.Name, i.Quantity, stock.GetValueOrDefault(i.ProductId)))
+            .ToList();
+    }
+
+    // Puts the order's items and packaging in the visitor's box, replacing what was there; the caller has checked ShortOfAsync. The budget is
+    // raised to what the items cost now when it is lower; a higher one and the delivery date are kept (as UseReadyHamperAsync does).
+    public async Task<Hamper> UseOrderAsync(Hamper? hamper, Order order, CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        if (hamper is null)
+        {
+            hamper = new Hamper { Token = SecretToken.New(), CreatedAt = now };
+            db.Hampers.Add(hamper);
+        }
+        else
+        {
+            await db.HamperItems.Where(l => l.HamperId == hamper.Id).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var ids = order.Items.Select(i => i.ProductId).ToList();
+        var prices = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PriceVnd, cancellationToken);
+        hamper.Items = order.Items.Select(i => new HamperItem { ProductId = i.ProductId, Quantity = i.Quantity }).ToList();
+        // The order keeps the packaging's name, not its id; a name that is gone leaves the choice open (the box then uses the first one).
+        hamper.PackagingId = await db.Packagings.Where(p => p.Name == order.PackagingName).Select(p => p.Id).FirstOrDefaultAsync(cancellationToken);
+        hamper.StartedFromId = null;
+        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, order.Items.Sum(i => prices.GetValueOrDefault(i.ProductId) * i.Quantity));
+        hamper.UpdatedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        return hamper;
+    }
+
     // Sets how many of an item are in the hamper (F20). 0 or less takes it out. Going up is allowed only when the last
     // one added still passes every rule of Pricing.StatusOf (stock, the delivery date, the budget); going down always is,
     // so a visitor who lowered the budget can still take things out.
@@ -327,3 +367,6 @@ public sealed record Box(
     // How far one more of an item would pass the budget: the "Vượt X" button, on a card and on the item page.
     public long OverByVnd(long priceVnd) => priceVnd - Quote.RemainingVnd;
 }
+
+// An item of an earlier order that cannot be had now: its name, how many the order had, how many are in stock.
+public sealed record OrderAgainShort(string Name, int Wanted, int Stock);

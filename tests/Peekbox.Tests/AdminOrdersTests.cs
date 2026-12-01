@@ -184,7 +184,17 @@ public class AdminOrdersTests(PeekboxFixture fixture)
         var html = await ListAsync(visitor, $"?date={Ymd(day)}&q={Uri.EscapeDataString(term)}");
 
         Assert.Contains(PeekNumber(id), Table(html));
-        Assert.DoesNotContain(PeekNumber(other), Table(html));
+        // The search is a substring match, so the other order is rightly found when the typed digits are inside its own number or phones
+        // (order ids come from a shared sequence: id 77 is inside the phone 0977000000). That is the rule, not a failure.
+        var otherDigits = $"{other:D6}0988000000" + "0977000000";
+        if (how == "digits" && otherDigits.Contains(id.ToString(), StringComparison.Ordinal))
+        {
+            Assert.Contains(PeekNumber(other), Table(html));
+        }
+        else
+        {
+            Assert.DoesNotContain(PeekNumber(other), Table(html));
+        }
     }
 
     [Fact]
@@ -217,7 +227,33 @@ public class AdminOrdersTests(PeekboxFixture fixture)
         var links = string.Join(" ", Regex.Matches(html, "href=\"(/admin/orders[^\"]*)\"").Select(m => m.Groups[1].Value));
         Assert.Contains($"/admin/orders?date={Ymd(day)}&status=new&q=Gi%E1%BB%AF&order={id}", links);   // a name is escaped, so & inside it cannot end a part
         Assert.Contains("<noscript><button type=\"submit\" class=\"btn btn--outline admin-filters__apply\">Lọc</button></noscript>", html);
-        Assert.Matches("<script type=\"module\" src=\"/js/admin-orders[^\"]*\\.js\"", html);   // the file name carries its fingerprint
+        Assert.Matches("<script type=\"module\" src=\"/js/admin-filters[^\"]*\\.js\"", html);   // the file name carries its fingerprint
+    }
+
+    // ---- a row is plainly something to click ----
+
+    [Fact]
+    public async Task A_row_says_it_opens_the_order_and_the_parts_the_script_swaps_are_marked()
+    {
+        var day = AdminOrdersKit.Day();
+        await OrderAsync(fixture, day, recipient: "Bấm Vào Đây");
+        var visitor = await OwnerAsync();
+
+        var html = await ListAsync(visitor, $"?date={Ymd(day)}");
+
+        Assert.Contains("Bấm vào một đơn để xem chi tiết.", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("<td class=\"admin-row__go\" aria-hidden=\"true\">›</td>", System.Net.WebUtility.HtmlDecode(html));
+        // what admin-filters.js swaps, without a reload: the count, the day chips and the list (also when the list is empty)
+        foreach (var part in new[] { "count", "days", "body" })
+        {
+            Assert.Contains($"data-live=\"{part}\"", html);
+        }
+
+        var empty = await ListAsync(visitor, $"?date={Ymd(day)}&q=khong-ai-ten-nhu-the");
+        foreach (var part in new[] { "count", "days", "body" })
+        {
+            Assert.Contains($"data-live=\"{part}\"", empty);
+        }
     }
 
     // ---- the day chips (issue #105) ----

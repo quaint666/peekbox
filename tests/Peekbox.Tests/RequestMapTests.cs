@@ -7,8 +7,8 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class RequestMapTests(PeekboxFixture fixture)
 {
-    // The health check is a minimal endpoint, so RoutesTests (controller actions) does not list it.
-    private const string Health = "/healthz GET,HEAD";
+    // The health check, robots.txt and the sitemap are minimal endpoints, so RoutesTests (controller actions) does not list them.
+    private static readonly string[] Minimal = ["/healthz GET,HEAD", "/robots.txt GET,HEAD", "/sitemap.xml GET,HEAD"];
 
     private static IEnumerable<string> Documented() =>
         Regex.Matches(File.ReadAllText(System.IO.Path.Combine(RepoRoot.Path, "docs", "api-contract.md")), @"^\| `(?<path>/[^`]*)` \| `(?<methods>[^`]+)` \|", RegexOptions.Multiline)
@@ -18,7 +18,7 @@ public class RequestMapTests(PeekboxFixture fixture)
     public void The_request_map_in_the_docs_is_the_list_the_routes_test_keeps()
     {
         Assert.Equal(
-            RoutesTests.Expected.Append(Health).Order(StringComparer.Ordinal),
+            RoutesTests.Expected.Concat(Minimal).Order(StringComparer.Ordinal),
             Documented().Order(StringComparer.Ordinal));
     }
 
@@ -29,12 +29,12 @@ public class RequestMapTests(PeekboxFixture fixture)
     {
         var client = fixture.Client();
         var wrong = new List<string>();
-        foreach (var entry in RoutesTests.Expected.Append(Health).Where(e => !e.EndsWith(" any")))
+        foreach (var entry in RoutesTests.Expected.Concat(Minimal).Where(e => !e.EndsWith(" any")))
         {
             var path = Regex.Replace(entry[..entry.IndexOf(' ')], @"\{[^}]+\}", "x");
             foreach (var method in new[] { "GET", "HEAD", "POST", "PUT", "DELETE", "PATCH" })
             {
-                if (path == "/healthz" ? method is "GET" or "HEAD" : RoutesTests.Answers(path, method))
+                if (Minimal.Any(m => m.StartsWith(path + " ", StringComparison.Ordinal)) ? method is "GET" or "HEAD" : RoutesTests.Answers(path, method))
                 {
                     continue;
                 }

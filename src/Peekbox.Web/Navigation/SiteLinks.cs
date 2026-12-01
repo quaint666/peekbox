@@ -19,6 +19,10 @@ public static class SiteLinks
     // The health check (Program.cs): not a page, so no link or route test lists it.
     public const string HealthPath = "/healthz";
 
+    // What a search engine reads (wave 6); see Services/SiteIndex.cs.
+    public const string RobotsPath = "/robots.txt";
+    public const string SitemapPath = "/sitemap.xml";
+
     // The page shown after an unexpected error. Only the exception handler opens it; a direct visit is a 404.
     public const string ErrorPath = "/error";
 
@@ -62,6 +66,9 @@ public static class SiteLinks
     // The amount form's address when it should not go back to the list (the item page, the review page, the cart).
     public static string Quantity(ReturnTo back) => back == ReturnTo.Builder ? QuantityPath : $"{QuantityPath}?from={back.Value()}";
 
+    // On the item page, the add form of a related item: "on" is the page to come back to (an item's slug, checked by the controller).
+    public static string QuantityOnItem(string onSlug) => $"{QuantityPath}?from=item&on={Uri.EscapeDataString(onSlug)}";
+
     public const string PackagingPath = "/builder/packaging";
 
     // The cart's forms: "Thêm vào giỏ hàng" on the review page (F36) and "Xóa hộp" (F37).
@@ -84,12 +91,25 @@ public static class SiteLinks
 
     public static string Order(string token) => $"{OrdersPath}/{Uri.EscapeDataString(token)}";
 
+    // Wave 5: "Đặt lại hộp này" (POST), which puts an order's items in the visitor's box.
+    public static string OrderAgain(string token) => $"{Order(token)}/again";
+
+    // Wave 5: the delivery day as a calendar file (.ics).
+    public static string OrderCalendar(string token) => $"{Order(token)}/delivery.ics";
+
     // F49: what to do when the ZaloPay payment of an order failed, and the two ways out (both POST).
     public static string OrderPayment(string token) => $"{Order(token)}/payment";
 
     public static string OrderPaymentRetry(string token) => $"{OrderPayment(token)}/retry";
 
     public static string OrderPaymentCash(string token) => $"{OrderPayment(token)}/cash";
+
+    // ZaloPay (wave 2): the buttons on the order page (both POST), and the address ZaloPay calls when a payment is made.
+    public static string OrderPaymentStart(string token) => $"{OrderPayment(token)}/start";
+
+    public static string OrderPaymentVerify(string token) => $"{OrderPayment(token)}/verify";
+
+    public const string ZaloPayCallbackPath = "/api/payments/zalopay/ipn";
 
     // The occasion pages (F15): /dip/tet, /dip/20-11, /dip/phu-nu. The id is the occasion's key in content/data/hampers.json.
     public const string OccasionsPath = "/dip";
@@ -117,18 +137,107 @@ public static class SiteLinks
 
     public static string AdminOrderSavePath(int id) => $"{AdminOrdersPath}/{id}/save";
 
+    public static string AdminOrderReverifyPath(int id) => $"{AdminOrdersPath}/{id}/reverify";
+
+    public static string AdminOrderRefundedPath(int id) => $"{AdminOrdersPath}/{id}/refunded";
+
     // The orders list with its filters and the open order in the address. "date" is always written, even empty (every day), so
     // that an address without it can mean "today".
-    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order)
+    public static string AdminOrders(DateOnly? date, string? status, string? search, int? order, string? pay = null)
     {
         var parts = new List<string> { "date=" + (date is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "") };
         if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
         if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(pay)) { parts.Add("pay=" + Uri.EscapeDataString(pay)); }
         if (order is { } o) { parts.Add("order=" + o.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
         return AdminOrdersPath + "?" + string.Join("&", parts);
     }
 
+    // F58: the items and their stock, and the form of one item.
+    public const string AdminItemsPath = "/admin/items";
+
+    public static string AdminItemSavePath(int id) => $"{AdminItemsPath}/{id}/save";
+
+    // Items from and to a CSV (wave 4a).
+    public const string AdminItemsExportPath = "/admin/items/export.csv";
+
+    public const string AdminItemsImportPath = "/admin/items/import";
+
+    public const string AdminItemsImportApplyPath = "/admin/items/import/apply";
+
+    // The items list with its filters and the open item in the address.
+    public static string AdminItems(string? search, string? status, string? category, int? item)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(search)) { parts.Add("q=" + Uri.EscapeDataString(search)); }
+        if (!string.IsNullOrEmpty(status)) { parts.Add("status=" + Uri.EscapeDataString(status)); }
+        if (!string.IsNullOrEmpty(category)) { parts.Add("category=" + Uri.EscapeDataString(category)); }
+        if (item is { } i) { parts.Add("item=" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminItemsPath : AdminItemsPath + "?" + string.Join("&", parts);
+    }
+
+    // F59: the discount codes. /admin/coupons/0/save makes a new one.
+    public const string AdminCouponsPath = "/admin/coupons";
+
+    public static string AdminCouponSavePath(int id) => $"{AdminCouponsPath}/{id}/save";
+
+    // F59: the people who can sign in. /admin/users/0/save makes a new one.
+    public const string AdminUsersPath = "/admin/users";
+
+    public static string AdminUserSavePath(int id) => $"{AdminUsersPath}/{id}/save";
+
+    public static string AdminUserPasswordPath(int id) => $"{AdminUsersPath}/{id}/password";
+
+    // F59: the shop's settings (Owner only).
+    public const string AdminSettingsPath = "/admin/settings";
+
+    // The delivery sheet of one day (date=yyyy-MM-dd; none means today), to print.
+    public const string AdminDeliveryPath = "/admin/delivery";
+
+    public static string AdminDelivery(DateOnly day) => AdminDeliveryPath + "?date=" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    // The audit log (Owner only). The filter is "kind", not "action": "action" is a route value of MVC and would take its place.
+    public const string AdminAuditPath = "/admin/audit";
+
+    public static string AdminAudit(string? action, string? user, int page)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(action)) { parts.Add("kind=" + Uri.EscapeDataString(action)); }
+        if (!string.IsNullOrEmpty(user)) { parts.Add("user=" + Uri.EscapeDataString(user)); }
+        if (page > 1) { parts.Add("page=" + page.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        return parts.Count == 0 ? AdminAuditPath : AdminAuditPath + "?" + string.Join("&", parts);
+    }
+
+    // The delivery limits: the general rule and the days with their own rule (wave 4a).
+    public const string AdminCutoffsPath = "/admin/cutoffs";
+
+    // The season campaigns (wave 4a). /admin/campaigns/0/save makes a new one.
+    public const string AdminCampaignsPath = "/admin/campaigns";
+
+    public static string AdminCampaignSavePath(int id) => $"{AdminCampaignsPath}/{id}/save";
+
+    public static string AdminCampaignDeletePath(int id) => $"{AdminCampaignsPath}/{id}/delete";
+
+    // The reviews (F30, wave 4b): tabs by status (`status=pending|approved|hidden`) and a decision on each.
+    public const string AdminReviewsPath = "/admin/reviews";
+
+    public static string AdminReviewDecidePath(int id) => $"{AdminReviewsPath}/{id}/decide";
+
+    // The stats (wave 4c): `range` is 7, 30 or 90 days.
+    public const string AdminStatsPath = "/admin/stats";
+
     public const string AdminLoginPath = "/admin/login";
+
+    // The second step of the sign-in (wave 4c), and the Owner's setup of the 2-step code.
+    public const string AdminLoginCodePath = "/admin/login/code";
+
+    public const string AdminTwoStepPath = "/admin/account/2fa";
+
+    public const string AdminTwoStepEnablePath = "/admin/account/2fa/enable";
+
+    public const string AdminTwoStepDisablePath = "/admin/account/2fa/disable";
+
+    public static string AdminUserTwoStepOffPath(int id) => $"{AdminUsersPath}/{id}/2fa-off";
 
     public const string AdminLogoutPath = "/admin/logout";
 

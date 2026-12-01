@@ -1,0 +1,116 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminStatsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Thống kê";
+    ViewData["AdminNav"] = AdminNav.Stats.Key;
+    ViewData["Wide"] = true;
+    var r = Model.Report;
+    string Days(int n) => n + " ngày gần nhất";
+}
+
+@* The stats (wave 4c; mockup 09). The bars are an SVG with attributes only (the site's CSP allows no inline style), and the same numbers
+   are in a table under it. Nothing here names a visitor. *@
+<div class="admin-stats">
+    <div class="admin-orders__head">
+        <div>
+            <h1 class="admin-title">Thống kê</h1>
+            <p class="admin-lead">@VnDate.Day(r.From) – @VnDate.Day(r.To). Đơn đã huỷ không tính vào doanh thu.</p>
+        </div>
+        <form class="admin-stats__range" method="get" action="@SiteLinks.AdminStatsPath">
+            <label class="field__label" for="stats-range">Khoảng thời gian</label>
+            <select class="input" id="stats-range" name="range">
+                @foreach (var days in AdminStats.Ranges)
+                {
+                    <option value="@days" selected="@(days == r.Days)">@Days(days)</option>
+                }
+            </select>
+            <button type="submit" class="btn btn--outline">Xem</button>
+        </form>
+    </div>
+
+    <ul class="admin-stats__cards">
+        <li class="card admin-stat"><span class="admin-stat__label">Đơn hàng</span><strong class="admin-stat__value">@r.Current.Orders</strong><span class="admin-stat__note">@Model.ChangeText(r.Current.Orders, r.Previous.Orders)</span></li>
+        <li class="card admin-stat"><span class="admin-stat__label">Doanh thu</span><strong class="admin-stat__value">@Model.Money(r.Current.RevenueVnd)</strong><span class="admin-stat__note">Đã gồm thuế. @Model.ChangeText(r.Current.RevenueVnd, r.Previous.RevenueVnd)</span></li>
+        <li class="card admin-stat"><span class="admin-stat__label">Giá trị đơn trung bình</span><strong class="admin-stat__value">@Model.Money(r.Current.AverageVnd)</strong><span class="admin-stat__note">@Model.ChangeText(r.Current.AverageVnd, r.Previous.AverageVnd)</span></li>
+        <li class="card admin-stat"><span class="admin-stat__label">Món bị chặn vì hết hạn</span><strong class="admin-stat__value">@r.BlockedTotal</strong><span class="admin-stat__note">Lần khách gặp cảnh báo ở giỏ hàng</span></li>
+    </ul>
+
+    <section class="card admin-stats__panel" aria-labelledby="chart-title">
+        <h2 class="admin-card__title" id="chart-title">Đơn hàng theo ngày</h2>
+        <svg class="admin-stats__chart" viewBox="0 0 @(r.PerDay.Count * 10) 100" preserveAspectRatio="none" role="img" aria-label="Biểu đồ số đơn hàng mỗi ngày trong @Days(r.Days)">
+            @for (var i = 0; i < r.PerDay.Count; i++)
+            {
+                var point = r.PerDay[i];
+                var height = Model.BarHeight(point.Orders);
+                <rect class="admin-stats__bar" x="@(i * 10 + 1)" y="@(100 - height)" width="8" height="@height"><title>@VnDate.Day(point.Day): @point.Orders đơn</title></rect>
+            }
+        </svg>
+        <details class="admin-stats__data">
+            <summary>Xem số liệu từng ngày</summary>
+            <table class="admin-table">
+                <thead><tr><th scope="col">Ngày</th><th scope="col" class="admin-table__num">Đơn</th><th scope="col" class="admin-table__num">Doanh thu</th></tr></thead>
+                <tbody>
+                    @foreach (var point in r.PerDay.Where(p => p.Orders > 0).Reverse())
+                    {
+                        <tr><th scope="row">@VnDate.Day(point.Day)</th><td class="admin-table__num">@point.Orders</td><td class="admin-table__num">@Model.Money(point.RevenueVnd)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    </section>
+
+    <section class="card admin-stats__panel" aria-labelledby="funnel-title">
+        <h2 class="admin-card__title" id="funnel-title">Từ hộp quà đến đơn hàng</h2>
+        <ul class="admin-funnel">
+            @foreach (var (label, value) in new[] { ("Đặt ngân sách và ngày giao", r.Funnel.Started), ("Thêm ít nhất 1 món", r.Funnel.WithItems), ("Vào giỏ hàng", r.Funnel.CartViewed), ("Đặt hàng", r.Funnel.Ordered) })
+            {
+                var percent = Model.Percent(value, r.Funnel.Started);
+                <li class="admin-funnel__row"><span class="admin-funnel__label">@label</span><progress class="admin-funnel__bar" max="100" value="@percent">@percent%</progress><strong class="admin-funnel__value">@value (@percent%)</strong></li>
+            }
+        </ul>
+        <p class="admin-hint">Tính trên các hộp quà được tạo trong khoảng này, cho thấy khách bỏ giữa chừng ở bước nào. Mỗi hộp chỉ đếm một lần, không ghi lại người nào.</p>
+    </section>
+
+    <div class="admin-stats__grid">
+        <section class="card admin-stats__panel" aria-labelledby="top-title">
+            <h2 class="admin-card__title" id="top-title">Món được chọn nhiều nhất</h2>
+            @if (r.TopItems.Count == 0)
+            {
+                <p class="admin-hint">Chưa có đơn nào trong khoảng này.</p>
+            }
+            else
+            {
+                <table class="admin-table">
+                    <thead><tr><th scope="col">Món</th><th scope="col" class="admin-table__num">Số hộp</th><th scope="col" class="admin-table__num">Doanh thu</th><th scope="col" class="admin-table__num">Bị chặn vì hết hạn</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in r.TopItems)
+                        {
+                            <tr><th scope="row">@item.Name</th><td class="admin-table__num">@item.Boxes</td><td class="admin-table__num">@Model.Money(item.RevenueVnd)</td><td class="admin-table__num">@item.Blocked</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <section class="card admin-stats__panel" aria-labelledby="more-title">
+            <h2 class="admin-card__title" id="more-title">Chi tiết khác</h2>
+            <dl class="admin-stats__facts">
+                <div><dt>Đã thanh toán</dt><dd>@Model.Money(r.Current.CollectedVnd) trên @Model.Money(r.Current.RevenueVnd)</dd></div>
+                @foreach (var mix in r.ByPayment)
+                {
+                    <div><dt>@(mix.Method == PaymentMethod.ZaloPay ? "Trả bằng ZaloPay" : "Trả khi nhận hàng")</dt><dd>@mix.Orders đơn, @Model.Money(mix.RevenueVnd)</dd></div>
+                }
+                <div><dt>Mã giảm giá</dt><dd>@r.Current.CouponOrders đơn, giảm @Model.Money(r.Current.DiscountVnd)</dd></div>
+                <div><dt>Đơn đã huỷ</dt><dd>@r.Current.Cancelled (@r.Current.CancelRate.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%)</dd></div>
+                <div><dt>Đơn theo trạng thái</dt><dd>@string.Join(", ", r.ByStatus.Where(s => s.Orders > 0).Select(s => $"{OrderLabels.Status(s.Status)} {s.Orders}"))</dd></div>
+                <div><dt>Khung giờ giao</dt><dd>@string.Join(", ", r.ByWindow.Select(w => $"{DeliveryWindows.Label(w.Window)}: {w.Orders}"))</dd></div>
+                <div><dt>Khách đặt lại</dt><dd>@r.Customers.Repeat trên @r.Customers.Customers khách (@Model.Percent(r.Customers.Repeat, r.Customers.Customers)%)</dd></div>
+                <div><dt>Đánh giá</dt><dd>@(r.RatingCount == 0 ? "chưa có" : $"{r.RatingAverage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} trên 5 sao ({r.RatingCount})"), @r.ReviewsPending chờ duyệt</dd></div>
+                <div><dt>Hoàn tiền cần ghi nhận</dt><dd>@r.RefundsToRecord đơn</dd></div>
+            </dl>
+        </section>
+    </div>
+</div>

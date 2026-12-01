@@ -42,7 +42,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F28 | Add to hamper, with the budget bar | Item | M |
 | F29 | Description; ingredients, allergens, storage and "last reviewed" date [placeholders] | Item | S |
 | F30 | Reviews (sample text only, no invented reviews) | Item | C |
-| F31 | Share: copy link, Facebook, system share sheet | Item | S |
+| F31 | Share: copy link, system share sheet (no Facebook link, H 2026-12-01) | Item | S |
 | F32 | "Recently viewed" strip | Item | C |
 | F62 | Gallery: a main photo and up to 4 thumbnails; a tap or click shows that photo (on a phone, swipe) | Item | S |
 | F63 | Rating summary under the name (average and count, a link to the reviews) and, in the reviews box, the average with a bar for each star count | Item | S |
@@ -73,7 +73,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | **Confirmation** | | | |
 | F51 | Order number, thanks, status strip (New, Processing, Out for delivery, Delivered; or a cancelled notice), items, delivery details | Confirmation | M |
 | F60 | Track-an-order page: order number and sender's phone; one message for any mismatch; rate-limited; a match redirects to the confirmation page | Track | M |
-| F61 | The confirmation email carries the link to the confirmation page (Sim: email is a stand-in) | Email | S |
+| F61 | The confirmation email carries the link to the confirmation page (the email is optional at checkout; sent by Resend when `Email:Mode` is `send`, else logged) | Email | S |
 | **Content** | | | |
 | F52 | Blog list with category and cards | Blog | S |
 | F53 | Blog post with related posts and a call to action | Blog post | S |

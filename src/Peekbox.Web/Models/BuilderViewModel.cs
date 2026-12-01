@@ -22,6 +22,12 @@ public sealed record BuilderViewModel
     // "Hộp gợi ý" (F15): ready hampers for the saved budget; null while the items are locked or under the lowest budget.
     public Suggestions? Suggestions { get; init; }
 
+    // The next days from the earliest one, each free or "Kín" (wave 5); empty when the page is shown after a post with errors.
+    public IReadOnlyList<DayChoice> Days { get; init; } = [];
+
+    // "Bạn tặng ai?" (wave 5): the groups as tiles, the one chosen (?cho=) and its hampers.
+    public WhoForPick? WhoFor { get; init; }
+
     // Set once, on the page the visitor lands on after "Dùng hộp này": says what was put in the box.
     public UsedHamper? UsedHamper { get; init; }
 
@@ -44,3 +50,11 @@ public sealed record BuilderViewModel
 public sealed record UsedHamper(string Name, int Count);
 
 public sealed record Suggestions(IReadOnlyList<OccasionLink> Occasions, OccasionLink Chosen, long BudgetVnd, IReadOnlyList<ReadyHamperCard> Hampers);
+
+// The tiles of "Bạn tặng ai?": Chosen is the group the visitor tapped (null before), Hampers its ready hampers, cheapest first, each with the accent of
+// its first occasion.
+public sealed record WhoForPick(IReadOnlyList<WhoForGroup> Groups, WhoForGroup? Chosen, IReadOnlyList<ReadyHamperCard> Hampers, IReadOnlyDictionary<string, string> Accents);
+
+// One card of the builder's strip of ready hampers, in "Hộp gợi ý" and in "Bạn tặng ai?": the hamper, the colour of its occasion, the box the
+// visitor has (for "Thay hộp?") and which strip it is in (so the two never share an id).
+public sealed record SuggestCard(ReadyHamperCard Card, string Accent, Box? Box, string Place);

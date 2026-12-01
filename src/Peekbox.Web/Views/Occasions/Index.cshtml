@@ -8,6 +8,10 @@
     ViewData["FullWidth"] = true;
 }
 
+@section Head {
+    <partial name="_ShareTags" model="new ShareTags(occasion.Title, occasion.Lead, occasion.ImagePath, SiteLinks.Occasion(occasion.Id))" />
+}
+
 @section Styles {
     <link rel="stylesheet" href="~/css/occasion.css" asp-append-version="true">
 }

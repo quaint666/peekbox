@@ -2,19 +2,20 @@ using System.Text.RegularExpressions;
 
 namespace Peekbox.Tests;
 
-// F31: share on the item page. The Facebook link is a plain link; the two buttons are hidden until share.ts runs.
+// F31: share on the item page. The block of two buttons is hidden until share.ts runs; there is no Facebook link (H, 2026-12-01).
 [Collection(DatabaseCollection.Name)]
 public class ShareTests(PeekboxFixture fixture)
 {
     [Fact]
-    public async Task The_item_page_has_a_facebook_link_and_two_buttons_that_wait_for_the_script()
+    public async Task The_item_page_has_two_buttons_in_a_block_that_waits_for_the_script_and_no_facebook_link()
     {
         var html = await new Visitor(fixture.Client()).PageAsync("/items/tra-sen");
 
         var block = Regex.Match(html, @"<div class=""item-share""[\s\S]*?</div>").Value;
-        Assert.Contains("data-share-url=\"http://localhost/items/tra-sen\"", block);
+        Assert.Contains("data-share-url=\"https://localhost/items/tra-sen\"", block);
         Assert.Contains("data-share-title=\"Trà sen · Peekbox\"", block);
-        Assert.Contains("href=\"https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%2Fitems%2Ftra-sen\" target=\"_blank\" rel=\"noopener noreferrer\"", block);
+        Assert.DoesNotContain("facebook", block, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("role=\"group\" aria-label=\"Chia sẻ món này\" hidden>", block);
         Assert.Contains("<button type=\"button\" class=\"item-share__btn\" data-share-copy hidden>", block);
         Assert.Contains("<button type=\"button\" class=\"item-share__btn\" data-share-system hidden>", block);
         Assert.Matches(@"<script type=""module"" src=""/js/share(\.[a-z0-9]+)?\.js", html);   // fingerprinted once the site is published
@@ -26,8 +27,8 @@ public class ShareTests(PeekboxFixture fixture)
         var html = await new Visitor(fixture.Client()).PageAsync("/items/tra-sen");
 
         Assert.Contains("<meta property=\"og:title\" content=\"Trà sen · Peekbox\">", html);
-        Assert.Contains("<meta property=\"og:url\" content=\"http://localhost/items/tra-sen\">", html);
-        Assert.Matches(@"<meta property=""og:image"" content=""http://localhost/images/products/tra-sen\.webp", html);
+        Assert.Contains("<meta property=\"og:url\" content=\"https://localhost/items/tra-sen\">", html);
+        Assert.Matches(@"<meta property=""og:image"" content=""https://localhost/images/products/tra-sen\.webp", html);
         Assert.Matches(@"<meta name=""description"" content=""[^""]+""", html);
     }
 
@@ -48,6 +49,6 @@ public class ShareTests(PeekboxFixture fixture)
         client.DefaultRequestHeaders.Host = "peekbox.example";
         var html = await new Visitor(client).PageAsync("/items/tra-sen");
 
-        Assert.Contains("data-share-url=\"http://peekbox.example/items/tra-sen\"", html);
+        Assert.Contains("data-share-url=\"https://peekbox.example/items/tra-sen\"", html);
     }
 }

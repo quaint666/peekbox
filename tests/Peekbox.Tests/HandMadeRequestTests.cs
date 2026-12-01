@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Security;
+using Peekbox.Web.Services;
 
 using static Peekbox.Tests.TestDates;
 
@@ -52,7 +53,7 @@ public class HandMadeRequestTests(PeekboxFixture fixture)
         foreach (var path in new[] { "/", "/cart", "/builder" })
         {
             var request = new HttpRequestMessage(HttpMethod.Get, path);
-            request.Headers.Add("Cookie", $"peekbox_hamper={cookie}");
+            request.Headers.Add("Cookie", $"{HamperCookie.Name}={cookie}");
             var response = await client.SendAsync(request);
 
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"{path} with the cookie {cookie} answered {(int)response.StatusCode}");

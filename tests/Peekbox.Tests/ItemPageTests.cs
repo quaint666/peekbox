@@ -35,7 +35,7 @@ public class ItemPageTests(PeekboxFixture fixture)
             var raw = await response.Content.ReadAsStringAsync();
             if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
             {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
+                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
             }
 
             _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
@@ -257,13 +257,80 @@ public class ItemPageTests(PeekboxFixture fixture)
     {
         var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
 
-        Assert.Contains("<h3 class=\"item-about__sub\">Thành phần và bảo quản</h3>", html);
+        Assert.Contains("<h2 class=\"item-about__title\" id=\"thanh-phan-title\">Thành phần và bảo quản</h2>", html);
         Assert.Contains("<dt>Thành phần</dt><dd>Lá trà hoặc hạt cà phê, có thể ướp hương hoa tự nhiên (tùy loại).</dd>", html);
         Assert.Contains("<dt>Chất gây dị ứng</dt><dd>Không có chất gây dị ứng phổ biến.</dd>", html);
         Assert.Contains("<dt>Bảo quản</dt><dd>Giữ kín, nơi khô ráo, tránh ẩm và mùi mạnh.</dd>", html);
         Assert.Contains("<dt>Cập nhật lần cuối</dt><dd>22/11/2026</dd>", html);
         Assert.Contains("Thông tin mẫu theo nhóm món, chưa phải thông tin riêng của sản phẩm này.", html);
         BuilderItemsTests.AssertWellFormed("item with details", html);
+    }
+
+    // ---- F66: tabs, with the allergen line beside the price and the ingredients outside the tabs ----
+
+    [Fact]
+    public async Task Three_tabs_are_radio_buttons_with_labels_and_the_first_is_chosen_and_each_has_its_panel()
+    {
+        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var tabs = System.Text.RegularExpressions.Regex.Match(html, @"<section class=""card item-about item-tabs""[\s\S]*?</section>").Value;
+
+        Assert.Matches(@"<label class=""item-tabs__tab"" for=""tab-mo-ta""><input class=""item-tabs__radio"" id=""tab-mo-ta"" type=""radio"" name=""item-tab"" value=""mo-ta"" checked><span>Mô tả</span></label>", tabs);
+        Assert.Contains("<span>Thông tin chi tiết</span></label>", tabs);
+        Assert.Contains("<span>Giao hàng và đổi trả</span></label>", tabs);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(tabs, @"type=""radio"" name=""item-tab""").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(tabs, @" checked>"));
+        foreach (var panel in new[] { "mo-ta", "chi-tiet", "giao-hang" })
+        {
+            Assert.Contains($"<div class=\"item-tabs__panel\" data-panel=\"{panel}\">", tabs);
+        }
+
+        // Ingredients, allergens and storage are not in a tab: their own section, always shown.
+        Assert.DoesNotContain("Thành phần và bảo quản", tabs);
+        Assert.DoesNotContain("<dt>Bảo quản</dt>", tabs);
+        Assert.Contains("<section class=\"card item-about item-safety\" id=\"thanh-phan\"", html);
+        BuilderItemsTests.AssertWellFormed("item with tabs", html);
+    }
+
+    [Fact]
+    public async Task The_delivery_tab_says_the_windows_and_the_fees_from_the_shops_own_numbers_and_points_to_the_terms_for_returns()
+    {
+        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var panel = System.Text.RegularExpressions.Regex.Match(html, @"<div class=""item-tabs__panel"" data-panel=""giao-hang"">[\s\S]*?</section>").Value;
+
+        foreach (var window in Peekbox.Web.Services.DeliveryWindows.All)
+        {
+            Assert.Contains(Peekbox.Web.Services.DeliveryWindows.Label(window), panel);
+        }
+
+        Assert.Contains("25.000đ, 35.000đ, 45.000đ tùy phường nhận hàng", panel);
+        Assert.Contains("href=\"/cart\">giỏ hàng</a>", panel);
+        Assert.Contains("href=\"/legal#dieu-khoan\">Điều khoản</a>", panel);
+    }
+
+    [Fact]
+    public async Task The_allergen_line_sits_between_the_price_and_the_facts_not_in_a_tab()
+    {
+        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());   // Trà sen: the tea and coffee group
+
+        var price = html.IndexOf("class=\"item-price\"", StringComparison.Ordinal);
+        var allergen = html.IndexOf("<p class=\"item-allergen\">", StringComparison.Ordinal);
+        var facts = html.IndexOf("<ul class=\"item-facts\">", StringComparison.Ordinal);
+        Assert.True(price >= 0 && price < allergen && allergen < facts, "price, allergen line, facts");
+        Assert.Contains("<strong>Chất gây dị ứng:</strong> Không có chất gây dị ứng phổ biến.", html);
+    }
+
+    [Fact]
+    public void The_css_shows_one_panel_without_a_script_and_all_of_them_in_print()
+    {
+        var css = File.ReadAllText(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "item.css"));
+
+        Assert.Contains(".item-tabs__panel { display: none; }", css);
+        foreach (var panel in new[] { "mo-ta", "chi-tiet", "giao-hang" })
+        {
+            Assert.Contains($".item-tabs:has([value=\"{panel}\"]:checked) [data-panel=\"{panel}\"]", css);
+        }
+
+        Assert.Matches(@"@media print \{\s*\.item-tabs__bar \{ display: none; \}\s*\.item-tabs__panel \{ display: block; \}", css);
     }
 
     [Fact]

@@ -277,6 +277,7 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .item-row__position { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--color-muted); }
 .item-row__bar { width: 160px; height: 4px; border-radius: 2px; background: var(--color-border-soft); overflow: hidden; }
 .item-row__fill { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--color-primary); }
+.rows-hint.is-quiet { visibility: hidden; }   /* the place stays, so nothing moves */
 .rows-hint { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-sm); }
 
 /* "Hộp gợi ý" (F15): ready hampers for the saved budget, by occasion. */
@@ -291,6 +292,7 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .suggest__chip--valentine { --chip-fill: var(--accent-valentine); }
 .suggest__chip--midautumn { --chip-fill: var(--accent-midautumn); }
 .suggest__chip--christmas { --chip-fill: var(--accent-christmas); }
+.suggest__chip--who { --chip-fill: var(--color-primary); }   /* "Bạn tặng ai?": no occasion colour, the brand's */
 .suggest__chip[aria-current='true'] { border-color: var(--chip-fill); background: var(--chip-fill); color: var(--color-on-primary); }
 .suggest__text { font-size: var(--text-sm); }
 .suggest__text a { color: var(--color-primary-text); font-weight: 600; }
@@ -504,6 +506,13 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .budget-meter::-webkit-meter-optimum-value { border-radius: 5px; background: var(--color-primary); }
 .budget-meter::-moz-meter-bar { border-radius: 5px; background: var(--color-primary); }
 
+.date-days { display: flex; flex-direction: column; gap: var(--space-2); }
+.date-days__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.date-days__day { min-height: var(--tap-min); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.date-days__day[aria-current='date'] { border-color: var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); }
+.date-days__day:disabled { border-style: dashed; background: transparent; color: var(--color-muted); font-weight: 400; cursor: not-allowed; }
+.date-days__note { margin: 0; }
+@media (hover: hover) { .date-days__day:hover:not(:disabled) { background: var(--color-tint); } }
 .box-panel__note { margin: 0; padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); line-height: 1.5; }  /* 14px, 13px: from the mockup */
 .box-panel__note--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
 .box-panel__next { width: 100%; min-height: 48px; }  /* 48px: the mockup's big button */
@@ -552,6 +561,10 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 @media (max-width: 899px) {
     .box-toast { bottom: calc(var(--space-6) * 5); }   /* above the phone's box bar and the sheet's button */
 }
+/* The same card with "Hoàn tác" beside the words (the last one of an item taken out). */
+.box-undo:popover-open { display: flex; align-items: center; gap: var(--space-4); text-align: start; }   /* only while open: a display here would show it always */
+.box-undo__text { white-space: pre-line; }
+.box-undo__button { flex: none; min-height: var(--tap-min); }
 .box-bar__total { font-size: var(--text-xl); }
 .box-bar .budget-meter, .box-bar .budget-meter::-webkit-meter-bar { height: 8px; }
 .box-bar__next { min-height: 48px; }

@@ -22,7 +22,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     // The only admin actions anyone may call without signing in: the sign-in page and the form it sends, and sign-out.
     private static readonly string[] Anonymous =
     [
-        "AdminSignInController.Login/GET", "AdminSignInController.Login/POST", "AdminSignInController.Logout/POST",
+        "AdminSignInController.Code/POST", "AdminSignInController.Login/GET", "AdminSignInController.Login/POST", "AdminSignInController.Logout/POST",
     ];
 
     private static IEnumerable<MethodInfo> AdminActions() =>
@@ -106,6 +106,20 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/denied")]
     [InlineData("/admin/orders")]
     [InlineData("/admin/orders?date=&order=1")]
+    [InlineData("/admin/items")]
+    [InlineData("/admin/cutoffs")]
+    [InlineData("/admin/campaigns")]
+    [InlineData("/admin/reviews")]
+    [InlineData("/admin/stats")]
+    [InlineData("/admin/delivery")]
+    [InlineData("/admin/delivery?date=2031-01-01")]
+    [InlineData("/admin/items?item=1")]
+    [InlineData("/admin/items/import")]
+    [InlineData("/admin/items/export.csv")]
+    [InlineData("/admin/coupons")]
+    [InlineData("/admin/users")]
+    [InlineData("/admin/audit")]
+    [InlineData("/admin/settings")]
     public async Task Without_a_sign_in_every_guarded_page_is_a_redirect_never_a_page(string path)
     {
         var response = await fixture.Client().GetAsync(path);
@@ -118,6 +132,21 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/account/password")]
     [InlineData("/admin/account/sign-out-everywhere")]
     [InlineData("/admin/orders/1/save")]
+    [InlineData("/admin/orders/1/reverify")]
+    [InlineData("/admin/orders/1/refunded")]
+    [InlineData("/admin/items/1/save")]
+    [InlineData("/admin/items/import/apply")]
+    [InlineData("/admin/reviews/1/decide")]
+    [InlineData("/admin/campaigns/0/save")]
+    [InlineData("/admin/campaigns/1/delete")]
+    [InlineData("/admin/cutoffs/rule")]
+    [InlineData("/admin/cutoffs/day")]
+    [InlineData("/admin/cutoffs/day/delete")]
+    [InlineData("/admin/coupons/0/save")]
+    [InlineData("/admin/coupons/1/save")]
+    [InlineData("/admin/users/0/save")]
+    [InlineData("/admin/settings")]
+    [InlineData("/admin/users/1/password")]
     public async Task Without_a_sign_in_a_guarded_form_is_a_redirect_even_with_a_valid_token(string path)
     {
         var visitor = new Visitor(fixture.Client());

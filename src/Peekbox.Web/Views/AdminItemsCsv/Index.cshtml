@@ -1,0 +1,89 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminItemsImportViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Nhập món hàng từ CSV";
+    ViewData["AdminNav"] = AdminNav.Items.Key;
+    var preview = Model.Preview;
+}
+
+@* Items from a CSV (wave 4a): choose a file, read what it would change, then confirm. The file only UPDATES items that exist, by slug. *@
+<h1 class="admin-title">Nhập món hàng từ CSV</h1>
+<p class="admin-lead"><a href="@SiteLinks.AdminItemsPath">← Về danh sách món hàng</a></p>
+
+<partial name="_AdminNotice" model='(Model.Error, "error")' />
+
+@if (preview is null || preview.Problems.Count > 0 || preview.Changes.Count == 0)
+{
+    <section class="card admin-card" aria-labelledby="csv-title">
+        <h2 class="admin-card__title" id="csv-title">Chọn tệp</h2>
+        <p class="admin-card__text">Bấm <a href="@SiteLinks.AdminItemsExportPath">Xuất CSV</a> để lấy tệp mẫu, sửa giá, tồn kho hoặc hạn dùng trong bảng tính, rồi chọn lại tệp ở đây. Tệp chỉ cập nhật món có sẵn (theo cột <strong>slug</strong>), không tạo hay xóa món.</p>
+        <ul class="admin-card__text">
+            <li>Cột: <strong>slug</strong> (bắt buộc), và ít nhất một trong <strong>price</strong> (đồng), <strong>stock</strong>, <strong>expiry</strong> (năm-tháng-ngày, ví dụ 2027-05-30; dấu <strong>-</strong> để xóa hạn dùng). Cột <strong>name</strong> chỉ để dễ đọc, không được nhập.</li>
+            <li>Ô để trống nghĩa là giữ nguyên. Tối đa @ItemCsv.MaxRows dòng, @(ItemCsv.MaxBytes / 1000) KB, mã hóa UTF-8.</li>
+            <li>Tệp được kiểm tra toàn bộ và hiện ra trước. Chưa có gì được ghi cho đến khi bạn bấm xác nhận.</li>
+        </ul>
+
+        @if (preview is not null && preview.Problems.Count > 0)
+        {
+            <div class="alert admin-note" role="alert">
+                <p>Tệp chưa dùng được, chưa có gì được ghi:</p>
+                <ul>
+                    @foreach (var problem in preview.Problems)
+                    {
+                        <li>@problem</li>
+                    }
+                </ul>
+            </div>
+        }
+        else if (preview is not null)
+        {
+            <p class="alert admin-note" role="status">Không có gì thay đổi (@preview.Unchanged món giống hệt hiện tại).</p>
+        }
+
+        <form method="post" action="@SiteLinks.AdminItemsImportPath" enctype="multipart/form-data" asp-antiforgery="true">
+            <div class="field">
+                <label class="field__label" for="csv-file">Tệp CSV</label>
+                <input class="input" id="csv-file" name="file" type="file" accept=".csv,text/csv" required>
+            </div>
+            <button type="submit" class="btn btn--primary admin-card__submit">Đọc tệp và xem trước</button>
+        </form>
+    </section>
+}
+else
+{
+    <section class="card admin-card" aria-labelledby="preview-title">
+        <h2 class="admin-card__title" id="preview-title">Xem trước: @preview.Changes.Count món sẽ đổi</h2>
+        <p class="admin-card__text">@preview.Unchanged món giống hệt hiện tại nên bỏ qua. Chưa có gì được ghi. Nếu tồn kho của một món đổi trong lúc bạn xem (có đơn mới), cả tệp sẽ không được nhập và bạn sẽ được báo.</p>
+        <div class="admin-list">
+            <table class="admin-table">
+                <caption class="visually-hidden">Các thay đổi</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Món</th>
+                        <th scope="col">Giá</th>
+                        <th scope="col">Tồn kho</th>
+                        <th scope="col">Hạn dùng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var change in preview.Changes)
+                    {
+                        <tr class="admin-row">
+                            <th scope="row" class="admin-row__code">@change.Name <span class="admin-hint">@change.Slug</span></th>
+                            <td class="admin-row__name">@(change.NewPrice is { } p ? $"{Vnd.Format(change.OldPrice)} → {Vnd.Format(p)}" : "giữ nguyên")</td>
+                            <td class="admin-row__pay">@(change.NewStock is { } s ? $"{change.OldStock} → {s}" : "giữ nguyên")</td>
+                            <td class="admin-row__items">@(change.SetExpiry ? $"{VnDate.Expiry(change.OldExpiry)} → {VnDate.Expiry(change.NewExpiry)}" : "giữ nguyên")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <form method="post" action="@SiteLinks.AdminItemsImportApplyPath" asp-antiforgery="true">
+            <input type="hidden" name="payload" value="@preview.Payload">
+            <button type="submit" class="btn btn--primary admin-card__submit">Xác nhận nhập @preview.Changes.Count món</button>
+            <a class="btn btn--outline" href="@SiteLinks.AdminItemsImportPath">Hủy</a>
+        </form>
+    </section>
+}

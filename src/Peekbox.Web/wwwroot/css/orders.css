@@ -58,9 +58,15 @@
 .order-sums__total dd { font-size: var(--title-sm); font-weight: 700; }  /* 22px */
 .order-actions { display: flex; flex-direction: column; gap: 10px; }
 .order-actions .btn { min-height: 48px; }
+.order-pay { margin-top: 16px; }
+.order-pay .order-card__title { margin-bottom: 8px; }
+.order-pay p { margin: 0 0 12px; }
 .order-actions form { display: contents; }   /* F49: the two buttons are forms; they lay out as the links do */
 .order-actions button.btn { width: 100%; }
 .order-note { margin: 0; font-size: var(--text-2xs); line-height: 1.5; color: var(--color-muted); }
+/* "Đặt lại hộp này" under the delivery card: the button, and when it is off the reason above it. */
+.order-again { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-4); }
+.order-again__why { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
 
 @media (min-width: 900px) {
     .order { gap: 28px; }
@@ -82,4 +88,17 @@
     .order-line__name { align-self: end; }
     .order-line__price { align-self: center; }
     .order-line__name { font-size: var(--text-base); }
+}
+
+.order-share { margin-top: var(--space-3); }
+
+/* On paper (F51): only the order. The shop's header, footer, buttons and every form are left out, the cards lose their frames, and the
+   payment buttons and the copy button (which do nothing on paper) are not printed. */
+@media print {
+    .site-header, .site-footer, .float-stack, .skip-link, .season-banner, .breadcrumb, .order-actions, .order-pay, .order-share, .toast { display: none !important; }
+    .order { gap: 12px; }
+    .order .card, .order .alert { box-shadow: none; border: 0; padding: 0; background: none; }
+    .order-main { display: block; }
+    .order-items, .order-delivery { break-inside: avoid; }
+    .order-line__img { width: 48px; height: 48px; }
 }

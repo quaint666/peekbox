@@ -10,6 +10,9 @@ internal sealed class Visitor(HttpClient client)
     private readonly Dictionary<string, string> _cookies = [];
     private string _formToken = "";
 
+    // The token of the visitor's box, once the server has set the cookie.
+    public string? HamperToken => _cookies.GetValueOrDefault(HamperCookie.Name);
+
     // The raw Set-Cookie lines of the last response.
     public List<string> LastSetCookies { get; private set; } = [];
 

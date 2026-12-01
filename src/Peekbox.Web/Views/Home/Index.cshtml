@@ -105,6 +105,27 @@
     </div>
 </section>
 
+@if (Model.Reviews.Count > 0)
+{
+    @* F30 (wave 4b): the latest approved reviews; no section at all until there is one. *@
+    <section class="home-reviews" aria-labelledby="home-reviews-title">
+        <div class="container">
+            <h2 class="home-reviews__title" id="home-reviews-title">Khách nói gì về hộp quà</h2>
+            <ul class="home-reviews__list">
+                @foreach (var review in Model.Reviews)
+                {
+                    <li class="card home-reviews__item">
+                        <p class="home-reviews__stars" aria-hidden="true">@(new string('★', review.Rating) + new string('☆', 5 - review.Rating))</p>
+                        <p class="visually-hidden">@review.Rating trên 5 sao</p>
+                        <p class="home-reviews__text">@review.Text</p>
+                        <p class="home-reviews__who meta"><strong>@review.AuthorName</strong> về <a href="@SiteLinks.Item(review.ItemSlug)#danh-gia">@review.ItemName</a></p>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
 <section class="cta">
     <div class="container cta__inner">
         <p class="cta__text">@Model.Content.ClosingText</p>

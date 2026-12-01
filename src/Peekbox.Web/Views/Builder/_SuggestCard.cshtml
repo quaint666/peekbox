@@ -1,0 +1,21 @@
+@using Peekbox.Web.Formatting
+@model SuggestCard
+@* One ready hamper of the builder's strips ("Hộp gợi ý" and "Bạn tặng ai?"): its photo, who it is for, its name, count and price, and "Dùng hộp này"
+   (which asks first when the box holds items). Place keeps the ids of the two strips apart. *@
+@{
+    var card = Model.Card;
+    var from = Peekbox.Web.Controllers.OccasionsController.FromBuilder;
+}
+<li class="suggest-card">
+    <div class="suggest-card__media">
+        <img class="suggest-card__photo" src="@card.ImagePath" alt="" width="570" height="380" loading="lazy">
+        <span class="card-go" aria-hidden="true"><partial name="_Icon" model='"arrow"' /></span>
+    </div>
+    <div class="suggest-card__body">
+        <span class="suggest-card__who suggest-card__who--@Model.Accent">@card.ForWhom</span>
+        <h3 class="suggest-card__name"><a href="@SiteLinks.Hamper(card.Slug, from)">@card.Name</a></h3>
+        <p class="meta">@card.Count món · @Vnd.Format(card.Quote.TotalVnd)</p>
+        <partial name="_UseHamper" model='new UseHamperControl(card, from, Model.Box, Model.Place)' />
+        <partial name="_ReplaceHamper" model='new UseHamperControl(card, from, Model.Box, "ask")' />
+    </div>
+</li>

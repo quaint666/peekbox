@@ -36,6 +36,12 @@ internal static class AdminTestKit
         return visitor;
     }
 
+    // Items made by tests carry this start of a slug; a real item never does.
+    public const string TestSlugPrefix = "zz-test-";
+
+    public static Task DeleteTestProductsAsync(PeekboxFixture fixture) =>
+        fixture.WithDbAsync(db => db.Products.Where(p => p.Slug.StartsWith(TestSlugPrefix)).ExecuteDeleteAsync());
+
     // Where a redirect goes, as a path and query: the framework's own redirect to the sign-in page is a full address, ours is not.
     public static string? Where(HttpResponseMessage response) =>
         response.Headers.Location is { } location ? (location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString) : null;

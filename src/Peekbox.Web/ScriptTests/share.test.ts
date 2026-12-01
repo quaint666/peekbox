@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { load, tick } from './support.js';
 
 const html = `
-  <div class="item-share" data-share-url="https://peekbox.example/items/tra-sen" data-share-title="Trà sen · Peekbox">
+  <div class="item-share" data-share-url="https://peekbox.example/items/tra-sen" data-share-title="Trà sen · Peekbox" hidden>
     <button type="button" data-share-copy hidden>Sao chép liên kết</button>
-    <a href="https://www.facebook.com/sharer/sharer.php?u=x">Facebook</a>
     <button type="button" data-share-system hidden>Chia sẻ…</button>
   </div>
   <p id="toast" popover="manual"></p><p id="toast-status"></p>`;
@@ -33,6 +32,7 @@ describe('share.ts', () => {
     await load('share', html);
 
     expect(copyButton().hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('.item-share')!.hidden).toBe(false);   // the block shows with its button
     copyButton().click();
     await tick();
 

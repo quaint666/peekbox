@@ -197,6 +197,74 @@ namespace Peekbox.Web.Migrations
                     b.ToTable("AdminUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Peekbox.Web.Data.AdminAuditEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.ToTable("AdminAuditLog", (string)null);
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.AdminRecoveryCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("AdminRecoveryCodes", (string)null);
+                });
+
             modelBuilder.Entity("Peekbox.Web.Data.AdminUser", b =>
                 {
                     b.Property<int>("Id")
@@ -256,6 +324,15 @@ namespace Peekbox.Web.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("TotpEnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("TotpLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TotpSecret")
+                        .HasColumnType("text");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 
@@ -273,6 +350,54 @@ namespace Peekbox.Web.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AdminUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.Campaign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Accent")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("BannerText")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("DeliverUntil")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("OccasionId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Campaigns", t =>
+                        {
+                            t.HasCheckConstraint("CK_Campaigns_Dates", "\"StartDate\" <= \"EndDate\"");
+                        });
                 });
 
             modelBuilder.Entity("Peekbox.Web.Data.Category", b =>
@@ -341,6 +466,76 @@ namespace Peekbox.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Peekbox.Web.Data.DailyCounter", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long>("Count")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Day", "Name");
+
+                    b.ToTable("DailyCounters", t =>
+                        {
+                            t.HasCheckConstraint("CK_DailyCounters_Count", "\"Count\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.DeliveryDay", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("Limit")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("DeliveryDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_DeliveryDays_Limit", "(\"Kind\" = 'Limited' AND \"Limit\" BETWEEN 1 AND 1000) OR (\"Kind\" <> 'Limited' AND \"Limit\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.DeliveryRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("CutoffTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("MinDaysAhead")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DeliveryRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_DeliveryRules_Row", "\"Id\" = 1 AND \"MinDaysAhead\" BETWEEN 1 AND 14");
+                        });
+                });
+
             modelBuilder.Entity("Peekbox.Web.Data.Hamper", b =>
                 {
                     b.Property<int>("Id")
@@ -351,6 +546,9 @@ namespace Peekbox.Web.Migrations
 
                     b.Property<long>("BudgetVnd")
                         .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("CartViewedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CouponCode")
                         .HasMaxLength(32)
@@ -479,6 +677,10 @@ namespace Peekbox.Web.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("AppTransId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("CardMessage")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -509,6 +711,18 @@ namespace Peekbox.Web.Migrations
 
                     b.Property<bool>("HidePrices")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("InvoiceAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("InvoiceCompanyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InvoiceTaxCode")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
 
                     b.Property<long>("PackagingFeeVnd")
                         .HasColumnType("bigint");
@@ -583,7 +797,14 @@ namespace Peekbox.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("ZpTransId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AppTransId")
+                        .IsUnique();
 
                     b.HasIndex("DeliveryDate");
 
@@ -597,6 +818,8 @@ namespace Peekbox.Web.Migrations
                             t.HasCheckConstraint("CK_Orders_AdminNote", "\"AdminNote\" IS NULL OR char_length(\"AdminNote\") BETWEEN 1 AND 500");
 
                             t.HasCheckConstraint("CK_Orders_CardMessage", "\"CardMessage\" IS NULL OR char_length(\"CardMessage\") BETWEEN 1 AND 200");
+
+                            t.HasCheckConstraint("CK_Orders_Invoice", "(\"InvoiceCompanyName\" IS NULL AND \"InvoiceTaxCode\" IS NULL AND \"InvoiceAddress\" IS NULL) OR (\"InvoiceCompanyName\" IS NOT NULL AND \"InvoiceTaxCode\" IS NOT NULL AND \"InvoiceAddress\" IS NOT NULL AND char_length(\"InvoiceCompanyName\") BETWEEN 1 AND 200 AND \"InvoiceTaxCode\" ~ '^[0-9]{10}(-[0-9]{3})?$' AND char_length(\"InvoiceAddress\") BETWEEN 1 AND 300)");
 
                             t.HasCheckConstraint("CK_Orders_Money", "\"GoodsVnd\" >= 0 AND \"PackagingFeeVnd\" >= 0 AND \"DeliveryFeeVnd\" >= 0 AND \"DiscountVnd\" >= 0 AND \"DiscountVnd\" <= \"GoodsVnd\" AND \"TotalVnd\" = \"GoodsVnd\" + \"PackagingFeeVnd\" + \"DeliveryFeeVnd\" - \"DiscountVnd\"");
 
@@ -839,6 +1062,110 @@ namespace Peekbox.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Peekbox.Web.Data.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DecidedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("OrderId", "ProductId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("Reviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.ShopSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("BannerOccasion")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("OrdersPerWindow")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("SupportHours")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ZaloUrl")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShopSettings", t =>
+                        {
+                            t.HasCheckConstraint("CK_ShopSettings_Row", "\"Id\" = 1 AND \"OrdersPerWindow\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Peekbox.Web.Data.Ward", b =>
                 {
                     b.Property<int>("Id")
@@ -927,6 +1254,15 @@ namespace Peekbox.Web.Migrations
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.HasOne("Peekbox.Web.Data.AdminUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.AdminRecoveryCode", b =>
                 {
                     b.HasOne("Peekbox.Web.Data.AdminUser", null)
                         .WithMany()
@@ -1047,6 +1383,23 @@ namespace Peekbox.Web.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("ReadyHamper");
+                });
+
+            modelBuilder.Entity("Peekbox.Web.Data.Review", b =>
+                {
+                    b.HasOne("Peekbox.Web.Data.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Peekbox.Web.Data.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("ReadyHamperOccasions", b =>

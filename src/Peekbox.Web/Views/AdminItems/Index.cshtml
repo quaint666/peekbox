@@ -1,0 +1,120 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminItemsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Món hàng";
+    ViewData["AdminNav"] = AdminNav.Items.Key;
+    ViewData["Wide"] = true;   // the list and the open item side by side, as the orders screen
+    var rows = Model.List.Rows;
+    var selectedId = Model.Selected?.Id;
+}
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/admin-filters.js" asp-append-version="true"></script>
+}
+
+@* The items of the admin (F58; mockup 03). A plain GET form for the filters (the "Lọc" button works without a script). The list
+   reuses the orders screen's layout and its phone cards: the name in the code cell, brand and category in the name cell. *@
+<div class="admin-orders">
+    <div class="admin-orders__head admin-orders__head--items">
+        <div class="admin-orders__titles">
+            <h1 class="admin-title">Món hàng</h1>
+            <p class="admin-orders__count" data-live="count">Có <strong>@rows.Count@(Model.List.Capped ? "+" : "") món</strong>@(Model.Narrowed ? " khớp bộ lọc" : "")</p>
+        </div>
+        @if (Model.CanEditAll)
+        {
+            <div class="admin-orders__actions">
+                <a class="btn btn--outline admin-orders__action" href="@SiteLinks.AdminItemsExportPath">Xuất CSV</a>
+                <a class="btn btn--outline admin-orders__action" href="@SiteLinks.AdminItemsImportPath">Nhập từ CSV</a>
+            </div>
+        }
+    </div>
+
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
+
+    <form class="admin-filters admin-filters--items" method="get" action="@SiteLinks.AdminItemsPath">
+        <div class="field admin-filters__status">
+            <label class="field__label" for="filter-status">Tình trạng</label>
+            <select class="input" id="filter-status" name="status">
+                <option value="" selected="@(Model.StatusKey == "")">Tất cả</option>
+                <option value="out" selected="@(Model.StatusKey == "out")">Hết hàng</option>
+                <option value="low" selected="@(Model.StatusKey == "low")">Sắp hết (còn ≤ @AdminItems.LowStock)</option>
+                <option value="expired" selected="@(Model.StatusKey == "expired")">Quá hạn dùng</option>
+            </select>
+        </div>
+        <div class="field admin-filters__category">
+            <label class="field__label" for="filter-category">Danh mục</label>
+            <select class="input" id="filter-category" name="category">
+                <option value="" selected="@(Model.CategoryKey == "")">Tất cả</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(Model.CategoryKey == category.Id)">@category.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field admin-filters__search">
+            <label class="field__label" for="filter-search">Tìm theo tên, thương hiệu, xuất xứ</label>
+            <input class="input" id="filter-search" name="q" type="search" value="@Model.Search" maxlength="@AdminItems.SearchMaxLength" autocomplete="off">
+        </div>
+        <noscript><button type="submit" class="btn btn--outline admin-filters__apply">Lọc</button></noscript>
+    </form>
+
+    <div class="admin-orders__body" data-live="body">
+        @if (rows.Count == 0)
+        {
+            <section class="card admin-empty" aria-labelledby="empty-title">
+                <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+                <h2 class="admin-empty__title" id="empty-title">@(Model.Narrowed ? "Không có món nào khớp" : "Chưa có món hàng nào")</h2>
+                @if (Model.Narrowed)
+                {
+                    <p class="admin-empty__text">Thử đổi tình trạng, danh mục hoặc từ tìm kiếm.</p>
+                    <a class="btn btn--outline" href="@SiteLinks.AdminItemsPath">Xóa bộ lọc</a>
+                }
+            </section>
+        }
+        else
+        {
+            <div class="card admin-list">
+                <p class="admin-list__hint">Bấm vào một món để xem và sửa.</p>
+                <table class="admin-table">
+                    <caption class="visually-hidden">Danh sách món hàng</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Món</th>
+                            <th scope="col">Thương hiệu · danh mục</th>
+                            <th scope="col">Hạn dùng</th>
+                            <th scope="col" class="admin-table__num">Giá</th>
+                            <th scope="col">Tồn kho</th>
+                            <th scope="col" class="admin-row__go"><span class="visually-hidden">Mở món</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            var expired = row.ExpiryDate is { } date && date < Model.Today;
+                            <tr class="admin-row@(row.Id == selectedId ? " admin-row--open" : "")">
+                                <th scope="row" class="admin-row__code"><a href="@Model.Link(row.Id)" aria-current="@(row.Id == selectedId ? "true" : null)">@row.Name</a></th>
+                                <td class="admin-row__name">@row.Brand · @row.CategoryName</td>
+                                <td class="admin-row__pay">@(expired ? "Quá hạn " : "")@VnDate.Expiry(row.ExpiryDate)</td>
+                                <td class="admin-table__num admin-row__total">@Vnd.Format(row.PriceVnd)</td>
+                                <td class="admin-row__status"><span class="badge admin-status @(row.Stock == 0 ? "admin-status--cancelled" : row.Stock <= AdminItems.LowStock ? "admin-status--delivering" : "")">@(row.Stock == 0 ? "Hết hàng" : row.Stock + " cái")</span></td>
+                                <td class="admin-row__go" aria-hidden="true">›</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (Model.List.Capped)
+                {
+                    <p class="admin-note admin-list__cap">Chỉ hiện @AdminItems.ListLimit món đầu tiên. Thu hẹp bộ lọc để thấy các món khác.</p>
+                }
+            </div>
+        }
+
+        @if (Model.Selected is not null)
+        {
+            <partial name="_Edit" model="Model" />
+        }
+    </div>
+</div>

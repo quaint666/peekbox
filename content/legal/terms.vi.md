@@ -5,7 +5,7 @@ note: Bản mẫu, không phải tư vấn pháp lý. Hai điều là quyết đ
 
 # Điều khoản sử dụng
 
-Cập nhật lần cuối: 21/11/2026
+Cập nhật lần cuối: 01/12/2026
 
 ## 1. Phạm vi áp dụng
 Các điều khoản này áp dụng khi bạn truy cập website Peekbox và khi bạn đặt hàng trên website. Khi bấm đặt hàng, bạn xác nhận đã đọc và đồng ý với các điều khoản này cùng Chính sách bảo mật ở bên dưới. Tên, địa chỉ và thông tin liên hệ của đơn vị vận hành website được công bố ở phần Liên hệ cuối mỗi trang.
@@ -15,6 +15,8 @@ Mỗi món trong hộp có thương hiệu, trọng lượng, xuất xứ và h�
 
 ## 3. Giá và thanh toán
 Giá hiển thị bằng đồng Việt Nam và đã gồm thuế. Phí giao hàng được tính theo khu vực giao và hiển thị trước khi bạn đặt hàng. Bạn thanh toán bằng ZaloPay hoặc trả tiền mặt khi nhận hàng. Đơn thanh toán trực tuyến được xác nhận khi thanh toán thành công. Đơn thanh toán khi nhận hàng được xác nhận khi chúng tôi chấp nhận đơn. Chúng tôi không nhận và không lưu thông tin thẻ thanh toán của bạn.
+
+Hóa đơn công ty: khi đặt hàng, bạn có thể chọn “Tôi muốn xuất hóa đơn công ty” và nhập tên công ty hoặc đơn vị, mã số thuế và địa chỉ xuất hóa đơn. Bạn chịu trách nhiệm về tính chính xác của thông tin đã nhập. Chúng tôi ghi nhận yêu cầu cùng với đơn hàng; việc xuất và điều chỉnh hóa đơn thực hiện theo quy định của pháp luật về hóa đơn, chứng từ.
 
 ## 4. Giao hàng và hạn sử dụng
 Hiện chúng tôi giao hàng tận nơi trong Thành phố Hồ Chí Minh, tại các phường được liệt kê ở bước thanh toán. Bạn chọn ngày giao và khung giờ giao (sáng, chiều hoặc tối). Chúng tôi chỉ bán những món còn hạn sử dụng đến ngày giao của bạn cộng thêm một khoảng dự phòng. Nếu một món không đáp ứng, website sẽ không cho bạn đặt món đó cho đến khi bạn bỏ món hoặc đổi ngày giao. Hãy nhập đúng địa chỉ và số điện thoại của người nhận, vì chúng tôi có thể gọi cho người đặt hoặc người nhận để xác nhận trước khi giao.

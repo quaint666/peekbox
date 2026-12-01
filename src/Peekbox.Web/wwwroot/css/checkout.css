@@ -154,3 +154,13 @@
 @media (hover: hover) {
     .checkout-choice:hover:not(:has(input:checked)), .checkout-pay:hover:not(:has(input:checked)) { border-color: var(--color-muted); }
 }
+
+/* F45 (wave 4b): the company invoice. The three boxes are shown only while the checkbox is ticked, where :has is understood; in a browser
+   without it they are always shown (the server ignores them unticked), so nothing is ever hidden with no way to open it. */
+.checkout-hint { margin: 2px 0 0; }
+.checkout-invoice { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-2); }
+.checkout-invoice__fields { display: flex; flex-direction: column; gap: var(--space-3); }
+@supports selector(:has(a)) {
+    .checkout-invoice__fields { display: none; }
+    .checkout-invoice:has(#invoice-requested:checked) .checkout-invoice__fields { display: flex; }
+}

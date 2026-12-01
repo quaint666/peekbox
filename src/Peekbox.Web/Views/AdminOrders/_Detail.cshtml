@@ -6,6 +6,7 @@
     var order = Model.Selected!;
     var next = Model.NextStatus;
     var filter = Model.Filter;
+    var canCancel = AdminOrders.CanCancel(order.Status);
 }
 @* One order (mockup 02): who, where, what, how much, and the form that moves it one step forward. *@
 <aside class="card admin-detail" aria-labelledby="detail-title">
@@ -16,8 +17,8 @@
     <div class="admin-detail__facts">
         <p class="admin-detail__line"><span class="admin-detail__label">Người nhận:</span> @order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</p>
         <p class="admin-detail__line"><span class="admin-detail__label">Địa chỉ:</span> @order.Street, @order.WardName</p>
-        <p class="admin-detail__line"><span class="admin-detail__label">Người gửi:</span> @order.SenderName, @OrderPageModel.Phone(order.SenderPhone), @order.SenderEmail</p>
-        <p class="admin-detail__line"><span class="admin-detail__label">Thanh toán:</span> @OrderLabels.PaymentShort(order.PaymentMethod, order.PaymentStatus)</p>
+        <p class="admin-detail__line"><span class="admin-detail__label">Người gửi:</span> @order.SenderName, @OrderPageModel.Phone(order.SenderPhone)@(order.SenderEmail.Length > 0 ? ", " + order.SenderEmail : ", không nhập email")</p>
+        <p class="admin-detail__line"><span class="admin-detail__label">Thanh toán:</span> @OrderLabels.PaymentShort(order.PaymentMethod, order.PaymentStatus)@(order.Status == OrderStatus.Cancelled && order.PaymentStatus == PaymentStatus.Paid && order.PaymentMethod == PaymentMethod.ZaloPay ? " · đơn đã huỷ, cần hoàn tiền cho khách" : "")</p>
         @if (order.CardMessage is { } card)
         {
             <p class="admin-detail__line"><span class="admin-detail__label">Lời nhắn trên thiệp:</span> <span class="admin-detail__card">@card</span></p>
@@ -25,6 +26,10 @@
         @if (order.HidePrices)
         {
             <p class="admin-detail__line"><span class="admin-detail__label">Gói quà:</span> Ẩn giá bên trong hộp quà</p>
+        }
+        @if (order.InvoiceRequested)
+        {
+            <p class="admin-detail__line"><span class="admin-detail__label">Xuất hóa đơn công ty:</span> @order.InvoiceCompanyName, MST @order.InvoiceTaxCode, @order.InvoiceAddress</p>
         }
     </div>
 
@@ -60,8 +65,8 @@
                 <select class="input" id="order-status" name="to" aria-describedby="status-hint" disabled="@(next is null)">
                     @foreach (var status in Enum.GetValues<OrderStatus>())
                     {
-                        var reachable = status == order.Status || status == next;
-                        <option value="@OrderLabels.Key(status)" selected="@(status == order.Status)" disabled="@(!reachable)">@OrderLabels.Status(status)@(status == OrderStatus.Cancelled ? " (chưa dùng được)" : "")</option>
+                        var reachable = status == order.Status || status == next || (status == OrderStatus.Cancelled && canCancel);
+                        <option value="@OrderLabels.Key(status)" selected="@(status == order.Status)" disabled="@(!reachable)">@OrderLabels.Status(status)</option>
                     }
                 </select>
                 <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
@@ -74,7 +79,7 @@
                 }
                 else
                 {
-                    <text>Huỷ đơn chưa dùng được ở bản này.</text>
+                    <text>Chọn Đã huỷ để huỷ đơn: hàng được trả về kho và không đổi lại được.</text>
                 }
             </p>
         </div>
@@ -88,4 +93,30 @@
             <p class="admin-hint" id="note-hint">Chỉ cửa hàng thấy ghi chú này, khách hàng không thấy.</p>
         </div>
     </form>
+    @if (Model.CanReverify || Model.CanMarkRefunded)
+    {
+        @* Wave 2: two separate small forms (a form cannot sit inside the one above). *@
+        <div class="admin-detail__form admin-detail__pay">
+            @if (Model.CanReverify)
+            {
+                <form method="post" action="@SiteLinks.AdminOrderReverifyPath(order.Id)" asp-antiforgery="true">
+                    <input type="hidden" name="filterDate" value="@Model.DateValue">
+                    <input type="hidden" name="filterStatus" value="@Model.StatusKey">
+                    <input type="hidden" name="filterQ" value="@Model.Search">
+                    <button type="submit" class="btn btn--outline">Kiểm tra lại thanh toán</button>
+                    <p class="admin-hint">Hỏi ZaloPay xem đơn này đã được trả chưa. Dùng khi khách nói đã trả mà đơn vẫn chưa thanh toán.</p>
+                </form>
+            }
+            @if (Model.CanMarkRefunded)
+            {
+                <form method="post" action="@SiteLinks.AdminOrderRefundedPath(order.Id)" asp-antiforgery="true">
+                    <input type="hidden" name="filterDate" value="@Model.DateValue">
+                    <input type="hidden" name="filterStatus" value="@Model.StatusKey">
+                    <input type="hidden" name="filterQ" value="@Model.Search">
+                    <button type="submit" class="btn btn--outline">Đã hoàn tiền cho khách</button>
+                    <p class="admin-hint">Bấm sau khi đã hoàn tiền trong cổng ZaloPay. Nút này chỉ ghi lại, không hoàn tiền thật.</p>
+                </form>
+            }
+        </div>
+    }
 </aside>

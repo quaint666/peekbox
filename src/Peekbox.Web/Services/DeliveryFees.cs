@@ -1,7 +1,8 @@
 namespace Peekbox.Web.Services;
 
-// The delivery fee by ring (F47), whole dong, tax included. SAMPLE values, Bloomy's: constants until the admin Settings
-// page exists (M6), as BuilderLimits.ShelfMarginDays is. The fee is paid on top of the budget, which covers goods only.
+// The delivery fee by ring (F47), whole dong, tax included. Bloomy's values, and the owner's choice for Peekbox too (2026-12-01): the same
+// fees as Bloomy, kept as constants (not an admin setting). The fee is paid on top of the budget, which covers goods only. The cart shows it
+// once a ward is picked (wave 5), the checkout as it always did.
 public static class DeliveryFees
 {
     public static long ForRing(int ring) => ring switch

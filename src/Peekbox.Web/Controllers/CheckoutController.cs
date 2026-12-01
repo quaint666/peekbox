@@ -4,13 +4,14 @@ using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
 using Peekbox.Web.Services;
 using Peekbox.Web.Services.Email;
+using Peekbox.Web.Services.ZaloPay;
 
 namespace Peekbox.Web.Controllers;
 
 // Checkout (F41 to F48) and the sold-out notice (F50). A box that cannot be ordered (none, empty, a passed date, an item
 // out of date) goes back to the cart, which says why. Placing is OrderService's job; this controller reads the form,
 // checks it, and sends the visitor on (post, then redirect).
-public class CheckoutController(HamperService hampers, OrderService orders, OrderMailer mailer, DeliveryCapacity capacity, BuilderLimits limits, RateLimits rateLimits, DemoMode demo) : Controller
+public class CheckoutController(HamperService hampers, OrderService orders, OrderMailer mailer, DeliveryCapacity capacity, BuilderLimits limits, RateLimits rateLimits, DemoMode demo, SiteAddress site, ZaloPayPayments zaloPay) : Controller
 {
     private const string SoldOutKey = "soldOut";
 
@@ -70,7 +71,21 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
             case PlaceOutcome.Placed:
                 // F61: the confirmation email (a stand-in that writes to the log), once, for a new order only: a second click
                 // (AlreadyPlaced) opens the order without another email. It runs before the redirect, and a failure is logged.
-                await mailer.SendConfirmationAsync(result.OrderToken!, $"{Request.Scheme}://{Request.Host}", cancellationToken);
+                await mailer.SendConfirmationAsync(result.OrderToken!, site.Origin(Request), cancellationToken);
+                // ZaloPay mode: the order is saved first and the payment is started now (Bloomy's order). Started: the order page shows
+                // the link to pay. Not reachable: the order is kept as a failed payment, and the F49 page offers retry or cash.
+                if (request.Payment == Data.PaymentMethod.ZaloPay && zaloPay.IsOn)
+                {
+                    var start = await zaloPay.StartAsync(result.OrderToken, cancellationToken);
+                    if (start.Outcome == StartOutcome.Started)
+                    {
+                        TempData["payUrl"] = start.Url;
+                        return LocalRedirect(SiteLinks.Order(result.OrderToken!));
+                    }
+
+                    return LocalRedirect(SiteLinks.OrderPayment(result.OrderToken!));
+                }
+
                 // F49: when the payment failed the order and the box are kept; the visitor chooses to retry or to pay in cash.
                 return LocalRedirect(result.PaymentFailed ? SiteLinks.OrderPayment(result.OrderToken!) : SiteLinks.Order(result.OrderToken!));
             case PlaceOutcome.AlreadyPlaced:

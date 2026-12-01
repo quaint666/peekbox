@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Peekbox.Web.Content;
@@ -9,6 +10,7 @@ using Peekbox.Web.Navigation;
 using Peekbox.Web.Security;
 using Peekbox.Web.Security.Admin;
 using Peekbox.Web.Services;
+using Peekbox.Web.Services.ZaloPay;
 using Peekbox.Web.Services.Email;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,21 +48,71 @@ builder.Services.AddScoped<HamperService>();
 builder.Services.AddScoped<ItemCatalog>();
 builder.Services.AddScoped<ReadyHampers>();
 builder.Services.AddSingleton(PaymentStandIn.FromConfiguration(builder.Configuration));
+
+// Payment:Mode StandIn (the default) or ZaloPay. ZaloPay mode needs its settings, checked now so a wrong one stops the site at
+// start; see Services/ZaloPay/PaymentSettings.cs.
+var paymentSettings = PaymentSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(paymentSettings);
+if (paymentSettings.ZaloPay is { } zaloPay)
+{
+    builder.Services.AddSingleton(zaloPay);
+    builder.Services.AddHttpClient<IZaloPayGateway, ZaloPayClient>((http, services) =>
+        new ZaloPayClient(http, zaloPay, services.GetRequiredService<TimeProvider>()));
+}
+
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<OrderCancelling>();
+builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();
-builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+builder.Services.AddScoped<AdminItems>();
+builder.Services.AddScoped<AdminCoupons>();
+builder.Services.AddScoped<AdminUsers>();
+builder.Services.AddScoped<DeliverySheet>();
+builder.Services.AddScoped<AdminAudit>();
+builder.Services.AddScoped<AdminTotp>();
+builder.Services.AddScoped<StatsCounters>();
+builder.Services.AddScoped<AdminStats>();
+builder.Services.AddScoped<Reviews>();
+builder.Services.AddScoped<AdminReviews>();
+builder.Services.AddScoped<AdminItemsCsv>();
+builder.Services.AddScoped<AdminCampaigns>();
+builder.Services.AddScoped<AdminDeliveryRules>();
+// Email:Mode "send" (with Email:ResendApiKey and Email:From) sends through Resend; anything else is the stand-in, which logs the
+// email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
+var emailSettings = EmailSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(emailSettings);
+if (emailSettings.Send)
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>((http, _) => new ResendEmailSender(http, emailSettings));
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
+        services.GetRequiredService<ILogger<LogEmailSender>>(), emailSettings.LogBody));
+}
+
 builder.Services.AddScoped<OrderMailer>();
-builder.Services.AddSingleton(DeliveryLimit.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped<SiteIndex>();
+// The settings the Owner edits in the admin (F59): the values of the configuration, replaced by the saved row. The pages get them
+// per request, so a save shows at once. See Services/SettingsStore.cs.
+builder.Services.AddSingleton(TotpSettings.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<SettingsStore>();
+builder.Services.AddHostedService<SettingsLoader>();
+builder.Services.AddScoped(services => new DeliveryLimit(services.GetRequiredService<SettingsStore>().Current.OrdersPerWindow));
+builder.Services.AddScoped<AdminSettings>();
 builder.Services.AddScoped<DeliveryCapacity>();
 builder.Services.AddSingleton<RateLimits>();
-builder.Services.AddSingleton(ShopInfo.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped(services => services.GetRequiredService<SettingsStore>().Current.Shop);
 builder.Services.AddScoped<HamperRetention>();
 builder.Services.AddHostedService<HamperPurgeService>();
+builder.Services.AddSingleton<UnpaidOrderExpiry>();
+builder.Services.AddHostedService(services => services.GetRequiredService<UnpaidOrderExpiry>());
 
 // The season banner (Banner:Occasion names the occasion whose banner shows, empty for none). See Services/SeasonBanner.cs.
-builder.Services.AddSingleton(new CurrentBanner(SeasonBanner.Load(builder.Configuration["Banner:Occasion"], SeedData.HampersFilePath)));
+builder.Services.AddScoped(services => new CurrentBanner(services.GetRequiredService<SettingsStore>().BannerOn(services.GetRequiredService<BuilderLimits>().Today)));
 
 // Demo mode (Demo:Enabled): the site runs for people to look at, and the checkout takes no order. See Services/DemoMode.cs.
+builder.Services.AddSingleton(SiteAddress.FromConfiguration(builder.Configuration));
 builder.Services.AddSingleton(new DemoMode(builder.Configuration.GetValue<bool>("Demo:Enabled")));
 
 // Behind proxies the visitor's address and "https" arrive in X-Forwarded-*. ForwardedHeaders:Hops is how many proxies sit
@@ -99,10 +151,37 @@ builder.Services.AddDbContext<PeekboxDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSeeding((context, _) => SeedData.Run(context)));
 
+// The two other cookies the framework sets (the anti-forgery token and TempData) get the "__Host-" names and Secure too, see
+// Security/CookieNames.cs. The anti-forgery system throws (a 500 on every form page) when it is told "Always" and the request
+// is plain http, so in Development (dotnet run over http) it keeps the framework's own cookie; everywhere else it needs
+// https, which the proxy's X-Forwarded-Proto gives once ForwardedHeaders:Hops is set.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.Cookie.Name = CookieNames.Antiforgery;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.Path = "/";
+    });
+}
+
+builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+{
+    options.Cookie.Name = CookieNames.TempData;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.Path = "/";
+});
+
 // The admin's sign-in (F56, F69): see Security/Admin/AdminSignInExtensions.cs.
 builder.Services.AddAdminSignIn(builder.Configuration);
 
 var app = builder.Build();
+
+app.Logger.LogInformation("{Build}", BuildInfo.Describe(app.Configuration));
+foreach (var warning in StartupWarnings.Find(app.Configuration, app.Environment))
+{
+    app.Logger.LogWarning("Start-up check: {Warning}", warning);
+}
 
 // First, so the rate limits and the cookie's Secure flag see the visitor's address and "https".
 if (proxyHops > 0)
@@ -143,6 +222,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// A change that does not come from one of our own pages is refused before any action runs (Security/FetchMetadataCheck.cs).
+app.UseMiddleware<FetchMetadataCheck>();
+
 app.UseRouting();
 
 // After routing, so the sign-in cookie is read for the chosen endpoint; only [Authorize] actions ask for it.
@@ -154,6 +236,12 @@ app.MapStaticAssets();
 // 200 when the database answers, 503 when not. HEAD too: uptime monitors use it (they got a 405 without it).
 app.MapMethods(SiteLinks.HealthPath, ["GET", "HEAD"], async (PeekboxDbContext db, CancellationToken cancellationToken) =>
     await db.Database.CanConnectAsync(cancellationToken) ? Results.Text("ok") : Results.Text("database unavailable", statusCode: StatusCodes.Status503ServiceUnavailable));
+
+// For search engines (wave 6): robots.txt allows everything and names the sitemap; the sitemap lists the pages worth a result.
+app.MapMethods(SiteLinks.RobotsPath, ["GET", "HEAD"], (HttpContext http, SiteAddress site) =>
+    Results.Text(SiteIndex.Robots(site.Origin(http.Request)), "text/plain; charset=utf-8"));
+app.MapMethods(SiteLinks.SitemapPath, ["GET", "HEAD"], async (HttpContext http, SiteAddress site, SiteIndex index, CancellationToken cancellationToken) =>
+    Results.Text(await index.SitemapAsync(site.Origin(http.Request), cancellationToken), "application/xml; charset=utf-8"));
 
 // Every action names its own address (SiteLinks), so each page has exactly one. There is no
 // "{controller}/{action}/{id?}" route: it also answered /Home/Error, /Track/Index and /Cart/Index/x.

@@ -1,0 +1,7 @@
+@model double
+@{
+    // The rating drawn as five stars, filled to the rating in steps of 5 % (CSS classes: the CSP forbids an inline width). It is
+    // decoration: whoever uses it writes the rating in words (visually-hidden) for a screen reader.
+    var step = "p" + (int)Math.Clamp(Math.Round(Model / 5 * 20), 0, 20) * 5;
+}
+<span class="stars stars--@step" aria-hidden="true"></span>

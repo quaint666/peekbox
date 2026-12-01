@@ -422,6 +422,97 @@ function message(name: string, before: number, asked: number, now: number): stri
   return now > before ? `Đã thêm ${name}${count}\n${money}` : `Đã bớt ${name}${count}\n${money}`;
 }
 
+// ---- Undo after a removal (wave 5) ----
+// Taking the last one of an item out of the box ("−" at 1) shows a card with "Hoàn tác" for a few seconds; it sends the same
+// form again with the amount the box had. Only a removal gets it: a step of one is as easy to take back with "+". The card
+// stays while the pointer or the keyboard is on it, so a slow hand is not run out of time. For a keyboard visitor the item's
+// own "Thêm" button (focus goes back to it) is the way back, and it is as short.
+const undo = document.getElementById('box-undo');
+const undoText = undo?.querySelector<HTMLElement>('.box-undo__text') ?? null;
+const undoButton = undo?.querySelector<HTMLButtonElement>('.box-undo__button') ?? null;
+const UNDO_SHOWN_FOR_MS = 6000;
+let undoTimer = 0;
+let undoWith: (() => void) | null = null;
+
+function hideUndo(): void {
+  window.clearTimeout(undoTimer);
+  undoWith = null;
+  if (undo?.matches(':popover-open')) {
+    undo.hidePopover();
+  }
+}
+
+function armUndoTimer(): void {
+  window.clearTimeout(undoTimer);
+  undoTimer = window.setTimeout(hideUndo, UNDO_SHOWN_FOR_MS);
+}
+
+function offerUndo(text: string, name: string, restore: () => void): void {
+  if (!undo || !undoText || !undoButton) {
+    showToast(text);
+    return;
+  }
+
+  undoText.textContent = text;
+  undoButton.setAttribute('aria-label', `Hoàn tác: đưa ${name} trở lại hộp`);
+  undoWith = restore;
+  if (undo.matches(':popover-open')) {
+    undo.hidePopover();
+  }
+  undo.showPopover();
+  armUndoTimer();
+}
+
+undo?.addEventListener('pointerenter', () => window.clearTimeout(undoTimer));
+undo?.addEventListener('focusin', () => window.clearTimeout(undoTimer));
+undo?.addEventListener('pointerleave', armUndoTimer);
+undo?.addEventListener('focusout', armUndoTimer);
+undoButton?.addEventListener('click', () => {
+  const restore = undoWith;
+  hideUndo();
+  restore?.();
+});
+
+// Sends one change to the box and shows what came of it. The submit handler below and the undo card both use it; `failed` is what
+// is done when the background request goes wrong (the form is sent the plain way; an undo says so in a toast).
+function change(body: FormData, action: string, slug: string, place: Place, step: string, busy: HTMLFormElement | null, failed: () => void): void {
+  const asked = Math.max(Number(body.get('quantity')), 0);
+  const name = nameOf(slug);
+  const before = quantityIn(document, slug);
+  sending = true;
+  const done = busy ? markBusy(busy) : () => {};
+  hideUndo();
+
+  fetchPage(action, { method: 'POST', body })
+    .then(({ page: fresh }) => {
+      applyPage(fresh);
+      refocus(place, slug, step);
+      const now = quantityIn(document, slug);
+      const text = message(name, before, asked, now);
+      if (before > 0 && asked === 0 && now === 0) {
+        // The box as it was, to put back: the same form with the amount that was in it.
+        const again = new FormData();
+        for (const [key, value] of body.entries()) {
+          again.append(key, key === 'quantity' ? String(before) : value);
+        }
+        say(text.replace(/\n/g, '. '));
+        offerUndo(text, name, () => {
+          if (!sending) {
+            change(again, action, slug, place, 'add', null, () => showToast('Không hoàn tác được. Hãy bấm “Thêm” ở món đó.'));
+          }
+        });
+      } else {
+        announce(text);
+      }
+      celebrate(place, slug, before, now);
+    })
+    .catch(failed)
+    .finally(() => {
+      sending = false;
+      done();
+    });
+}
+
 document.addEventListener('submit', (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement) || !form.matches('.qty, .qty-add-form') || form.dataset['plain'] === 'true') {
@@ -435,30 +526,11 @@ document.addEventListener('submit', (event) => {
   }
 
   const slug = new FormData(form).get('slug')?.toString() ?? '';
-  const place = placeOf(form);
-  const step = submitter.dataset['qtyStep'] ?? 'add';
-  const asked = Number(submitter.value);
-  const name = nameOf(slug);
-  const before = quantityIn(document, slug);
-  sending = true;
-  const done = markBusy(form);
-
-  fetchPage(form.action, { method: 'POST', body: new FormData(form, submitter) })
-    .then(({ page: fresh }) => {
-      applyPage(fresh);
-      refocus(place, slug, step);
-      announce(message(name, before, Math.max(asked, 0), quantityIn(document, slug)));
-      celebrate(place, slug, before, quantityIn(document, slug));
-    })
-    .catch(() => {
-      // Anything unexpected: send the same form the plain way, so the page the server makes says what happened.
-      form.dataset['plain'] = 'true';
-      form.requestSubmit(submitter);
-    })
-    .finally(() => {
-      sending = false;
-      done();
-    });
+  change(new FormData(form, submitter), form.action, slug, placeOf(form), submitter.dataset['qtyStep'] ?? 'add', form, () => {
+    // Anything unexpected: send the same form the plain way, so the page the server makes says what happened.
+    form.dataset['plain'] = 'true';
+    form.requestSubmit(submitter);
+  });
 });
 
 // ---- Packaging (F33) ----
@@ -505,9 +577,10 @@ document.addEventListener('change', (event) => {
 });
 
 // ---- "Chọn nhanh" (decision 2026-11-17) ----
-// An amount only fills the field; the amber note says the budget in use stays the saved one until "Lưu". The tile is a
-// link that does the same without a script (/builder?chon=…); here it happens in place. Both texts come from the server
-// on the tile: the browser only copies them.
+// An amount only fills the field; a toast says the budget in use stays the saved one until "Lưu" (an amber note in the card
+// would push the whole page down: decision 2026-12-01). The tile is a link that does the same without a script
+// (/builder?chon=…), and the amber note is then in the page the server sends. Both texts come from the server on the tile:
+// the browser only copies them.
 const budget = document.querySelector<HTMLInputElement>('#budget');
 const unsaved = document.getElementById('chua-luu');
 const quick = document.getElementById('chon-nhanh');
@@ -520,8 +593,8 @@ quick?.addEventListener('click', (event) => {
 
   event.preventDefault();
   budget.value = tile.dataset['amount'] ?? '';
-  unsaved.textContent = tile.dataset['note'] ?? '';
-  unsaved.hidden = false;
+  unsaved.hidden = true;
+  announce(tile.dataset['note'] ?? '');
   for (const other of quick.querySelectorAll('a.picker-tile--amount')) {
     if (other === tile) {
       other.setAttribute('aria-current', 'true');
@@ -533,7 +606,7 @@ quick?.addEventListener('click', (event) => {
   budget.focus();
 });
 
-// Typing in the field makes the note about a picked amount untrue: it goes.
+// Typing in the field makes a note about a picked amount (one the server sent) untrue: it goes.
 budget?.addEventListener('input', () => {
   if (unsaved) {
     unsaved.hidden = true;
@@ -579,8 +652,10 @@ function wireHint(): void {
   }
 
   hint.hidden = false;
+  // After the first swipe the hint goes quiet but keeps its place: taking it out of the page would move every row up under the
+  // finger that is swiping (decision 2026-12-01). The next visit does not show it at all.
   const done = (): void => {
-    hint.hidden = true;
+    hint.classList.add('is-quiet');
     try {
       window.localStorage.setItem(HINT_KEY, '1');
     } catch {

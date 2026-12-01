@@ -143,6 +143,32 @@ public sealed class ItemCatalog(PeekboxDbContext db)
         return new ItemList(categories, category, filter.OnlyInDate, search, sort, shown, hidden, filter.FitBudget);
     }
 
+    // "Hay đi cùng" (F65): other items of the same category, the ones closest in price first. Sold out items and items that
+    // are not in date for the delivery date are left out (the page has a box, so both are known); an item already in the box stays,
+    // with its amount control. Whether one more fits is the box's call, as on the builder's cards.
+    public async Task<IReadOnlyList<ItemCard>> TogetherAsync(ItemDetail item, Box box, int count, CancellationToken cancellationToken = default)
+    {
+        if (box.DeliveryDate is not { } deliveryDate)
+        {
+            return [];
+        }
+
+        var rows = await db.Products.AsNoTracking()
+            .Where(p => p.CategoryId == item.CategoryId && p.Slug != item.Slug && p.Stock > 0)
+            .ToListAsync(cancellationToken);
+        return rows
+            .Where(p => BuilderLimits.IsInDate(p.ExpiryDate, deliveryDate))
+            .OrderBy(p => Math.Abs(p.PriceVnd - item.PriceVnd)).ThenBy(p => p.Id)
+            .Take(count)
+            .Select(p => new ItemCard(
+                p.Slug, p.CategoryId, p.Name, p.Brand, p.WeightGrams, p.Origin, p.ExpiryDate, p.PriceVnd, p.ImagePath,
+                InDate: true, SoldOut: false,
+                Quantity: box.QuantityOf(p.Slug),
+                Next: box.StatusOf(new PricedItem(p.Slug, p.PriceVnd, p.ExpiryDate, p.Stock)),
+                OverByVnd: box.OverByVnd(p.PriceVnd)))
+            .ToList();
+    }
+
     // The item page (F26); null for an unknown slug. Every item has a page, sold out or not.
     public Task<ItemDetail?> FindAsync(string slug, CancellationToken cancellationToken = default) =>
         db.Products.AsNoTracking()

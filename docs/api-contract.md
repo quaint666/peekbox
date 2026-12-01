@@ -29,8 +29,40 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/` | `GET,HEAD` | The home page |
 | `/about` | `GET,HEAD` | About and commitments (F54) |
 | `/admin` | `GET` | Goes to the orders. Signed-in staff only |
+| `/admin/coupons` | `GET,HEAD` | The discount codes, and the open one (`coupon`) or the empty form (`create=true`) (F59). Manager and Owner only |
+| `/admin/coupons/{id:int}/save` | `POST` | Makes a code (id 0) or edits one: kind, size, minimum, dates, most uses; never the code or the uses (F59) |
+| `/admin/settings` | `GET,HEAD` | The shop settings form: contact details, season banner, orders one delivery window takes (F59). Owner only |
+| `/admin/settings` | `POST` | Saves them to the database; the saved values win over the environment from then on (F59) |
+| `/admin/users` | `GET,HEAD` | The people who can sign in, and the open one (`user`) or the empty form (`create=true`) (F59). Owner only |
+| `/admin/users/{id:int}/save` | `POST` | Makes a person (id 0) or edits one: display name, role, on or off; the last active Owner cannot be demoted or switched off (F59) |
+| `/admin/users/{id:int}/password` | `POST` | The Owner types a new password for a person; their other sessions end (F59) |
+| `/admin/delivery` | `GET,HEAD` | The delivery sheet of one day (`date`, none means today), by window, to print: recipient, phone, address, items, card message, hide-prices flag, what to collect. Cancelled orders left out. Any signed-in staff |
+| `/admin/audit` | `GET,HEAD` | The audit log: who changed what, newest first, 50 a page (`page`), filter `kind` (the kind of change) and `user` (wave 4a). Owner only |
+| `/admin/cutoffs` | `GET,HEAD` | The delivery limits: the general rule (days ahead, time of day) and the days with their own rule; `day` opens one, `create=true` an empty form (wave 4a). Manager and Owner |
+| `/admin/cutoffs/rule` | `POST` | Saves the general rule (wave 4a) |
+| `/admin/cutoffs/day` | `POST` | Makes or changes a special day: closed, limited to a number of orders, or open with a note (wave 4a) |
+| `/admin/cutoffs/day/delete` | `POST` | Removes a special day's own rule (wave 4a) |
+| `/admin/campaigns` | `GET,HEAD` | The season campaigns, and the open one (`campaign`) or the empty form (`create=true`) (wave 4a). Manager and Owner |
+| `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, last delivery day, accent |
+| `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
+| `/admin/reviews` | `GET,HEAD` | The reviews as tabs (`status`: `pending` (default), `approved`, `hidden`) with their counts (F30, wave 4b). Manager and Owner |
+| `/admin/reviews/{id:int}/decide` | `POST` | Approves or hides a review (`to`: `approved` or `hidden`), one conditional update (F30) |
+| `/admin/stats` | `GET,HEAD` | The stats: orders, revenue, average, items blocked by expiry, orders per day, the builder funnel, top items, and more; `range` is 7, 30 (default) or 90 days (wave 4c). Manager and Owner |
+| `/admin/login/code` | `POST` | The second step of the sign-in for a person who turned the 2-step code on: the pending box and a 6-digit code or a recovery code (wave 4c) |
+| `/admin/account/2fa` | `GET` | The setup page: the key to type into an authenticator app (wave 4c). Owner only |
+| `/admin/account/2fa/enable` | `POST` | Confirms the first code, stores the encrypted secret, shows 10 recovery codes once (wave 4c). Owner only |
+| `/admin/account/2fa/disable` | `POST` | Turns the person's own 2-step code off with the password and a code (wave 4c). Owner only |
+| `/admin/users/{id:int}/2fa-off` | `POST` | An Owner turns off another person's 2-step code (wave 4c) |
+| `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
+| `/admin/items/export.csv` | `GET` | The items as a CSV file (slug, name, price, stock, expiry), formula-guarded (wave 4a). Manager and Owner |
+| `/admin/items/import` | `GET,HEAD` | The CSV import page (wave 4a). Manager and Owner |
+| `/admin/items/import` | `POST` | Reads an uploaded CSV and shows every change and every problem; writes nothing (wave 4a) |
+| `/admin/items/import/apply` | `POST` | Writes the previewed changes in one transaction or none, refusing when a stock changed meanwhile (wave 4a) |
+| `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
 | `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |
-| `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
+| `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward, or cancel it (F70: items back to stock, the code's use back), and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
+| `/admin/orders/{id:int}/reverify` | `POST` | Ask ZaloPay again whether an unpaid order was paid (a callback that never came, a payment after a cancel). Signed-in staff only |
+| `/admin/orders/{id:int}/refunded` | `POST` | Record that the money of a cancelled, paid ZaloPay order was returned in ZaloPay's portal (paid to refunded). Signed-in staff only |
 | `/admin/account` | `GET,HEAD` | The signed-in person's account: change password, sign out of every device (F68, F59 account). Signed-in staff only |
 | `/admin/account/password` | `POST` | Change the password: the current one is checked and counted, the other sessions end. Signed-in staff only |
 | `/admin/account/sign-out-everywhere` | `POST` | End every session of this account, this one included. Signed-in staff only |
@@ -43,7 +75,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/builder` | `GET,HEAD` | The builder: budget, items, packaging (F13 to F20) |
 | `/builder` | `POST` | Save the budget and the delivery date |
 | `/builder/packaging` | `POST` | Choose the packaging |
-| `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it) |
+| `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it). `from=item&on=<slug>`: come back to that item's page at "Hay đi cùng" (an unknown `on` is ignored) |
 | `/builder/review` | `GET,HEAD` | Review the box before checkout |
 | `/cart` | `GET,HEAD` | The cart |
 | `/cart/add` | `POST` | Put the box in the cart |
@@ -58,22 +90,29 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/error` | `any` | The error page, shown by the exception handler only (a direct visit is a 404) |
 | `/hop/{slug}` | `GET,HEAD` | One ready hamper |
 | `/items/{slug}` | `GET,HEAD` | One item |
+| `/items/{slug}/review` | `POST` | A review of the item by a customer with a delivered order that holds it (order number and sender's phone); pending until approved; limited like the track page (F30, wave 4b) |
 | `/legal` | `GET,HEAD` | Terms and privacy (F55) |
 | `/not-found` | `any` | The 404 and 400 pages, shown by the status-code handler only |
 | `/orders/{token}` | `GET,HEAD` | One order, by its unguessable token |
+| `/orders/{token}/again` | `POST` | Wave 5, "Đặt lại hộp này": puts the order's items and packaging in the visitor's box; asks first (`replace=true`) when the box holds items; refused, back to the order page, when an item is short |
+| `/orders/{token}/delivery.ics` | `GET` | Wave 5: the delivery day as a calendar file (an attachment; 404 for an order that is cancelled or delivered) |
 | `/orders/{token}/payment` | `GET,HEAD` | F49: the payment-failed page (an order whose ZaloPay payment failed; any other order goes to its own page) |
-| `/orders/{token}/payment/retry` | `POST` | F49: try the payment again |
+| `/orders/{token}/payment/retry` | `POST` | F49: try the payment again (in ZaloPay mode: a new payment attempt) |
+| `/orders/{token}/payment/start` | `POST` | ZaloPay mode: a new payment attempt, then the order page with the link to pay (a link, not a redirect from the form) |
+| `/orders/{token}/payment/verify` | `POST` | ZaloPay mode, "Tôi đã thanh toán": asks ZaloPay (`/v2/query`) and marks the order paid only on what it says |
 | `/orders/{token}/payment/cash` | `POST` | F49: switch the order to cash on delivery |
 | `/track` | `GET,HEAD` | The order lookup form |
 | `/track` | `POST` | Look an order up |
+| `/api/payments/zalopay/ipn` | `POST` | ZaloPay calls this, not the browser. No anti-forgery token: the signature (key 2, constant time) on the body is the proof, checked before anything is read or changed. Answers JSON `{ return_code, return_message }`: `1` stop sending (paid, repeat, or an id that matches no order), `-1` wrong and do not send again (bad signature, bad body, wrong amount), `0` our fault, send again. Finds the order by the attempt id, or by the order number inside an older attempt's id |
 | `/healthz` | `GET,HEAD` | The health check (a minimal endpoint, not a controller): `ok` |
+| `/robots.txt` | `GET,HEAD` | What a crawler may fetch (a minimal endpoint): everything, and the address of the sitemap |
+| `/sitemap.xml` | `GET,HEAD` | The pages worth a search result (a minimal endpoint): the home page, the builder, About, Legal, the blog and its posts, each occasion, ready hamper and item |
 
 ## JSON endpoints
 
 | Method and path | Returns | Functions | When |
 |---|---|---|---|
 | `POST /api/orders/quote` | Prices a hamper without placing it: body `{ hamper }`, returns the quote and `issues: [{ slug, code }]` for every item that is sold out or expired for the date. It does not fail on issues; it reports them | F21, F22, F35, F36, F39 | The live budget bar, a later slice |
-| `POST /api/payments/zalopay/ipn` | ZaloPay calls this, not the browser; the signature is checked in constant time before anything changes | F44, F49 | When ZaloPay is built, later |
 
 ## What is fixed, and what is not
 

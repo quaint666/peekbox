@@ -2,11 +2,19 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
+using Peekbox.Web.Services.ZaloPay;
 
 namespace Peekbox.Web.Services;
 
 // What the orders screen asks for (F57). Date null: every day. Status null: every status. Search: free text.
-public sealed record AdminOrderFilter(DateOnly? Date, OrderStatus? Status, string? Search);
+// Pay narrows to the orders that need money looked at: "unpaid" (ZaloPay, not paid, not cancelled) or "refund" (cancelled and paid).
+public sealed record AdminOrderFilter(DateOnly? Date, OrderStatus? Status, string? Search, string? Pay = null);
+
+// What needs a person's eye, for the strip on the orders screen (every day, not only the one shown).
+public sealed record AdminAttention(int NewOrders, int Unpaid, int Refund, int SoldOut, int LowStock, int PastDate)
+{
+    public bool Any => NewOrders + Unpaid + Refund + SoldOut + LowStock + PastDate > 0;
+}
 
 // One line of the list.
 public sealed record AdminOrderRow(int Id, string Number, string RecipientName, int ItemCount, long TotalVnd, PaymentMethod Method, PaymentStatus Payment, OrderStatus Status);
@@ -20,21 +28,21 @@ public enum StatusChange
     Saved,           // the status moved (or stayed) and the tracking code and the note were saved
     NotFound,        // no such order
     Stale,           // the order is no longer in the status the form was opened with (another person or tab moved it)
-    NotAllowed,      // not the next step: a step skipped, backward, cancel (not built yet), or from a final status
+    NotAllowed,      // not the next step and not a cancel: a step skipped, backward, or from a final status
     PaymentMissing,  // a ZaloPay order that is not paid cannot go out for delivery
     TooLong,         // the tracking code or the note is longer than the column
 }
 
 // The orders of the admin (F57): the list with its filters, one order, and moving an order one step forward. Every write is one
 // conditional UPDATE on the status that was read, so two people (or two tabs) moving the same order cannot both win.
-public sealed class AdminOrders(PeekboxDbContext db)
+public sealed class AdminOrders(PeekboxDbContext db, OrderCancelling cancelling, ZaloPayPayments payments)
 {
     // A day cannot hold more than 90 orders today (OrdersPerWindow 30, three windows); the cap is for when that setting is raised.
     public const int ListLimit = 500;
 
     public const int SearchMaxLength = 60;
 
-    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is the next change (F70).
+    // The one step forward from a status; null for the final ones (Đã giao, Đã huỷ). Cancelling is a different move (CanCancel).
     public static OrderStatus? Next(OrderStatus status) => status switch
     {
         OrderStatus.New => OrderStatus.Preparing,
@@ -42,6 +50,25 @@ public sealed class AdminOrders(PeekboxDbContext db)
         OrderStatus.Delivering => OrderStatus.Delivered,
         _ => null,
     };
+
+    // F70 (decision 2026-11-14): an order can be cancelled from Mới, Đang chuẩn bị or Đang giao; Đã giao and Đã huỷ are final.
+    public static bool CanCancel(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing or OrderStatus.Delivering;
+
+    public static string? PayKey(string? pay)
+    {
+        var key = pay?.Trim().ToLowerInvariant();
+        return key is "unpaid" or "refund" ? key : null;
+    }
+
+    // The counts of the strip. Orders over every day; the items are counted by the caller (AdminItems.CountsAsync).
+    public async Task<(int NewOrders, int Unpaid, int Refund)> AttentionAsync(CancellationToken cancellationToken = default)
+    {
+        var newOrders = await db.Orders.CountAsync(o => o.Status == OrderStatus.New, cancellationToken);
+        var unpaid = await db.Orders.CountAsync(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status != OrderStatus.Cancelled
+            && (o.PaymentStatus == PaymentStatus.Pending || o.PaymentStatus == PaymentStatus.Failed), cancellationToken);
+        var refund = await db.Orders.CountAsync(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid, cancellationToken);
+        return (newOrders, unpaid, refund);
+    }
 
     public async Task<AdminOrderList> ListAsync(AdminOrderFilter filter, CancellationToken cancellationToken = default)
     {
@@ -56,6 +83,17 @@ public sealed class AdminOrders(PeekboxDbContext db)
         if (filter.Status is { } status)
         {
             orders = orders.Where(o => o.Status == status);
+        }
+
+        switch (PayKey(filter.Pay))
+        {
+            case "unpaid":
+                orders = orders.Where(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status != OrderStatus.Cancelled
+                    && (o.PaymentStatus == PaymentStatus.Pending || o.PaymentStatus == PaymentStatus.Failed));
+                break;
+            case "refund":
+                orders = orders.Where(o => o.PaymentMethod == PaymentMethod.ZaloPay && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid);
+                break;
         }
 
         if (Clean(filter.Search) is { } text)
@@ -130,6 +168,11 @@ public sealed class AdminOrders(PeekboxDbContext db)
             return saved == 1 ? StatusChange.Saved : StatusChange.NotFound;
         }
 
+        if (to == OrderStatus.Cancelled && CanCancel(from))
+        {
+            return await cancelling.CancelAsync(id, from, tracking, note, keepTexts: false, cancellationToken);
+        }
+
         if (Next(from) != to)
         {
             return StatusChange.NotAllowed;
@@ -152,6 +195,15 @@ public sealed class AdminOrders(PeekboxDbContext db)
         var now = await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status }).SingleOrDefaultAsync(cancellationToken);
         return now is null ? StatusChange.NotFound : now.Status != from ? StatusChange.Stale : StatusChange.PaymentMissing;
     }
+
+    // Wave 2 (Bloomy's re-verify): asks ZaloPay about the order, whatever its status (a payment can arrive after a cancel).
+    public Task<PayCheck> ReverifyAsync(int id, CancellationToken cancellationToken = default) => payments.ConfirmAsync(id, cancellationToken);
+
+    // Wave 2 (refund is bookkeeping, like Bloomy): after the money was returned in ZaloPay's portal, the cancelled and paid order is
+    // marked refunded. One UPDATE, only from paid on a cancelled order, so it cannot be done twice or before the order was cancelled.
+    public async Task<bool> MarkRefundedAsync(int id, CancellationToken cancellationToken = default) =>
+        await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Cancelled && o.PaymentStatus == PaymentStatus.Paid)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.PaymentStatus, PaymentStatus.Refunded), cancellationToken) == 1;
 
     private static string? Normalize(string? text)
     {

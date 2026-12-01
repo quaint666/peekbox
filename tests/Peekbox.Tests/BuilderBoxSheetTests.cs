@@ -43,6 +43,10 @@ public class BuilderBoxSheetTests(PeekboxFixture fixture)
         Assert.Contains("<p class=\"box-panel__compact\"><span>2 món · Còn lại <strong>130.000đ</strong></span><strong>370.000đ</strong></p>", panel);
         // The toast is there for the script, hidden, and kept from screen readers (they hear the status).
         Assert.Contains("<p class=\"box-toast\" id=\"box-toast\" aria-hidden=\"true\" popover=\"manual\"></p>", html);
+        // The undo card after a removal: also a manual popover, but not hidden from screen readers since it holds a button.
+        Assert.Contains("<div class=\"box-toast box-undo\" id=\"box-undo\" popover=\"manual\">", html);
+        Assert.Contains("<button type=\"button\" class=\"btn btn--outline box-undo__button\">Hoàn tác</button>", System.Net.WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("id=\"box-undo\" aria-hidden", html);
         // An empty box: no count, no "Xem hộp".
         var empty = await (await SavedAsync("500000")).PageAsync("/builder");
         Assert.Contains("<h2 class=\"box-panel__title\" id=\"box-title\"><span>Hộp của bạn</span></h2>", empty);

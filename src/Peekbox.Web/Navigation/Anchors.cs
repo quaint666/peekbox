@@ -7,7 +7,9 @@ public static class Anchors
     public const string Items = "chon-mon";        // step 2 on /builder: the item list
     public const string Packaging = "dong-goi";    // step 3 on /builder
     public const string ItemBuy = "them";          // the add control on an item's page
+    public const string Together = "hay-di-cung";   // "Hay đi cùng" on an item's page
     public const string Suggestions = "goi-y";     // "Hộp gợi ý" on /builder
+    public const string WhoFor = "cho-ai";         // "Bạn tặng ai?" on /builder
     public const string BudgetCard = "buoc-1";     // step 1 on /builder: the budget and date card
     public const string Coupon = "ma-giam-gia";    // the discount code field in the cart
     public const string Occasions = "cho-tung-dip"; // "Cho từng dịp" on the home page: the six occasion cards

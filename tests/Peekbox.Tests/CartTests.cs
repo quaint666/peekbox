@@ -35,7 +35,7 @@ public class CartTests(PeekboxFixture fixture)
             var raw = await response.Content.ReadAsStringAsync();
             if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
             {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
+                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
             }
 
             var token = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
@@ -159,13 +159,58 @@ public class CartTests(PeekboxFixture fixture)
         var summary = Summary(html);
         Assert.Contains("<div><dt>Tiền hàng (3 món)</dt><dd>420.000đ</dd></div>", summary);
         Assert.Contains("<div><dt>Đóng gói</dt><dd>40.000đ</dd></div>", summary);
-        Assert.Contains("<div class=\"cart-sums__later\"><dt>Phí giao hàng</dt><dd>Tính ở bước sau</dd></div>", summary);
+        Assert.Contains("<div class=\"cart-sums__later\"><dt>Phí giao hàng</dt><dd>Chọn phường để xem</dd></div>", summary);
         Assert.Contains("<p class=\"cart-total\"><span>Tạm tính (đã gồm thuế)</span><strong>460.000đ</strong></p>", summary);
         Assert.Contains("<a class=\"btn btn--primary cart-checkout\" href=\"/checkout\">Tiếp tục thanh toán</a>", summary);
         Assert.DoesNotContain("cart-reason", html);
         Assert.Contains("<a class=\"btn btn--primary cart-checkout\" href=\"/checkout\">Tiếp tục thanh toán</a>", Regex.Match(html, @"<div class=""cart-bar""[\s\S]*?</div>").Value);
         Assert.Contains("<div class=\"cart-bar\" data-bottom-bar role=\"region\" aria-label=\"Tạm tính\">", html);
         Assert.Contains("<div class=\"confirm\" id=\"xoa-hop\" popover role=\"dialog\" aria-labelledby=\"xoa-hop-title\" aria-describedby=\"xoa-hop-text\">", html);
+    }
+
+    // Wave 5: the delivery fee before checkout, by the ward picked in the summary (Bloomy's ring fees: 25.000, 35.000, 45.000).
+    [Theory]
+    [InlineData(1, 25_000, 485_000)]
+    [InlineData(2, 35_000, 495_000)]
+    [InlineData(3, 45_000, 505_000)]
+    public async Task A_ward_picked_in_the_cart_shows_its_fee_and_the_total_with_it_and_carries_to_checkout(int ring, int fee, int total)
+    {
+        var ward = await fixture.WithDbAsync(db => db.Wards.AsNoTracking().OrderBy(w => w.SortOrder).FirstAsync(w => w.Ring == ring));
+        var visitor = await VisitorAsync(Delivery, ("tra-sen", 1), ("hat-dieu-rang-muoi", 1), ("mut-gung", 1));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+
+        var html = System.Net.WebUtility.HtmlDecode(await visitor.PageAsync($"/cart?ward={ward.Id}"));
+        var summary = Summary(html);
+
+        Assert.Contains($"<div><dt>Phí giao hàng</dt><dd>{fee / 1000}.000đ</dd></div>", summary);
+        Assert.Contains($"<p class=\"cart-total\"><span>Tổng cộng (đã gồm thuế)</span><strong>{total / 1000}.000đ</strong></p>", summary);
+        Assert.Contains($"<option value=\"{ward.Id}\" selected=\"selected\">{ward.Name}</option>", html);
+        Assert.DoesNotContain("Chọn phường để xem", html);
+        var checkout = $"href=\"/checkout?ward={ward.Id}\">Tiếp tục thanh toán</a>";
+        Assert.Contains(checkout, summary);
+        Assert.Contains(checkout, Regex.Match(html, @"<div class=""cart-bar""[\s\S]*?</div>").Value);
+        Assert.Contains($"<strong>{total / 1000}.000đ</strong>", Regex.Match(html, @"<div class=""cart-bar""[\s\S]*?</div>").Value);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?ward=")]
+    [InlineData("?ward=0")]
+    [InlineData("?ward=999999")]
+    [InlineData("?ward=abc")]
+    public async Task No_ward_or_one_that_is_not_a_ward_shows_no_fee_and_the_plain_total(string query)
+    {
+        var visitor = await VisitorAsync(Delivery, ("tra-sen", 1), ("hat-dieu-rang-muoi", 1), ("mut-gung", 1));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+
+        var html = System.Net.WebUtility.HtmlDecode(await visitor.PageAsync("/cart" + query));
+
+        Assert.Contains("<dt>Phí giao hàng</dt><dd>Chọn phường để xem</dd>", html);
+        Assert.Contains("<span>Tạm tính (đã gồm thuế)</span><strong>460.000đ</strong>", html);
+        Assert.Contains("<option value=\"\" selected=\"selected\">Chọn phường</option>", html);
+        Assert.Contains("href=\"/checkout\">Tiếp tục thanh toán</a>", Summary(html));
+        Assert.Equal(await fixture.WithDbAsync(db => db.Wards.CountAsync()) + 1, Regex.Matches(Regex.Match(html, @"<select class=""input"" id=""cart-ward""[\s\S]*?</select>").Value, "<option").Count);
+        Assert.Contains("<noscript><button type=\"submit\" class=\"btn btn--outline\">Xem phí giao hàng</button></noscript>", html);
     }
 
     [Fact]

@@ -5,7 +5,7 @@
     ViewData["Title"] = "Tài khoản của tôi";
     ViewData["AdminNav"] = AdminNav.Account.Key;
 }
-@* The account screen (mockup 11): the password, the 2-step code (not built yet, said so), and "sign out of every device". *@
+@* The account screen (mockup 11): the password, the 2-step code (wave 4c), and "sign out of every device". *@
 <h1 class="admin-title">Tài khoản của tôi</h1>
 <p class="admin-lead">@Model.DisplayName · @Model.RoleLabel</p>
 @if (Model.Notice is not null)
@@ -39,11 +39,47 @@
 </form>
 
 <section class="card admin-card" aria-labelledby="two-step-title">
+    @{ var two = Model.TwoStep; }
     <div class="admin-card__head">
         <h2 class="admin-card__title" id="two-step-title">Xác thực 2 bước</h2>
-        <span class="badge badge--muted">Chưa có</span>
+        <span class="badge badge--muted">@(two is { Enabled: true } ? "Đang bật" : "Chưa bật")</span>
     </div>
-    <p class="admin-card__text">Chưa dùng được. Mã xác thực 2 bước từ ứng dụng trên điện thoại sẽ được thêm sau. Hiện đăng nhập chỉ cần tên đăng nhập và mật khẩu.</p>
+    @if (Model.TwoStepError is not null)
+    {
+        <p class="alert admin-note" role="alert">@Model.TwoStepError</p>
+    }
+    @if (two is null)
+    {
+        <p class="admin-card__text">Xác thực 2 bước dành cho chủ cửa hàng. Quản lý và nhân viên đăng nhập bằng tên đăng nhập và mật khẩu.</p>
+    }
+    else if (two.Enabled)
+    {
+        <p class="admin-card__text">Đang bật từ @Peekbox.Web.Formatting.VnDate.Stamp(two.EnabledAt!.Value). Còn @two.RecoveryLeft mã khôi phục chưa dùng. Mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng.</p>
+        <form method="post" action="@SiteLinks.AdminTwoStepDisablePath" asp-antiforgery="true" novalidate>
+            <h3 class="admin-card__title">Tắt xác thực 2 bước</h3>
+            <p class="admin-hint">Cần mật khẩu và một mã (mã 6 số hoặc mã khôi phục), để người chiếm được phiên đăng nhập không tắt được lớp bảo vệ này.</p>
+            <div class="admin-card__pair">
+                <div class="field">
+                    <label class="field__label" for="off-password">Mật khẩu</label>
+                    <input class="input" id="off-password" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="off-code">Mã xác thực</label>
+                    <input class="input" id="off-code" name="code" autocomplete="one-time-code" maxlength="24" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn--outline admin-card__submit">Tắt xác thực 2 bước</button>
+        </form>
+    }
+    else if (!two.Available)
+    {
+        <p class="admin-card__text">Chưa bật được: máy chủ chưa có khóa mã hóa (cài đặt <code>Admin__TotpKey</code>). Khi có khóa, nút bật sẽ hiện ở đây.</p>
+    }
+    else
+    {
+        <p class="admin-card__text">Thêm một mã 6 số từ ứng dụng trên điện thoại vào mỗi lần đăng nhập. Bạn nhập khóa vào ứng dụng, rồi nhập mã đầu tiên để xác nhận. Nếu mất điện thoại, bạn đăng nhập bằng mã khôi phục.</p>
+        <a class="btn btn--primary admin-card__submit" href="@SiteLinks.AdminTwoStepPath">Bật xác thực 2 bước</a>
+    }
 </section>
 
 <section class="card admin-card" aria-labelledby="sessions-title">

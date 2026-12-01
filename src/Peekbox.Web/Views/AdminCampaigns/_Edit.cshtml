@@ -1,0 +1,81 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Services
+@model AdminCampaignsViewModel
+@{
+    var campaign = Model.Selected;
+    var id = campaign?.Id ?? 0;
+    string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    var occasion = Model.Value(f => f.Occasion, campaign?.OccasionId ?? "");
+    var accent = Model.Value(f => f.Accent, campaign?.Accent ?? "");
+}
+@* One campaign: the occasion, the dates, the banner line and the last delivery day. Empty banner or accent: the occasion's own. *@
+<aside class="card admin-detail" aria-labelledby="detail-title">
+    <div class="admin-detail__head">
+        <h2 class="admin-detail__title" id="detail-title">@(campaign?.Name ?? "Chiến dịch mới")</h2>
+    </div>
+
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert admin-note" role="alert">
+            <p>Chưa lưu được:</p>
+            <ul>
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="admin-detail__form" method="post" action="@SiteLinks.AdminCampaignSavePath(id)" asp-antiforgery="true">
+        <div class="field">
+            <label class="field__label" for="camp-occasion">Dịp</label>
+            <select class="input" id="camp-occasion" name="occasion" required>
+                @if (occasion == "") { <option value="" selected>Chọn dịp</option> }
+                @foreach (var option in AdminCampaigns.Occasions())
+                {
+                    <option value="@option.Id" selected="@(occasion == option.Id)">@option.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-name">Tên chiến dịch (ví dụ Tết 2027)</label>
+            <input class="input" id="camp-name" name="name" maxlength="@Campaign.NameMaxLength" required autocomplete="off" value="@Model.Value(f => f.Name, campaign?.Name ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-banner">Dải thông báo (để trống để dùng câu có sẵn của dịp)</label>
+            <input class="input" id="camp-banner" name="banner" maxlength="@Campaign.BannerMaxLength" autocomplete="off" value="@Model.Value(f => f.Banner, campaign?.BannerText ?? "")">
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-start">Bắt đầu</label>
+            <input class="input" id="camp-start" name="start" type="date" required value="@Model.Value(f => f.Start, Day(campaign?.StartDate))">
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-end">Kết thúc</label>
+            <input class="input" id="camp-end" name="end" type="date" required value="@Model.Value(f => f.End, Day(campaign?.EndDate))">
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-until">Giao hàng đến ngày (để trống nếu không giới hạn)</label>
+            <input class="input" id="camp-until" name="deliverUntil" type="date" aria-describedby="until-hint" value="@Model.Value(f => f.DeliverUntil, Day(campaign?.DeliverUntil))">
+            <p class="admin-hint" id="until-hint">Trong thời gian chiến dịch chạy, khách không chọn được ngày giao sau ngày này.</p>
+        </div>
+        <div class="field">
+            <label class="field__label" for="camp-accent">Màu nhấn</label>
+            <select class="input" id="camp-accent" name="accent">
+                <option value="" selected="@(accent == "")">Theo dịp</option>
+                @foreach (var (key, label) in CampaignAccents.All)
+                {
+                    <option value="@key" selected="@(accent == key)">@label</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+    </form>
+
+    @if (campaign is not null)
+    {
+        <form class="admin-detail__form" method="post" action="@SiteLinks.AdminCampaignDeletePath(campaign.Id)" asp-antiforgery="true">
+            <button type="submit" class="btn btn--outline">Xóa chiến dịch này</button>
+        </form>
+    }
+</aside>

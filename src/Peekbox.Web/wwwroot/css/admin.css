@@ -111,6 +111,11 @@
 .admin-orders__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .admin-orders__count { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
 .admin-orders__count strong { color: var(--color-text); }
+/* The items screen: the count is the subtitle under the title, the two CSV buttons are the page's actions on the right. */
+.admin-orders__head--items { align-items: flex-end; }
+.admin-orders__titles { display: flex; flex-direction: column; gap: var(--space-1); }
+.admin-orders__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-orders__action { min-height: var(--tap-min); padding: 0 var(--space-4); font-size: var(--text-sm); }
 .admin-orders__body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 
 .admin-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -138,10 +143,17 @@
 .admin-table th, .admin-table td { padding: var(--space-3) 14px; text-align: left; vertical-align: top; }
 .admin-table thead th { background: var(--color-table-head); color: var(--color-muted); font-weight: 600; }
 .admin-table__num { text-align: right; }
-.admin-row { border-top: 1px solid var(--color-border-soft); }
+.admin-row { position: relative; cursor: pointer; border-top: 1px solid var(--color-border-soft); }
 .admin-row--open { background: var(--color-tint); }
+.admin-row--open > :first-child { box-shadow: inset 3px 0 0 var(--color-primary); }   /* the open one is marked at its left edge */
 .admin-row__code { font-weight: 600; }
-.admin-row__code a { color: var(--color-text); text-decoration: none; }
+/* A row is one big link: the code is the link (coloured, underlined on hover) and its ::after covers the whole row. */
+.admin-row__code a { color: var(--color-primary-text); text-decoration: none; }
+.admin-row__code a::after { content: ''; position: absolute; inset: 0; }
+.admin-row:active:not(.admin-row--open) { background: var(--color-tint); }
+.admin-row__go { width: 1%; padding-right: var(--space-4); text-align: right; color: var(--color-muted); font-size: var(--text-lg); line-height: 1; }
+/* The line above a list that says what a click does. */
+.admin-list__hint { margin: 0; padding: var(--space-2) 14px; font-size: var(--text-xs); color: var(--color-muted); border-bottom: 1px solid var(--color-border-soft); }
 .admin-row__code a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 /* "· N món" inside the name cell is for a phone only (see the phone block); nowrap keeps it together with the last word. */
 .admin-row__count { display: none; white-space: nowrap; }
@@ -182,6 +194,12 @@
 .admin-detail__status { display: flex; flex-direction: column; gap: var(--space-2); }
 .admin-detail__status .input { flex: 1; min-width: 0; }
 .admin-detail__save { width: 100%; min-height: 48px; font-size: var(--text-md); }
+/* A long form keeps its save button in view: the row sticks to the bottom of the screen (or of the panel, where the panel
+   scrolls by itself) until the form's own end. */
+.admin-detail__actions { position: sticky; bottom: 0; z-index: var(--z-bar); padding: var(--space-3) 0; background: var(--color-surface); border-top: 1px solid var(--color-border-soft); }
+.admin-detail__head--edit { align-items: flex-start; flex-wrap: nowrap; }
+.admin-detail__headtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-detail__save-top { display: none; }
 .admin-detail textarea.admin-detail__note { min-height: 0; padding: 10px var(--space-3); resize: vertical; font-family: inherit; font-size: var(--text-sm); }
 
 /* The list becomes cards on a phone (mockup 02, phone): the code and the badge, then name and items, then payment and total. */
@@ -209,7 +227,8 @@
     .admin-row__count { display: inline; }
     .admin-row__pay { grid-column: 1 / 3; grid-row: 3; color: var(--color-muted); }
     .admin-row__total { grid-column: 3; grid-row: 3; justify-self: end; font-weight: 700; color: var(--color-text); }
-    .admin-row__code a::after { content: ''; position: absolute; inset: 0; }   /* the whole card opens the order */
+    .admin-row__go { display: none; }   /* the card is the link; no arrow */
+    .admin-list__hint { padding: 0 0 var(--space-1); border: 0; }
     .admin-list__cap { border: 0; }
 }
 @media (min-width: 900px) {
@@ -223,10 +242,109 @@
 /* The open order sits beside the list from 1280 px (the mockup is 1440); between 900 and 1280 px the list is too narrow for six
    columns beside a 380 px panel, so the panel comes below it. */
 @media (min-width: 1280px) {
+    /* the item panel scrolls by itself, so its head, with the save button, sticks to its top */
+    .admin-detail--edit .admin-detail__head { position: sticky; top: -20px; z-index: var(--z-steps); margin: -20px -20px 0; padding: 20px 20px var(--space-3); background: var(--color-surface); border-bottom: 1px solid var(--color-border-soft); }
+    .admin-detail__save-top { display: inline-flex; flex: none; min-height: var(--tap-min); padding: 0 18px; font-size: var(--text-sm); }
+    .admin-detail--edit .admin-detail__actions { display: none; }
     .admin-orders__body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
     .admin-orders__body > .admin-empty { grid-column: 1 / -1; }
-    .admin-detail { position: sticky; top: var(--space-4); }
+    .admin-detail { position: sticky; top: var(--space-4); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; }   /* a tall panel scrolls by itself, so its end is reachable */
 }
 @media (min-width: 900px) and (hover: hover) {
     .admin-row:not(.admin-row--open):hover { background: var(--color-row-hover); }
+    .admin-row:hover .admin-row__go { color: var(--color-primary-text); }
+    .admin-row:hover .admin-row__code a { text-decoration: underline; text-underline-offset: 3px; }
 }
+
+/* The delivery sheet: a stack of cards, one per stop; on paper the menu and the form go and each stop stays on one page. */
+.admin-sheet { display: flex; flex-direction: column; gap: var(--space-4); }
+.admin-sheet__window { display: flex; flex-direction: column; gap: var(--space-3); }
+.admin-sheet__n { font-weight: 400; color: var(--color-muted); font-size: var(--text-sm); }
+.admin-sheet__form { grid-template-columns: 1fr auto; align-items: end; }
+.admin-sheet__tip { grid-column: 1 / -1; }
+.admin-stop { display: flex; flex-direction: column; gap: 4px; padding: var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.6; }
+.admin-stop__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.admin-stop__who { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.admin-stop__line { margin: 0; }
+.admin-stop__flag { font-weight: 700; }
+@media print {
+    .admin-bar, .admin-side, .admin-pills, .admin-sheet__form, .admin-orders__count, .admin-list__hint, .admin-row__go { display: none !important; }
+    .admin-main { padding: 0; }
+    .admin-stop { break-inside: avoid; box-shadow: none; border: 1px solid var(--color-border); }
+    .admin-sheet__window { break-inside: auto; }
+}
+
+/* The "needs attention" strip on the orders screen: a row of chips, each a link to the list that shows what it counts. */
+.admin-attention { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.admin-attention__title { margin: 0; font-size: var(--text-sm); font-weight: 700; }
+.admin-attention__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.admin-attention__chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-tint); color: var(--color-text); font-size: var(--text-sm); text-decoration: none; }
+.admin-attention__chip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (hover: hover) { .admin-attention__chip:hover { background: var(--color-row-hover); } }
+@media print { .admin-attention { display: none; } }
+
+/* The items filter: status, category and the search, one row from 900 px (the "Lọc" button shows only without scripts, on its own row). */
+@media (min-width: 900px) {
+    .admin-filters--items { grid-template-columns: 200px 200px minmax(0, 1fr); }
+    .admin-filters--items .admin-filters__apply { grid-column: 1 / -1; min-height: var(--tap-min); padding: 0 var(--space-5); }
+}
+
+/* The audit log: a filter row, a table that becomes cards on a phone (the orders screen's), and a pager. */
+.admin-filters--audit { grid-template-columns: 1fr 1fr; }
+.admin-audit__summary { color: var(--color-muted); }
+.admin-audit__pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); font-size: var(--text-sm); }
+@media (min-width: 900px) {
+    .admin-filters--audit { grid-template-columns: 220px 220px auto; }
+    .admin-filters--audit .admin-filters__apply { grid-column: auto; min-height: var(--tap-min); padding: 0 var(--space-5); }
+    .admin-audit__summary { text-align: left; }
+}
+
+/* The reviews screen: one card per review, the text first and the two buttons beside it (below it on a phone). */
+.admin-reviews { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-review { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); }
+.admin-review__head { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); }
+.admin-review__stars { color: var(--color-warn-text); letter-spacing: 1px; }
+.admin-review__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.admin-review__actions { display: flex; gap: var(--space-2); }
+.admin-review__actions form { display: contents; }
+.admin-review__actions .btn { min-height: var(--tap-min); padding: 0 var(--space-4); }
+@media (min-width: 900px) { .admin-review { flex-direction: row; align-items: center; justify-content: space-between; } .admin-review__body { flex: 1; min-width: 0; } }
+
+/* The stats (wave 4c): four cards, an SVG of bars (attributes only, the CSP allows no inline style), a funnel of <progress>, two panels. */
+.admin-stats { display: flex; flex-direction: column; gap: var(--space-4); }
+.admin-stats__range { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); }
+.admin-stats__range .input { min-height: var(--tap-min); }
+.admin-stats__range .btn { min-height: var(--tap-min); }
+.admin-stats__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-stat { display: flex; flex-direction: column; gap: 4px; padding: var(--space-4); border-radius: var(--radius-md); }
+.admin-stat__label { font-size: var(--text-sm); color: var(--color-muted); }
+.admin-stat__value { font-size: var(--title-md); line-height: 1.2; overflow-wrap: anywhere; }
+.admin-stat__note { font-size: var(--text-2xs); color: var(--color-muted); }
+.admin-stats__panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); min-width: 0; }
+.admin-stats__chart { width: 100%; height: 160px; display: block; }
+.admin-stats__bar { fill: var(--color-primary); }
+.admin-stats__data summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-primary); }
+.admin-funnel { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.admin-funnel__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: var(--text-sm); }
+.admin-funnel__bar { width: 100%; height: 10px; accent-color: var(--color-primary); }
+.admin-stats__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.admin-stats__facts { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
+.admin-stats__facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+.admin-stats__facts dt { color: var(--color-muted); }
+.admin-stats__facts dd { margin: 0; text-align: right; }
+@media (min-width: 900px) {
+    .admin-stats__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .admin-funnel__row { grid-template-columns: 220px minmax(0, 1fr) 110px; align-items: center; }
+    .admin-stats__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+}
+
+/* The 2-step code (wave 4c): the key and the recovery codes are read aloud or copied by hand, so they are monospace and spaced. */
+.admin-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--text-md); letter-spacing: 1px; overflow-wrap: anywhere; }
+.admin-steps { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--space-2); }
+.admin-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
+
+/* No animation in the admin (decision 2026-12-01): it is a work screen, and animation is for the shop's visitors. The shop's
+   own sheets, which this page also loads, would otherwise fade, slide and cross-fade pages; this puts everything back to
+   plain, for the "reduce motion" setting and without it. */
+@view-transition { navigation: none; }
+*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

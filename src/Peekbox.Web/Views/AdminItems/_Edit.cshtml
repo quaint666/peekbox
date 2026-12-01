@@ -1,0 +1,82 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminItemsViewModel
+@{
+    var item = Model.Selected!;
+    var edit = Model.CanEditAll;
+    string Num(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+@* One item (mockup 03): the form of the stock, the price and the texts. Staff see the other boxes but cannot change them: the
+   server ignores them for Staff, not only the page. "stockWas" is the stock when the page was opened; the save is refused when it
+   changed meanwhile (an order took some). *@
+<aside class="card admin-detail admin-detail--edit" aria-labelledby="detail-title">
+    @* The save button is in the panel's head on a wide screen (the head stays in view while the form scrolls) and at the end of
+       the form, sticking to the bottom of the screen, on a narrow one: one of the two shows, never both. *@
+    <div class="admin-detail__head admin-detail__head--edit">
+        <div class="admin-detail__headtext">
+            <h2 class="admin-detail__title" id="detail-title">@item.Name</h2>
+            <p class="admin-detail__when">@item.CategoryName · @item.Slug</p>
+        </div>
+        <button type="submit" form="item-edit-form" class="btn btn--primary admin-detail__save-top">Lưu</button>
+    </div>
+
+    @if (Model.Problems.Count > 0)
+    {
+        <div class="alert admin-note" role="alert">
+            <p>Chưa lưu được:</p>
+            <ul>
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form class="admin-detail__form" id="item-edit-form" method="post" action="@SiteLinks.AdminItemSavePath(item.Id)" asp-antiforgery="true">
+        <input type="hidden" name="filterQ" value="@Model.Search">
+        <input type="hidden" name="filterStatus" value="@Model.StatusKey">
+        <input type="hidden" name="filterCategory" value="@Model.CategoryKey">
+        <input type="hidden" name="stockWas" value="@Num(item.Stock)">
+        <div class="field">
+            <label class="field__label" for="item-stock">Tồn kho</label>
+            <input class="input" id="item-stock" name="stock" inputmode="numeric" autocomplete="off" required value="@Model.Value(f => f.Stock, Num(item.Stock))" aria-describedby="stock-hint">
+            <p class="admin-hint" id="stock-hint">Đang còn @item.Stock. Bấm lưu sẽ thay bằng số bạn nhập; nếu có đơn mới trong lúc bạn sửa, trang sẽ báo và không lưu.</p>
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-price">Giá (đồng)</label>
+            <input class="input" id="item-price" name="price" inputmode="numeric" autocomplete="off" required value="@Model.Value(f => f.Price, Num(item.PriceVnd))" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-expiry">Hạn dùng (để trống nếu không có)</label>
+            <input class="input" id="item-expiry" name="expiry" type="date" value="@Model.Value(f => f.Expiry, item.ExpiryDate is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "")" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-name">Tên món</label>
+            <input class="input" id="item-name" name="name" maxlength="200" required value="@Model.Value(f => f.Name, item.Name)" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-brand">Thương hiệu</label>
+            <input class="input" id="item-brand" name="brand" maxlength="100" required value="@Model.Value(f => f.Brand, item.Brand)" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-origin">Xuất xứ</label>
+            <input class="input" id="item-origin" name="origin" maxlength="100" required value="@Model.Value(f => f.Origin, item.Origin)" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-weight">Khối lượng (gam)</label>
+            <input class="input" id="item-weight" name="weight" inputmode="numeric" autocomplete="off" required value="@Model.Value(f => f.Weight, Num(item.WeightGrams))" readonly="@(!edit)">
+        </div>
+        <div class="field">
+            <label class="field__label" for="item-description">Mô tả</label>
+            <textarea class="input admin-detail__note" id="item-description" name="description" rows="4" maxlength="1000" required readonly="@(!edit)">@Model.Value(f => f.Description, item.Description)</textarea>
+        </div>
+        @if (!edit)
+        {
+            <p class="admin-hint">Nhân viên chỉ đổi được tồn kho. Giá và nội dung do quản lý hoặc chủ cửa hàng sửa.</p>
+        }
+        <div class="admin-detail__actions">
+            <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+        </div>
+    </form>
+</aside>

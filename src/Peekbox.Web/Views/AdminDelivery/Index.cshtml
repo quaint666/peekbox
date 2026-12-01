@@ -1,0 +1,79 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminDeliveryViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Phiếu giao hàng";
+    ViewData["AdminNav"] = AdminNav.Delivery.Key;
+    ViewData["Wide"] = true;
+}
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
+
+@* The delivery sheet: one day, by window. It is built to print (Ctrl+P): the menu and the form are left out on paper, and every stop
+   keeps together on a page. *@
+<div class="admin-sheet">
+    <div class="admin-orders__head">
+        <h1 class="admin-title">Phiếu giao hàng ngày @VnDate.Day(Model.Day)</h1>
+        <p class="admin-orders__count"><strong>@Model.Count đơn</strong></p>
+    </div>
+
+    <form class="admin-filters admin-sheet__form" method="get" action="@SiteLinks.AdminDeliveryPath">
+        <div class="field admin-filters__date">
+            <label class="field__label" for="sheet-date">Ngày giao</label>
+            <input class="input" id="sheet-date" name="date" type="date" value="@Model.DateValue">
+        </div>
+        <button type="submit" class="btn btn--outline admin-filters__apply">Xem</button>
+        <p class="admin-hint admin-sheet__tip">Để in, bấm Ctrl+P (trên điện thoại: menu của trình duyệt, chọn In). Đơn đã huỷ không có trong phiếu.</p>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <section class="card admin-empty" aria-labelledby="empty-title">
+            <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+            <h2 class="admin-empty__title" id="empty-title">Không có đơn giao ngày này</h2>
+            <p class="admin-empty__text">Đổi ngày giao để xem ngày khác.</p>
+        </section>
+    }
+
+    @foreach (var group in Model.Groups.Where(g => g.Stops.Count > 0))
+    {
+        <section class="admin-sheet__window" aria-labelledby="window-@group.Window">
+            <h2 class="admin-card__title" id="window-@group.Window">@DeliveryWindows.Label(group.Window) <span class="admin-sheet__n">(@group.Stops.Count đơn)</span></h2>
+            @foreach (var stop in group.Stops)
+            {
+                <article class="card admin-stop">
+                    <header class="admin-stop__head">
+                        <h3 class="admin-stop__who">@stop.Number · @stop.RecipientName</h3>
+                        <span class="badge admin-status admin-status--@OrderLabels.Key(stop.Status)">@OrderLabels.Status(stop.Status)</span>
+                    </header>
+                    <p class="admin-stop__line"><span class="admin-detail__label">Điện thoại:</span> @OrderPageModel.Phone(stop.RecipientPhone)</p>
+                    <p class="admin-stop__line"><span class="admin-detail__label">Địa chỉ:</span> @stop.Address</p>
+                    <p class="admin-stop__line"><span class="admin-detail__label">Trong hộp:</span> @string.Join("; ", stop.Lines)</p>
+                    @if (stop.CardMessage is { } card)
+                    {
+                        <p class="admin-stop__line"><span class="admin-detail__label">Lời nhắn trên thiệp:</span> <span class="admin-detail__card">@card</span></p>
+                    }
+                    @if (stop.HidePrices)
+                    {
+                        <p class="admin-stop__line admin-stop__flag">Ẩn giá: không để hóa đơn có giá trong hộp quà.</p>
+                    }
+                    @if (stop.CollectVnd > 0)
+                    {
+                        <p class="admin-stop__line admin-stop__flag">Thu khi giao: @Vnd.Format(stop.CollectVnd)</p>
+                    }
+                    @if (stop.TrackingCode is { } tracking)
+                    {
+                        <p class="admin-stop__line"><span class="admin-detail__label">Mã vận đơn:</span> @tracking</p>
+                    }
+                    @if (stop.AdminNote is { } note)
+                    {
+                        <p class="admin-stop__line"><span class="admin-detail__label">Ghi chú:</span> @note</p>
+                    }
+                </article>
+            }
+        </section>
+    }
+</div>

@@ -1,0 +1,60 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminReviewsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Đánh giá";
+    ViewData["AdminNav"] = AdminNav.Reviews.Key;
+    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
+}
+
+@* The reviews (F30, wave 4b; mockup 08): three tabs and one card per review with an approve and a hide button. *@
+<div class="admin-orders">
+    <div class="admin-orders__head">
+        <h1 class="admin-title">Đánh giá</h1>
+        <div class="admin-days" role="group" aria-label="Trạng thái">
+            <a class="admin-days__chip" href="@Model.TabLink(ReviewStatus.Pending)" aria-current="@(Model.Tab == ReviewStatus.Pending ? "true" : null)">Chờ duyệt (@Model.Counts.Pending)</a>
+            <a class="admin-days__chip" href="@Model.TabLink(ReviewStatus.Approved)" aria-current="@(Model.Tab == ReviewStatus.Approved ? "true" : null)">Đã duyệt (@Model.Counts.Approved)</a>
+            <a class="admin-days__chip" href="@Model.TabLink(ReviewStatus.Hidden)" aria-current="@(Model.Tab == ReviewStatus.Hidden ? "true" : null)">Đã ẩn (@Model.Counts.Hidden)</a>
+        </div>
+    </div>
+
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
+
+    @if (Model.Rows.Count == 0)
+    {
+        <section class="card admin-empty" aria-labelledby="empty-title">
+            <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+            <h2 class="admin-empty__title" id="empty-title">Không có đánh giá nào ở mục này</h2>
+            <p class="admin-empty__text">Khách đã nhận hàng viết đánh giá ngay trên trang món hàng. Đánh giá mới vào mục Chờ duyệt.</p>
+        </section>
+    }
+    else
+    {
+        <ul class="admin-reviews">
+            @foreach (var row in Model.Rows)
+            {
+                <li class="card admin-review">
+                    <div class="admin-review__body">
+                        <p class="admin-review__head"><strong>@row.AuthorName</strong> <span class="admin-review__stars" aria-hidden="true">@Stars(row.Rating)</span><span class="visually-hidden">@row.Rating trên 5 sao</span> <span class="admin-hint">về <a href="@SiteLinks.Item(row.ItemSlug)">@row.ItemName</a> · @row.OrderNumber · @VnDate.Stamp(row.CreatedAt)</span></p>
+                        <p class="admin-review__text">@row.Text</p>
+                    </div>
+                    <div class="admin-review__actions">
+                        <form method="post" action="@SiteLinks.AdminReviewDecidePath(row.Id)" asp-antiforgery="true">
+                            <input type="hidden" name="tab" value="@AdminReviews.StatusKey(Model.Tab)">
+                            <input type="hidden" name="to" value="approved">
+                            <button type="submit" class="btn btn--primary" disabled="@(row.Status == ReviewStatus.Approved)">Duyệt</button>
+                        </form>
+                        <form method="post" action="@SiteLinks.AdminReviewDecidePath(row.Id)" asp-antiforgery="true">
+                            <input type="hidden" name="tab" value="@AdminReviews.StatusKey(Model.Tab)">
+                            <input type="hidden" name="to" value="hidden">
+                            <button type="submit" class="btn btn--outline" disabled="@(row.Status == ReviewStatus.Hidden)">Ẩn</button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

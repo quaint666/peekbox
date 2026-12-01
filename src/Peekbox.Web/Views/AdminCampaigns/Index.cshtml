@@ -1,0 +1,72 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model AdminCampaignsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chiến dịch theo dịp";
+    ViewData["AdminNav"] = AdminNav.Campaigns.Key;
+    ViewData["Wide"] = true;
+    var selectedId = Model.Selected?.Id;
+}
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
+
+@* The season campaigns (wave 4a; mockup 04, reduced): the list reuses the orders screen's layout and phone cards. *@
+<div class="admin-orders">
+    <div class="admin-orders__head">
+        <div>
+            <h1 class="admin-title">Chiến dịch theo dịp</h1>
+            <p class="admin-lead">Mỗi dịp có thời gian hoạt động, dải thông báo và hạn nhận đơn giao. Dải thông báo tự hiện trong thời gian chạy.</p>
+        </div>
+        <a class="btn btn--primary" href="@(SiteLinks.AdminCampaignsPath + "?create=true")">Tạo chiến dịch</a>
+    </div>
+
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+
+    <div class="admin-orders__body">
+        @if (Model.Rows.Count == 0)
+        {
+            <section class="card admin-empty" aria-labelledby="empty-title">
+                <span class="admin-empty__icon"><img src="~/images/logo/peekbox-mark-sage.svg" alt="" width="40" height="36"></span>
+                <h2 class="admin-empty__title" id="empty-title">Chưa có chiến dịch nào</h2>
+                <p class="admin-empty__text">Khi chưa có chiến dịch, dải thông báo (nếu có) vẫn theo cấu hình cũ. Từ chiến dịch đầu tiên, chỉ chiến dịch đang chạy mới hiện dải thông báo.</p>
+            </section>
+        }
+        else
+        {
+            <div class="card admin-list">
+                <table class="admin-table">
+                    <caption class="visually-hidden">Danh sách chiến dịch</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Chiến dịch</th>
+                            <th scope="col">Dịp</th>
+                            <th scope="col">Thời gian hoạt động</th>
+                            <th scope="col" class="admin-table__num">Giao hàng đến</th>
+                            <th scope="col">Tình trạng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            var campaign = row.Campaign;
+                            <tr class="admin-row@(campaign.Id == selectedId ? " admin-row--open" : "")">
+                                <th scope="row" class="admin-row__code"><a href="@Model.Link(campaign.Id)" aria-current="@(campaign.Id == selectedId ? "true" : null)">@campaign.Name</a></th>
+                                <td class="admin-row__name">@(SettingsStore.Occasions.Value.GetValueOrDefault(campaign.OccasionId)?.Name ?? campaign.OccasionId)</td>
+                                <td class="admin-row__pay">@VnDate.Day(campaign.StartDate) – @VnDate.Day(campaign.EndDate)</td>
+                                <td class="admin-table__num admin-row__total">@(campaign.DeliverUntil is { } until ? VnDate.Day(until) : "Không giới hạn")</td>
+                                <td class="admin-row__status"><span class="badge admin-status @(row.State == CampaignState.Running ? "admin-status--preparing" : row.State == CampaignState.Upcoming ? "admin-status--delivering" : "admin-status--delivered")">@AdminCampaigns.StateLabel(row.State)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.FormOpen)
+        {
+            <partial name="_Edit" model="Model" />
+        }
+    </div>
+</div>

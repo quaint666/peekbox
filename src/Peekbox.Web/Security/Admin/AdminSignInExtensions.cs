@@ -9,7 +9,7 @@ namespace Peekbox.Web.Security.Admin;
 // The framework's Identity library does the hard parts (password hashing, roles, the security stamp); our own pages are
 // everything a person sees; AdminLockout counts wrong passwords atomically; AdminCookieEvents reads the role and the on/off
 // flag from the database on every request. The cookie is a session cookie (gone when the browser closes), HttpOnly, Secure
-// whenever the request is https (ForwardedHeaders makes that true behind the proxy), SameSite Strict, and an hour long counted
+// always with the "__Host-" name (CookieNames), SameSite Strict, and an hour long counted
 // from the last request.
 public static class AdminSignInExtensions
 {
@@ -50,9 +50,10 @@ public static class AdminSignInExtensions
         services.AddAuthentication(IdentityConstants.ApplicationScheme)
             .AddCookie(IdentityConstants.ApplicationScheme, options =>
             {
-                options.Cookie.Name = "Peekbox.Admin";
+                options.Cookie.Name = CookieNames.Admin;
                 options.Cookie.HttpOnly = true;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.Path = "/";
                 options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict;
                 options.ExpireTimeSpan = TimeSpan.FromHours(1);
                 options.SlidingExpiration = true;

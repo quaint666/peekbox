@@ -59,14 +59,31 @@ CSS with tokens; there is no React, no bundler and no Tailwind)
    same moment; a method the address does not take (405, and HEAD); a value that cannot be bound, in a form and in an
    address. Run these as Production, where an exception is a status and not an exception thrown into the test.
 6. **Security and good practice.** No `Html.Raw` and no `innerHTML`, the content security policy, the anti-forgery
-   token on every POST, secret tokens, rate limits, what the logs contain in Production, no `any` and no unchecked type
-   assertions in TypeScript, the analyzer and compiler settings in `Directory.Build.props`.
+   token on every POST, the cross-site check before it (`FetchMetadataCheck`), every cookie a Secure `__Host-` cookie,
+   secret tokens, rate limits, what the logs contain in Production (no buyer's name, address or phone), no `any` and no
+   unchecked type assertions in TypeScript, the analyzer and compiler settings in `Directory.Build.props`.
 7. **Repository, docs and mockups.** README, `docs/*`, `content/README.md`, `design/README.md` and
    `design/design-notes.md` against what is built; the sitemap against the real routes; `docs/frontend-plan.md` milestone
    rows against the F-numbers actually built.
+8. **Security scanning and dependencies.** Open code-scanning alerts (CodeQL runs as the repository's *default setup*, not
+   as a workflow: an advanced workflow cannot upload while it is on), vulnerable NuGet or npm packages, workflow actions
+   pinned by commit. Dependabot covers every package system in use (Actions, NuGet, npm, Docker); its ignore rules match
+   `docs/decisions.md`; digest pins still update.
+9. **The browser floor.** The oldest supported browser is in `docs/decisions.md` (2026-11-21, iOS raised 2026-11-30); check every feature in use
+   against it with `@mdn/browser-compat-data` and `web-features`, and say what a browser below it sees.
+10. **Errors the page throws.** Open every page in Chromium, Firefox and WebKit and read the console and `pageerror`
+    events: a script error on a form or a view transition is a finding even when nothing looks wrong. Also stop the
+    database and open a page with a hamper cookie: the error page must still show, with its code.
+11. **Test runner and warnings.** The tests run on the current runner without suppressed warnings; each test that passes
+    without the code it tests is a finding (break the code on purpose).
+12. **What runs where.** `docs/backup-and-restore.md` against the homelab's runbook (`~/ansible-homelab/docs/peekbox_operations_runbook.md`,
+    read-only): staging's settings, the start-up warnings the log prints, what a restore brings back. A doc that disagrees
+    with the homelab is reported, not silently edited.
 
-**Deployment items** (keep listing them until they are fixed): forwarded headers (without them every visitor shares the
-proxy's rate-limit bucket and the hamper cookie is not marked Secure), `AllowedHosts`, a health endpoint, the log level.
+**Deployment items** (keep listing them until they are fixed): forwarded headers (`ForwardedHeaders__Hops` matches the
+proxies in front, staging 2; without it the app sees plain http and its form pages fail), `Site__BaseUrl`, `AllowedHosts`,
+a health endpoint, the log level and what the logs contain, the data-protection keys (in the database), migrations before
+start, a restore that has been run.
 
 ## How to check (evidence, not memory)
 
@@ -110,7 +127,7 @@ proxy's rate-limit bucket and the hamper cookie is not marked Secure), `AllowedH
 ## What the report looks like
 
 1. **Summary.** An overall score out of 10 and the top 3 fixes, plus what must happen before any deployment.
-2. **Findings by area** (the seven above). For each: the severity (Critical / Warning / Suggestion), the file and
+2. **Findings by area** (the twelve above). For each: the severity (Critical / Warning / Suggestion), the file and
    line, the problem, the evidence, and the corrected code.
 3. **Order of work.** Numbered batches, each one commit, smallest risk first: dead code, then bugs, then one source per
    value, then CSS, then docs, then deployment.

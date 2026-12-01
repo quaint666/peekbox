@@ -1,0 +1,55 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Security.Admin
+@model AdminUsersViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tài khoản nhân viên";
+    ViewData["AdminNav"] = AdminNav.Users.Key;
+    ViewData["Wide"] = true;
+    var selectedId = Model.Selected?.Id;
+}
+
+@* The people who can sign in (F59, Owner only). Same layout as the orders screen: a list, and the open person beside it. *@
+<div class="admin-orders">
+    <div class="admin-orders__head">
+        <h1 class="admin-title">Tài khoản nhân viên</h1>
+        <a class="btn btn--primary" href="@(SiteLinks.AdminUsersPath + "?create=true")">Thêm người mới</a>
+    </div>
+
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
+
+    <div class="admin-orders__body">
+        <div class="card admin-list">
+            <table class="admin-table">
+                <caption class="visually-hidden">Danh sách tài khoản</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Tên đăng nhập</th>
+                        <th scope="col">Tên hiển thị</th>
+                        <th scope="col">Vai trò</th>
+                        <th scope="col">Tạo ngày</th>
+                        <th scope="col">Tình trạng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr class="admin-row@(row.Id == selectedId ? " admin-row--open" : "")">
+                            <th scope="row" class="admin-row__code"><a href="@Model.Link(row.Id)" aria-current="@(row.Id == selectedId ? "true" : null)">@row.UserName</a></th>
+                            <td class="admin-row__name">@row.DisplayName</td>
+                            <td class="admin-row__pay">@AdminRoles.Label(row.Role)</td>
+                            <td class="admin-table__num admin-row__total">@VnDate.Day(DateOnly.FromDateTime(row.CreatedAt.ToOffset(TimeSpan.FromHours(7)).DateTime))</td>
+                            <td class="admin-row__status"><span class="badge admin-status @(row.IsActive ? "admin-status--preparing" : "admin-status--delivered")">@(row.IsActive ? "Đang hoạt động" : "Đã tắt")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.FormOpen)
+        {
+            <partial name="_Edit" model="Model" />
+        }
+    </div>
+</div>

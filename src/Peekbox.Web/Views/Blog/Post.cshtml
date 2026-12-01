@@ -6,6 +6,10 @@
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Blog), Crumbs.Here(post.Title));
 }
 
+@section Head {
+    <partial name="_ShareTags" model="new ShareTags(post.Title, post.Excerpt, post.Cover, SiteLinks.BlogPost(post.Slug))" />
+}
+
 @section Styles {
     <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
 }

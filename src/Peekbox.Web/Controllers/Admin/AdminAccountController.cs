@@ -9,7 +9,7 @@ namespace Peekbox.Web.Controllers.Admin;
 
 // The signed-in person's own account (F68 and the account screen of F59): change the password, and sign out of every device.
 // /admin leads to the orders. The 2-step code card of the mockup comes with its own change.
-public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AdminLockout lockout, TimeProvider clock) : AdminControllerBase
+public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AdminLockout lockout, TimeProvider clock, AdminTotp totp) : AdminControllerBase
 {
     private const string NoticeKey = "adminNotice";
 
@@ -18,7 +18,7 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
 
     [HttpGet(SiteLinks.AdminAccountPath)]
     [HttpHead(SiteLinks.AdminAccountPath)]
-    public IActionResult Account() => View("Account", Page(null));
+    public async Task<IActionResult> Account() => View("Account", await PageAsync(null));
 
     // Signed in, but the role is not enough for the screen asked for.
     [HttpGet(SiteLinks.AdminAccessDeniedPath)]
@@ -33,22 +33,22 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
     {
         if (string.IsNullOrEmpty(currentPassword) || string.IsNullOrEmpty(newPassword) || string.IsNullOrEmpty(confirmPassword))
         {
-            return View("Account", Page("Nhập mật khẩu hiện tại và mật khẩu mới hai lần."));
+            return View("Account", await PageAsync("Nhập mật khẩu hiện tại và mật khẩu mới hai lần."));
         }
 
         if (currentPassword.Length > AdminSignInExtensions.PasswordMaxLength || newPassword.Length > AdminSignInExtensions.PasswordMaxLength)
         {
-            return View("Account", Page($"Mật khẩu dài tối đa {AdminSignInExtensions.PasswordMaxLength} ký tự."));
+            return View("Account", await PageAsync($"Mật khẩu dài tối đa {AdminSignInExtensions.PasswordMaxLength} ký tự."));
         }
 
         if (newPassword != confirmPassword)
         {
-            return View("Account", Page("Hai mật khẩu mới không giống nhau."));
+            return View("Account", await PageAsync("Hai mật khẩu mới không giống nhau."));
         }
 
         if (newPassword == currentPassword)
         {
-            return View("Account", Page("Mật khẩu mới phải khác mật khẩu hiện tại."));
+            return View("Account", await PageAsync("Mật khẩu mới phải khác mật khẩu hiện tại."));
         }
 
         var user = await users.GetUserAsync(User);
@@ -68,7 +68,7 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
         {
             return await lockout.RecordFailureAsync(user.Id) is not null
                 ? LocalRedirect(SiteLinks.AdminLoginPath)
-                : View("Account", Page("Mật khẩu hiện tại không đúng."));
+                : View("Account", await PageAsync("Mật khẩu hiện tại không đúng."));
         }
 
         await lockout.ResetAsync(user.Id);
@@ -76,7 +76,7 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
         var changed = await users.ChangePasswordAsync(user, currentPassword, newPassword);
         if (!changed.Succeeded)
         {
-            return View("Account", Page(string.Join(" ", changed.Errors.Select(e => e.Description))));
+            return View("Account", await PageAsync(string.Join(" ", changed.Errors.Select(e => e.Description))));
         }
 
         // A new password changes the security stamp, which ends every other session; this one stays.
@@ -99,6 +99,15 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
         return LocalRedirect(SiteLinks.AdminLoginPath);
     }
 
-    private AdminAccountViewModel Page(string? passwordError) =>
-        new(DisplayName, RoleLabel, User.Identity?.Name ?? "", passwordError, TempData[NoticeKey] as string);
+    // The 2-step card (wave 4c) is only for an Owner: the others never see it.
+    private async Task<AdminAccountViewModel> PageAsync(string? passwordError)
+    {
+        TwoStepState? twoStep = null;
+        if (User.IsInRole(AdminRoles.Owner) && await users.GetUserAsync(User) is { } me)
+        {
+            twoStep = new TwoStepState(true, totp.Available, me.TotpEnabledAt is not null, me.TotpEnabledAt, me.TotpEnabledAt is null ? 0 : await totp.RecoveryLeftAsync(me.Id));
+        }
+
+        return new(DisplayName, RoleLabel, User.Identity?.Name ?? "", passwordError, TempData[NoticeKey] as string, twoStep, TempData["adminTwoStepError"] as string);
+    }
 }

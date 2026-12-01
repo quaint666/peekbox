@@ -9,8 +9,22 @@ public enum DateProblem { None, Invalid, TooEarly, TooLate }
 
 // The rules for the budget and the delivery date on /builder, written once (decisions in issue #35).
 // "Today" comes from the clock that is passed in, so the tests can pick any day.
-public sealed class BuilderLimits(TimeProvider clock)
+public sealed class BuilderLimits
 {
+    private readonly TimeProvider clock;
+    private readonly SettingsStore? store;
+
+    // The tests build it with a clock alone (the rule is then the default one: tomorrow, no time of day).
+    public BuilderLimits(TimeProvider clock) : this(clock, null)
+    {
+    }
+
+    public BuilderLimits(TimeProvider clock, SettingsStore? store)
+    {
+        this.clock = clock;
+        this.store = store;
+    }
+
     // Vietnam has no daylight saving, so a fixed offset is enough and needs no time zone database on the server.
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
 
@@ -18,9 +32,29 @@ public sealed class BuilderLimits(TimeProvider clock)
 
     public DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(VietnamOffset).DateTime);
 
-    public DateOnly Earliest => Today.AddDays(1);
+    // The first delivery day (wave 4a): the days ahead of the delivery rule, one more once the time of day of the rule has passed in
+    // Vietnam. With no saved rule, tomorrow.
+    public DateOnly Earliest
+    {
+        get
+        {
+            var rule = store?.Current.Rule ?? DeliveryRuleInfo.Default;
+            var now = clock.GetUtcNow().ToOffset(VietnamOffset);
+            var days = rule.MinDaysAhead + (rule.Cutoff is { } cutoff && TimeOnly.FromDateTime(now.DateTime) >= cutoff ? 1 : 0);
+            return Today.AddDays(days);
+        }
+    }
 
-    public DateOnly Latest => Today.AddYears(1);
+    // The last delivery day: a year ahead, or the "deliver until" day of the campaign running now (wave 4a) when that is not before the
+    // first delivery day (a cap before it would leave no day to choose, so it is then ignored).
+    public DateOnly Latest
+    {
+        get
+        {
+            var year = Today.AddYears(1);
+            return store?.RunningOn(Today)?.DeliverUntil is { } until && until >= Earliest && until < year ? until : year;
+        }
+    }
 
     // Items can be chosen once a delivery date is saved (the budget is always saved with it) and that date can still be
     // delivered: tomorrow or later. The builder and the item page both ask this.

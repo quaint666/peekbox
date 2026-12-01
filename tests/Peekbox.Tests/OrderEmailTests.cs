@@ -42,7 +42,7 @@ public class OrderEmailBuildTests
         Assert.Equal(("ten@example.com", "Đơn hàng PEEK000123 đã được ghi nhận"), (mail.To, mail.Subject));
         foreach (var line in new[]
         {
-            "Xin chào Nguyễn Văn A,",
+            "Xin chào,",
             "Đơn hàng PEEK000123 đã được ghi nhận.",
             "- Trà sen × 2: 360.000đ",
             "- Bánh quy bơ: 40.000đ",
@@ -51,8 +51,6 @@ public class OrderEmailBuildTests
             "Phí giao hàng: 25.000đ",
             "Tổng cộng: 465.000đ",
             "Giao ngày: 15/01/2027, sáng 8:00 – 12:00",
-            "Người nhận: Trần Thị B, 0900 111 111",
-            "Địa chỉ: 12 đường mẫu, Phường Bến Nghé",
             "Thanh toán: Trả tiền mặt khi nhận hàng, chưa thu tiền",
             "https://peekbox.example/orders/tok-123",   // one slash, although the origin ended with one
             "Cần giúp? Gọi 0900 000 001 hoặc viết tới hello@peekbox.example (hỗ trợ 7:00 – 21:30).",
@@ -65,10 +63,59 @@ public class OrderEmailBuildTests
         Assert.DoesNotContain("Lời nhắn", mail.Body);
         Assert.DoesNotContain("Gói quà", mail.Body);
         Assert.DoesNotContain("//orders", mail.Body);
+        Assert.Equal("order-confirmation/PEEK000123", mail.IdempotencyKey);
+    }
+
+    // Decision 2026-12-01: with a real sender, text the buyer typed must never go out under the shop's name to any address.
+    [Fact]
+    public void The_buyers_email_holds_nothing_the_buyer_typed()
+    {
+        var order = SomeOrder();
+        order.SenderName = "TYPED-SENDER";
+        order.RecipientName = "TYPED-RECIPIENT";
+        order.RecipientPhone = "0977123456";
+        order.SenderPhone = "0966123456";
+        order.Street = "TYPED-STREET";
+        order.CardMessage = "TYPED-CARD http://phishing.example";
+
+        var mail = OrderEmail.Build(order, "https://peekbox.example", Shop);
+
+        foreach (var typed in new[] { "TYPED", "phishing", "977 123", "966 123", "0977", "0966" })
+        {
+            Assert.DoesNotContain(typed, mail.Subject + mail.Body);
+        }
     }
 
     [Fact]
-    public void A_code_a_card_message_and_hidden_prices_are_in_the_email_and_the_prices_stay()
+    public void The_shop_notice_has_the_whole_order_with_what_was_typed()
+    {
+        var order = SomeOrder();
+        order.CardMessage = "Chúc mừng";
+
+        var mail = OrderEmail.BuildShopNotice(order, "https://peekbox.example", "shop@peekbox.example");
+
+        Assert.Equal(("shop@peekbox.example", "Đơn hàng mới PEEK000123"), (mail.To, mail.Subject));
+        foreach (var line in new[]
+        {
+            "Người đặt: Nguyễn Văn A, 0900 000 000, ten@example.com",
+            "Người nhận: Trần Thị B, 0900 111 111",
+            "Địa chỉ: 12 đường mẫu, Phường Bến Nghé",
+            "Lời nhắn trên thiệp: Chúc mừng",
+            "- Trà sen × 2: 360.000đ",
+            "Tổng cộng: 465.000đ",
+            "https://peekbox.example/orders/tok-123",
+        })
+        {
+            Assert.Contains(line, mail.Body);
+        }
+
+        Assert.Equal("order-shop/PEEK000123", mail.IdempotencyKey);
+        order.SenderEmail = "";
+        Assert.Contains("0900 000 000, không nhập email", OrderEmail.BuildShopNotice(order, "https://peekbox.example", "s@x.vn").Body);
+    }
+
+    [Fact]
+    public void A_code_and_hidden_prices_are_in_the_email_the_card_message_is_not_and_the_prices_stay()
     {
         var order = SomeOrder();
         order.CouponCode = "CHAO10";
@@ -81,7 +128,7 @@ public class OrderEmailBuildTests
 
         Assert.Contains("Mã CHAO10: −40.000đ", body);
         Assert.Contains("Tổng cộng: 425.000đ", body);
-        Assert.Contains("Lời nhắn trên thiệp: Chúc mừng\nsinh nhật!", body);
+        Assert.DoesNotContain("Chúc mừng", body);   // the card message is the buyer's text: it stays on the order page
         Assert.Contains("Gói quà: giá được ẩn bên trong hộp quà.", body);
         Assert.Contains("- Trà sen × 2: 360.000đ", body);   // the buyer still sees the prices (decision 2026-11-11)
     }
@@ -109,15 +156,44 @@ public class OrderEmailBuildTests
     }
 
     [Fact]
-    public async Task The_stand_in_writes_the_email_to_the_log_and_sends_nothing()
+    public async Task The_stand_in_writes_the_email_to_the_log_and_sends_nothing_when_LogBody_is_on()
     {
         var logger = new ListLogger();
 
-        await new LogEmailSender(logger).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"));
+        await new LogEmailSender(logger, logBody: true).SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung\ndòng hai"));
 
         var line = Assert.Single(logger.Lines);
         Assert.StartsWith("Information: Email (stand-in, not sent) to ten@example.com: Chủ đề", line);
         Assert.Contains("Nội dung\ndòng hai", line);
+    }
+
+    [Theory]
+    [InlineData("ten@example.com", "example.com")]
+    [InlineData("a@b@c.vn", "c.vn")]
+    [InlineData("no-at-sign", "(no domain)")]
+    [InlineData("ends@", "(no domain)")]
+    public async Task With_LogBody_off_the_log_keeps_no_name_address_or_text(string to, string domain)
+    {
+        var logger = new ListLogger();
+
+        await new LogEmailSender(logger, logBody: false).SendAsync(new EmailMessage(to, "Chủ đề", "Nguyễn Văn A, 12 Lê Lợi, 0912345678"));
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Contains($"to an address at {domain}: Chủ đề", line);
+        Assert.DoesNotContain("Nguyễn", line);
+        Assert.DoesNotContain("Lê Lợi", line);
+        Assert.DoesNotContain("0912345678", line);
+        Assert.DoesNotContain(to.Split('@')[0] + "@", line);
+    }
+
+    [Fact]
+    public void The_log_text_is_off_in_the_shipped_settings_and_on_in_development()
+    {
+        var shipped = File.ReadAllText(Path.Combine(RepoRoot.Path, "src", "Peekbox.Web", "appsettings.json"));
+        var development = File.ReadAllText(Path.Combine(RepoRoot.Path, "src", "Peekbox.Web", "appsettings.Development.json"));
+
+        Assert.DoesNotContain("LogBody", shipped);   // absent means off
+        Assert.Matches(@"""LogBody"":\s*true", development);
     }
 }
 
@@ -210,7 +286,7 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
             var mail = Assert.Single(kept.Sent);
             Assert.Equal("ten@example.com", mail.To);
             Assert.Matches("^Đơn hàng PEEK[0-9]{6} đã được ghi nhận$", mail.Subject);
-            Assert.Contains($"http://localhost{location}", mail.Body);   // the test server's own address, and the page the checkout opened
+            Assert.Contains($"https://localhost{location}", mail.Body);   // the test server's own address, and the page the checkout opened
             Assert.Contains("Tổng cộng: 245.000đ", mail.Body);   // 180.000 + 40.000 packaging + 25.000 delivery
         }
         finally
@@ -259,6 +335,81 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
     }
 
     [Fact]
+    public async Task An_order_without_an_email_sends_the_buyer_nothing_and_its_page_says_how_to_find_it_again()
+    {
+        var stock = await StockAsync();
+        try
+        {
+            var kept = new KeptEmails();
+            await using var factory = With(kept);
+            var (visitor, form) = await ReadyAsync(factory, email: null);
+
+            var response = await visitor.PostAsync("/checkout", form);
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Empty(kept.Sent);
+            var page = WebUtility.HtmlDecode(await fixture.Client(factory).GetStringAsync(response.Headers.Location!.OriginalString));
+            Assert.Contains("Bạn chưa nhập email nên chúng tôi không gửi email xác nhận.", page);
+            Assert.Contains("Tra cứu đơn hàng", page);
+        }
+        finally
+        {
+            await TestOrders.RestoreStockAsync(fixture, stock);
+        }
+    }
+
+    [Fact]
+    public async Task With_a_shop_address_set_the_shop_gets_a_notice_too_and_a_failure_of_one_email_does_not_stop_the_other()
+    {
+        var stock = await StockAsync();
+        try
+        {
+            var kept = new KeptEmails();
+            await using var factory = With(kept, ("Email:ShopNotificationTo", "shop@peekbox.example"));
+            var (visitor, form) = await ReadyAsync(factory);
+
+            await visitor.PostAsync("/checkout", form);
+
+            Assert.Equal(["ten@example.com", "shop@peekbox.example"], kept.Sent.Select(m => m.To));
+            Assert.Matches("^Đơn hàng mới PEEK[0-9]{6}$", kept.Sent[1].Subject);
+            Assert.Contains("12 đường mẫu", kept.Sent[1].Body);
+            Assert.DoesNotContain("12 đường mẫu", kept.Sent[0].Body);
+
+            var broken = new FailsFirst();
+            await using var failing = With(broken, ("Email:ShopNotificationTo", "shop@peekbox.example"));
+            var (visitor2, form2) = await ReadyAsync(failing);
+            await visitor2.PostAsync("/checkout", form2);
+            Assert.Equal(["shop@peekbox.example"], broken.Sent.Select(m => m.To));
+        }
+        finally
+        {
+            await TestOrders.RestoreStockAsync(fixture, stock);
+        }
+    }
+
+    private sealed class FailsFirst : IEmailSender
+    {
+        private int _calls;
+
+        public List<EmailMessage> Sent { get; } = [];
+
+        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _calls) == 1)
+            {
+                throw new InvalidOperationException("the first one fails");
+            }
+
+            lock (Sent)
+            {
+                Sent.Add(message);
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
     public async Task A_sender_that_fails_does_not_fail_the_order()
     {
         var stock = await StockAsync();
@@ -296,7 +447,7 @@ public class OrderEmailSendingTests(PeekboxFixture fixture)
             Assert.EndsWith("/payment", response.Headers.Location?.OriginalString);
             var mail = Assert.Single(kept.Sent);
             Assert.Contains("Thanh toán: Thanh toán ZaloPay chưa thành công", mail.Body);
-            Assert.Contains("http://localhost/orders/", mail.Body);
+            Assert.Contains("https://localhost/orders/", mail.Body);
         }
         finally
         {

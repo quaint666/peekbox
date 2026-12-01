@@ -12,12 +12,16 @@
 }
 
 @* F49 (state): the ZaloPay payment did not go through. The order and its box are kept and nothing was charged. Two ways
-   on: try again, or pay the courier in cash. ZaloPay is a stand-in, so this page is reached by the test switch
-   (Payment:SimulateFailure). *@
+   on: try again, or pay the courier in cash. In Payment:Mode StandIn this page is reached by the test switch
+   (Payment:SimulateFailure); in ZaloPay mode, when ZaloPay could not be reached or refused to make the payment. *@
 <div class="order">
     <section class="alert order-banner" aria-labelledby="pay-title" role="alert">
         <h1 class="order-banner__title" id="pay-title"><partial name="_Icon" model='"x-circle"' />Thanh toán chưa thành công</h1>
         <p class="order-banner__text">
+            @if (ViewData["ZaloPayOn"] is true)
+            {
+                <text>Chưa kết nối được ZaloPay. </text>
+            }
             @if (stillFailed)
             {
                 <text>Lần thử lại này cũng chưa thành công. </text>
