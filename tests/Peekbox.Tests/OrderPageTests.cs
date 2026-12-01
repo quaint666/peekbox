@@ -11,7 +11,7 @@ using static Peekbox.Tests.TestDates;
 
 namespace Peekbox.Tests;
 
-// An order's page (F51): /orders/{token}. Orders are placed through OrderService. Seed: Trà sen 180.000 (Thương hiệu A,
+// An order's page (F51): /orders/{token}. Orders are placed through OrderService. Seed: Trà sen 180.000 (Trà Hiên Xưa,
 // 100 g, Hà Nội, expires 31/12/2027), hard box with bow 40.000; the first ring-1 ward costs 25.000. Every test puts
 // the stock back.
 [Collection(DatabaseCollection.Name)]
@@ -56,7 +56,7 @@ public class OrderPageTests(PeekboxFixture fixture)
             Assert.Single(Regex.Matches(steps, "order-steps__step--done"));
             Assert.Contains("Thanh toán: <strong>Đã thanh toán qua ZaloPay (mô phỏng)</strong>", html);
 
-            Assert.Contains("<span class=\"order-line__name\">Trà sen</span> <span class=\"order-line__meta meta\">Thương hiệu A · 100 g · Xuất xứ Hà Nội · HSD 12/2027</span>", html);
+            Assert.Contains("<span class=\"order-line__name\">Trà sen</span> <span class=\"order-line__meta meta\">Trà Hiên Xưa · 100 g · Xuất xứ Hà Nội · HSD 12/2027</span>", html);
             Assert.Contains("<span class=\"order-line__each\">2 × 180.000đ</span> <strong>360.000đ</strong>", html);
             Assert.Contains("src=\"/images/products/tra-sen.webp\"", html);
             Assert.Contains("<li class=\"order-line order-line--packaging\"><span>Hộp cứng có nơ</span><strong>40.000đ</strong></li>", html);

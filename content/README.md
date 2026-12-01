@@ -18,7 +18,7 @@ The site is **Vietnamese only** (decided 2026-11-11). The English text in these 
 
 ## Things to know before using any of it
 
-- **Brands are placeholders** ("Thương hiệu A" to "H"). **Prices, stock and product descriptions are samples.** Product names and origins are plausible guesses, not sourced facts. Check them before launch.
+- **Brands are invented** (25 fictional names, one product family each). **Prices, stock and product descriptions are samples.** Product names and origins are plausible guesses, not sourced facts. Check them before launch.
 - **Photos are AI-generated placeholders** (in `src/Peekbox.Web/wwwroot/images/`) with plain, unprinted packaging. The site copies are lossy WebP at about 508 px; the full-size PNG originals are in the handoff zip, not in the repo. They are fine for the design and a demo. A shop that promises trust needs real photos of the real products. Say "AI-generated" wherever they are used.
 - **Items in [BRACKETS]** are facts that only the team knows (company name, address, refund window, dates, contact details). Fill them in.
 - **Blog posts and legal text are general guidance, not professional or legal advice.** Have a person review them before real use.

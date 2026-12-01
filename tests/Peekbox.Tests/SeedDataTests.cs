@@ -47,6 +47,25 @@ public class SeedDataTests
         }
     }
 
+    // The brands are invented names, one product family each: no placeholder is left, and a brand
+    // that holds a single item (a typo that split one brand in two) is caught.
+    [Fact]
+    public void Every_item_has_a_real_brand_name_and_no_brand_stands_alone()
+    {
+        var products = Original()["products"]!.AsArray().Select(p => p!.AsObject()).ToList();
+
+        foreach (var p in products)
+        {
+            var brand = (string)p["brand"]!;
+            Assert.False(string.IsNullOrWhiteSpace(brand), $"{p["slug"]} has no brand");
+            Assert.DoesNotMatch(@"^(Thương hiệu|Brand) [A-Z]$", brand);
+            Assert.Equal(brand, (string)p["brand_en"]!);
+        }
+
+        foreach (var group in products.GroupBy(p => (string)p["brand"]!))
+            Assert.True(group.Count() >= 2, $"{group.Key} has one item only");
+    }
+
     // The same for packaging.json: a missing key stops the load instead of becoming a free, nameless packaging.
     [Fact]
     public void A_missing_key_inside_the_first_packaging_stops_the_load()
