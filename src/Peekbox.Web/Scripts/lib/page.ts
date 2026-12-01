@@ -6,7 +6,7 @@
 // left the builder's buttons dead until the browser itself gave up, minutes later.
 const TIMEOUT_MS = 10_000;
 
-export interface FetchedPage {
+interface FetchedPage {
   page: Document;
   // True when the server answered with a redirect: a form post always does; a plain GET does only when the page
   // cannot be shown any more (checkout.ts then leaves the page as it is).

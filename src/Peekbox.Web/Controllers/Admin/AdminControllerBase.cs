@@ -12,6 +12,8 @@ namespace Peekbox.Web.Controllers.Admin;
 [Authorize(Policy = AdminPolicies.AnyStaff)]
 public abstract class AdminControllerBase : Controller
 {
+    protected int UserId => AdminClaims.UserId(User);
+
     protected string DisplayName => User.FindFirstValue(AdminClaims.DisplayName) ?? "";
 
     // Writes one line of the audit log (wave 4a) for a change that just succeeded.

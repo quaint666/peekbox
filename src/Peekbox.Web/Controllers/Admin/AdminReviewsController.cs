@@ -35,8 +35,7 @@ public class AdminReviewsController(AdminReviews reviews) : AdminControllerBase
             return LocalRedirect(back);
         }
 
-        _ = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
-        var (outcome, summary) = await reviews.DecideAsync(id, target.Value, userId, cancellationToken);
+        var (outcome, summary) = await reviews.DecideAsync(id, target.Value, UserId, cancellationToken);
         switch (outcome)
         {
             case ReviewDecision.Done:

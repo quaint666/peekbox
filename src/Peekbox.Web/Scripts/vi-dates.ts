@@ -48,7 +48,7 @@ function calendarIcon(): SVGElement {
   return svg;
 }
 
-export function enhance(native: HTMLInputElement): void {
+function enhance(native: HTMLInputElement): void {
   if (native.dataset.vi === 'on' || native.type !== 'date') {
     return;
   }

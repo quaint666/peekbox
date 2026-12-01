@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
+using Peekbox.Web.Security.Admin;
 
 namespace Peekbox.Web.Services;
 
@@ -81,11 +82,10 @@ public sealed class AdminAudit(PeekboxDbContext db, TimeProvider clock, ILogger<
     {
         try
         {
-            _ = int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
             db.AdminAudit.Add(new AdminAuditEntry
             {
                 At = clock.GetUtcNow(),
-                UserId = userId,
+                UserId = AdminClaims.UserId(user),
                 UserName = Cut(user.Identity?.Name ?? "?", AdminUser.UserNameMaxLength),
                 Action = action,
                 Target = Cut(target, 100),

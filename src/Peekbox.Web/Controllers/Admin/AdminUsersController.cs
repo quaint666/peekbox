@@ -13,7 +13,7 @@ namespace Peekbox.Web.Controllers.Admin;
 // The people who can sign in to the admin (F59). Owner only. Nobody is deleted, only switched off; the last active Owner cannot be
 // demoted or switched off. A new person gets a password the Owner types (decision 2026-12-01: no forced change on first sign-in).
 [Authorize(Policy = AdminPolicies.OwnerOnly)]
-public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> userManager, AdminTotp totp) : AdminControllerBase
+public class AdminUsersController(AdminUsers adminUsers, AdminTotp totp) : AdminControllerBase
 {
     private const string NoticeKey = "adminUsersNotice";
     private const string ErrorKey = "adminUsersError";
@@ -90,7 +90,6 @@ public class AdminUsersController(AdminUsers adminUsers, UserManager<AdminUser> 
     {
         var rows = await adminUsers.ListAsync(cancellationToken);
         var selected = !creating && open is { } id ? rows.FirstOrDefault(r => r.Id == id) : null;
-        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var me);
-        return View("Index", new AdminUsersViewModel(rows, selected, creating, me, TempData[NoticeKey] as string, TempData[ErrorKey] as string, problems, typed, passwordProblems));
+        return View("Index", new AdminUsersViewModel(rows, selected, creating, UserId, TempData[NoticeKey] as string, TempData[ErrorKey] as string, problems, typed, passwordProblems));
     }
 }

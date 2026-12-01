@@ -4,10 +4,7 @@ namespace Peekbox.Web.Models;
 
 // An occasion page (F15): the occasion and its hampers, and the visitor's box when it
 // holds items (then "Dùng hộp này" asks first, state 31).
-public sealed record OccasionViewModel(OccasionPage Page, Box? Box)
-{
-    public bool BoxHasItems => Box is { Lines.Count: > 0 };
-}
+public sealed record OccasionViewModel(OccasionPage Page, Box? Box);
 
 // One hamper's "Dùng hộp này" control: the card, where the visitor comes back to (an occasion id, or "builder" for the
 // builder's "Hộp gợi ý"), the visitor's box (null or empty: no question), which copy of the control this is on the

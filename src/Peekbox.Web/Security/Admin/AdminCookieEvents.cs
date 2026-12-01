@@ -75,4 +75,7 @@ public static class AdminClaims
 {
     // Added by AdminCookieEvents on every request; never stored in the cookie.
     public const string DisplayName = "peekbox:display-name";
+
+    // The signed-in person's row id, the one way it is read (an admin page is behind the sign-in, so the claim is there; 0 is no row).
+    public static int UserId(ClaimsPrincipal user) => int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 }
