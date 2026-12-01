@@ -25,6 +25,14 @@
     else
     {
         <p class="reviews__summary"><strong class="reviews__avg">@Model.Stats.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong> trên 5 sao <span class="meta">(@Model.Stats.Count đánh giá)</span></p>
+        @* F63: how many reviews gave each number of stars (a meter for each, five at the top). *@
+        <ul class="reviews__bars" aria-label="Số đánh giá theo số sao">
+            @for (var star = 5; star >= 1; star--)
+            {
+                var n = Model.Stats.Stars[star - 1];
+                <li class="reviews__bar-row"><span class="reviews__bar-label">@star sao</span><meter class="reviews__bar" min="0" max="@Model.Stats.Count" value="@n" aria-label="@star sao: @n đánh giá"></meter><span class="reviews__bar-count">@n</span></li>
+            }
+        </ul>
         <ul class="reviews__list">
             @foreach (var review in Model.List)
             {

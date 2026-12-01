@@ -198,6 +198,26 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_rating_under_the_name_and_the_bars_in_the_box_say_the_same_numbers()
+    {
+        var none = System.Net.WebUtility.HtmlDecode(await new Visitor(fixture.Client()).PageAsync($"/items/{Slug}"));
+        Assert.Contains("<a class=\"item-rating__link item-rating__link--none\" href=\"#danh-gia\">Chưa có đánh giá</a>", none);
+        Assert.DoesNotContain("reviews__bars", none);
+
+        await ReviewAsync(ReviewStatus.Approved, 5);
+        await ReviewAsync(ReviewStatus.Approved, 5);
+        await ReviewAsync(ReviewStatus.Approved, 4);
+        await ReviewAsync(ReviewStatus.Pending, 1);   // not counted anywhere
+
+        var page = System.Net.WebUtility.HtmlDecode(await new Visitor(fixture.Client()).PageAsync($"/items/{Slug}"));
+
+        Assert.Contains("href=\"#danh-gia\" aria-label=\"4.7 trên 5 sao, 3 đánh giá. Xem đánh giá\"><span class=\"item-rating__star\" aria-hidden=\"true\">★</span> <strong>4.7</strong> <span>(3 đánh giá)</span></a>", page);
+        var bars = System.Text.RegularExpressions.Regex.Matches(page, @"<meter class=""reviews__bar"" min=""0"" max=""(\d+)"" value=""(\d+)"" aria-label=""(\d) sao: (\d+) đánh giá""")
+            .Select(m => (Max: m.Groups[1].Value, Value: m.Groups[2].Value, Star: m.Groups[3].Value)).ToList();
+        Assert.Equal([("3", "2", "5"), ("3", "1", "4"), ("3", "0", "3"), ("3", "0", "2"), ("3", "0", "1")], bars);   // five rows, five stars at the top
+    }
+
+    [Fact]
     public async Task Only_approved_reviews_show_with_their_average_and_count_newest_first_and_at_most_ten()
     {
         await ReviewAsync(ReviewStatus.Approved, 5, "Năm Sao", "Rất tốt");

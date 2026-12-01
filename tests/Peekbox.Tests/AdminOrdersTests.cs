@@ -184,7 +184,17 @@ public class AdminOrdersTests(PeekboxFixture fixture)
         var html = await ListAsync(visitor, $"?date={Ymd(day)}&q={Uri.EscapeDataString(term)}");
 
         Assert.Contains(PeekNumber(id), Table(html));
-        Assert.DoesNotContain(PeekNumber(other), Table(html));
+        // The search is a substring match, so the other order is rightly found when the typed digits are inside its own number or phones
+        // (order ids come from a shared sequence: id 77 is inside the phone 0977000000). That is the rule, not a failure.
+        var otherDigits = $"{other:D6}0988000000" + "0977000000";
+        if (how == "digits" && otherDigits.Contains(id.ToString(), StringComparison.Ordinal))
+        {
+            Assert.Contains(PeekNumber(other), Table(html));
+        }
+        else
+        {
+            Assert.DoesNotContain(PeekNumber(other), Table(html));
+        }
     }
 
     [Fact]
