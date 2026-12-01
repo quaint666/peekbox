@@ -8,6 +8,9 @@
     ViewData["Wide"] = true;
     var selectedId = Model.Selected?.Id;
 }
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
 
 @* The discount codes (F59). The list reuses the orders screen's layout and phone cards: the code in the first cell, what it
    gives and when it works in the name cell, the uses in the total cell, the state in the badge. *@
@@ -17,10 +20,7 @@
         <a class="btn btn--primary" href="@(SiteLinks.AdminCouponsPath + "?create=true")">Tạo mã mới</a>
     </div>
 
-    @if (Model.Notice is not null)
-    {
-        <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
-    }
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
 
     <div class="admin-orders__body">
         @if (Model.Rows.Count == 0)

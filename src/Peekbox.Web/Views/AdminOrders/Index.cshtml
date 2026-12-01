@@ -12,7 +12,8 @@
     var selectedId = Model.Selected?.Id;
 }
 @section Scripts {
-    <script type="module" src="~/js/admin-orders.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/admin-filters.js" asp-append-version="true"></script>
 }
 
 @* The orders of the admin (F57; mockups 02 and state 14). A plain GET form for the filters: it works without a script (the
@@ -23,22 +24,16 @@
         <h1 class="admin-title">Đơn hàng</h1>
         @if (Model.List.DayCount is { } count)
         {
-            <p class="admin-orders__count">Giao ngày @VnDate.Day(filter.Date!.Value): <strong>@count đơn</strong> · <a href="@SiteLinks.AdminDelivery(filter.Date!.Value)">Phiếu giao hàng</a></p>
+            <p class="admin-orders__count" data-live="count">Giao ngày @VnDate.Day(filter.Date!.Value): <strong>@count đơn</strong> · <a href="@SiteLinks.AdminDelivery(filter.Date!.Value)">Phiếu giao hàng</a></p>
         }
         else
         {
-            <p class="admin-orders__count">Mọi ngày giao: <strong>@rows.Count đơn@(Model.List.Capped ? "+" : "")</strong></p>
+            <p class="admin-orders__count" data-live="count">Mọi ngày giao: <strong>@rows.Count đơn@(Model.List.Capped ? "+" : "")</strong></p>
         }
     </div>
 
-    @if (Model.Notice is not null)
-    {
-        <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
-    }
-    @if (Model.Error is not null)
-    {
-        <p class="alert admin-note" role="alert">@Model.Error</p>
-    }
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
 
     @if (Model.Attention is { Any: true } attention)
     {
@@ -61,7 +56,7 @@
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Tìm</button>
         @if (Model.PayKey.Length > 0) { <input type="hidden" name="pay" value="@Model.PayKey"> }
         @* Two links that change only the day (a plain link: it works without a script). The current one is marked. *@
-        <div class="admin-days" role="group" aria-label="Ngày giao">
+        <div class="admin-days" role="group" aria-label="Ngày giao" data-live="days">
             <a class="admin-days__chip" href="@Model.DayLink(Model.Today)" aria-current="@(Model.IsToday ? "true" : null)">Hôm nay</a>
             <a class="admin-days__chip" href="@Model.DayLink(null)" aria-current="@(Model.IsEveryDay ? "true" : null)">Mọi ngày</a>
         </div>
@@ -86,7 +81,7 @@
         <noscript><button type="submit" class="btn btn--outline admin-filters__apply">Lọc</button></noscript>
     </form>
 
-    <div class="admin-orders__body">
+    <div class="admin-orders__body" data-live="body">
         @if (rows.Count == 0)
         {
             <section class="card admin-empty" aria-labelledby="empty-title">
@@ -116,6 +111,7 @@
         else
         {
             <div class="card admin-list">
+                <p class="admin-list__hint">Bấm vào một đơn để xem chi tiết.</p>
                 <table class="admin-table">
                     <caption class="visually-hidden">Danh sách đơn hàng</caption>
                     <thead>
@@ -126,6 +122,7 @@
                             <th scope="col" class="admin-table__num">Tổng</th>
                             <th scope="col">Thanh toán</th>
                             <th scope="col">Trạng thái</th>
+                            <th scope="col" class="admin-row__go"><span class="visually-hidden">Mở đơn</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -138,6 +135,7 @@
                                 <td class="admin-table__num admin-row__total">@Vnd.Format(row.TotalVnd)</td>
                                 <td class="admin-row__pay">@OrderLabels.PaymentShort(row.Method, row.Payment)</td>
                                 <td class="admin-row__status"><span class="badge admin-status admin-status--@OrderLabels.Key(row.Status)">@OrderLabels.Status(row.Status)</span></td>
+                                <td class="admin-row__go" aria-hidden="true">›</td>
                             </tr>
                         }
                     </tbody>

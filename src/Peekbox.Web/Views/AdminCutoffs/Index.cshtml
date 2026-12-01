@@ -10,6 +10,9 @@
     var selectedDate = Model.Open?.Day.Date;
     string Kind(DeliveryDayKind kind) => kind switch { DeliveryDayKind.Closed => "Đóng", DeliveryDayKind.Limited => "Giới hạn", _ => "Mở" };
 }
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
 
 @* The delivery limits (wave 4a; mockup 06): the general rule in one card, and the days with their own rule as a list with the form
    beside it, the layout of the orders screen. *@
@@ -19,14 +22,8 @@
         <a class="btn btn--primary" href="@(SiteLinks.AdminCutoffsPath + "?create=true")">Thêm ngày</a>
     </div>
 
-    @if (Model.Notice is not null)
-    {
-        <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
-    }
-    @if (Model.Error is not null)
-    {
-        <p class="alert admin-note" role="alert">@Model.Error</p>
-    }
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
 
     <form class="card admin-card" method="post" action="@(SiteLinks.AdminCutoffsPath + "/rule")" asp-antiforgery="true">
         <h2 class="admin-card__title">Quy tắc chung</h2>

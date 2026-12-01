@@ -9,10 +9,15 @@
 @* One item (mockup 03): the form of the stock, the price and the texts. Staff see the other boxes but cannot change them: the
    server ignores them for Staff, not only the page. "stockWas" is the stock when the page was opened; the save is refused when it
    changed meanwhile (an order took some). *@
-<aside class="card admin-detail" aria-labelledby="detail-title">
-    <div class="admin-detail__head">
-        <h2 class="admin-detail__title" id="detail-title">@item.Name</h2>
-        <p class="admin-detail__when">@item.CategoryName · @item.Slug</p>
+<aside class="card admin-detail admin-detail--edit" aria-labelledby="detail-title">
+    @* The save button is in the panel's head on a wide screen (the head stays in view while the form scrolls) and at the end of
+       the form, sticking to the bottom of the screen, on a narrow one: one of the two shows, never both. *@
+    <div class="admin-detail__head admin-detail__head--edit">
+        <div class="admin-detail__headtext">
+            <h2 class="admin-detail__title" id="detail-title">@item.Name</h2>
+            <p class="admin-detail__when">@item.CategoryName · @item.Slug</p>
+        </div>
+        <button type="submit" form="item-edit-form" class="btn btn--primary admin-detail__save-top">Lưu</button>
     </div>
 
     @if (Model.Problems.Count > 0)
@@ -28,7 +33,7 @@
         </div>
     }
 
-    <form class="admin-detail__form" method="post" action="@SiteLinks.AdminItemSavePath(item.Id)" asp-antiforgery="true">
+    <form class="admin-detail__form" id="item-edit-form" method="post" action="@SiteLinks.AdminItemSavePath(item.Id)" asp-antiforgery="true">
         <input type="hidden" name="filterQ" value="@Model.Search">
         <input type="hidden" name="filterStatus" value="@Model.StatusKey">
         <input type="hidden" name="filterCategory" value="@Model.CategoryKey">
@@ -70,6 +75,8 @@
         {
             <p class="admin-hint">Nhân viên chỉ đổi được tồn kho. Giá và nội dung do quản lý hoặc chủ cửa hàng sửa.</p>
         }
-        <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+        <div class="admin-detail__actions">
+            <button type="submit" class="btn btn--primary admin-detail__save">Lưu</button>
+        </div>
     </form>
 </aside>

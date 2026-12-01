@@ -20,14 +20,8 @@
         </div>
     </div>
 
-    @if (Model.Notice is not null)
-    {
-        <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
-    }
-    @if (Model.Error is not null)
-    {
-        <p class="alert admin-note" role="alert">@Model.Error</p>
-    }
+    <partial name="_AdminNotice" model='(Model.Notice, "success")' />
+    <partial name="_AdminNotice" model='(Model.Error, "error")' />
 
     @if (Model.Rows.Count == 0)
     {

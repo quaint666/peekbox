@@ -12,10 +12,7 @@
 <h1 class="admin-title">Nhập món hàng từ CSV</h1>
 <p class="admin-lead"><a href="@SiteLinks.AdminItemsPath">← Về danh sách món hàng</a></p>
 
-@if (Model.Error is not null)
-{
-    <p class="alert admin-note" role="alert">@Model.Error</p>
-}
+<partial name="_AdminNotice" model='(Model.Error, "error")' />
 
 @if (preview is null || preview.Problems.Count > 0 || preview.Changes.Count == 0)
 {

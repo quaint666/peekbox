@@ -277,6 +277,7 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .item-row__position { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--color-muted); }
 .item-row__bar { width: 160px; height: 4px; border-radius: 2px; background: var(--color-border-soft); overflow: hidden; }
 .item-row__fill { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--color-primary); }
+.rows-hint.is-quiet { visibility: hidden; }   /* the place stays, so nothing moves */
 .rows-hint { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-sm); }
 
 /* "Hộp gợi ý" (F15): ready hampers for the saved budget, by occasion. */

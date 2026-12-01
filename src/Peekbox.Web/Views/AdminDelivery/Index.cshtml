@@ -8,6 +8,9 @@
     ViewData["AdminNav"] = AdminNav.Delivery.Key;
     ViewData["Wide"] = true;
 }
+@section Scripts {
+    <script type="module" src="~/js/vi-dates.js" asp-append-version="true"></script>
+}
 
 @* The delivery sheet: one day, by window. It is built to print (Ctrl+P): the menu and the form are left out on paper, and every stop
    keeps together on a page. *@
