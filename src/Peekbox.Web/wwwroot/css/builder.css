@@ -553,6 +553,10 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 @media (max-width: 899px) {
     .box-toast { bottom: calc(var(--space-6) * 5); }   /* above the phone's box bar and the sheet's button */
 }
+/* The same card with "Hoàn tác" beside the words (the last one of an item taken out). */
+.box-undo:popover-open { display: flex; align-items: center; gap: var(--space-4); text-align: start; }   /* only while open: a display here would show it always */
+.box-undo__text { white-space: pre-line; }
+.box-undo__button { flex: none; min-height: var(--tap-min); }
 .box-bar__total { font-size: var(--text-xl); }
 .box-bar .budget-meter, .box-bar .budget-meter::-webkit-meter-bar { height: 8px; }
 .box-bar__next { min-height: 48px; }

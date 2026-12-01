@@ -496,5 +496,11 @@
         <p class="visually-hidden" id="box-status" role="status"></p>
         @* A manual popover, so it shows above the phone's open sheet (both are in the top layer; the last shown is on top). *@
         <p class="box-toast" id="box-toast" aria-hidden="true" popover="manual"></p>
+        @* After the last one of an item is taken out (builder.ts): what changed and "Hoàn tác" for a few seconds. Unlike the toast it
+           is not hidden from screen readers, since it holds a button; the status line above says what changed. *@
+        <div class="box-toast box-undo" id="box-undo" popover="manual">
+            <span class="box-undo__text"></span>
+            <button type="button" class="btn btn--outline box-undo__button">Hoàn tác</button>
+        </div>
     }
 </div>
