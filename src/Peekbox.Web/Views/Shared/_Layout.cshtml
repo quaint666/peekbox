@@ -1,3 +1,4 @@
+@inject Peekbox.Web.Services.SiteAddress site
 @{
     var title = ViewData["Title"] as string;
 }
@@ -11,10 +12,19 @@
         @* Checkout, the sold-out notice and an order's page: nothing a search engine should list (the order page's address holds its secret token). *@
         <meta name="robots" content="noindex">
     }
+    else
+    {
+        @* The page's own address, without any query: ?ward=, ?page= and tracking tags are the same page. Built from Site:BaseUrl when set. *@
+        <link rel="canonical" href="@(site.Origin(Context.Request) + Context.Request.Path)">
+    }
     <title>@(string.IsNullOrEmpty(title) ? $"Peekbox — {Brand.Slogan}" : $"{title} · Peekbox")</title>
     <meta name="description" content="@(ViewData["Description"] as string ?? Brand.Description)">
     @await RenderSectionAsync("Head", required: false)
+    <meta name="theme-color" content="#F7F5EF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#121513" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/svg+xml" href="~/images/logo/peekbox-mark-sage.svg">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="~/images/apple-touch-icon.png">
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/base.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
