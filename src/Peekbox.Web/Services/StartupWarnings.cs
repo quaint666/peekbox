@@ -1,3 +1,5 @@
+using Peekbox.Web.Services.Email;
+
 namespace Peekbox.Web.Services;
 
 // What is left at its development value when the site starts as anything but Development. Each is written to the log once, as a
@@ -46,7 +48,12 @@ public static class StartupWarnings
             warnings.Add("Payment is a stand-in (Payment:Mode is not ZaloPay): no money moves, and a ZaloPay order is marked paid at once.");
         }
 
-        warnings.Add("Email is a stand-in: customers get no confirmation email.");
+        if (!EmailSettings.FromConfiguration(configuration).Send)
+        {
+            warnings.Add(EmailSettings.Requested(configuration)
+                ? "Email is a stand-in: Email:Mode is send but Email:ResendApiKey or Email:From is missing, so customers get no confirmation email."
+                : "Email is a stand-in (Email:Mode is not send): customers get no confirmation email.");
+        }
 
         if (configuration.GetValue<bool>("Email:LogBody"))
         {
