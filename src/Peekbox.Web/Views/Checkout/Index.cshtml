@@ -61,8 +61,9 @@
                     </div>
                 </div>
                 <div class="field">
-                    <label class="field__label" for="sender-email">Email nhận xác nhận đơn hàng</label>
-                    <input class="input" id="sender-email" name="senderEmail" type="email" value="@form.SenderEmail" maxlength="@CheckoutCheck.EmailMax" autocomplete="email" required aria-invalid="@Invalid("sender-email")" aria-describedby="@Described("sender-email")">
+                    <label class="field__label" for="sender-email">Email nhận xác nhận đơn hàng <span class="meta">(không bắt buộc)</span></label>
+                    <input class="input" id="sender-email" name="senderEmail" type="email" value="@form.SenderEmail" maxlength="@CheckoutCheck.EmailMax" autocomplete="email" aria-invalid="@Invalid("sender-email")" aria-describedby="sender-email-hint @Described("sender-email")">
+                    <p class="meta checkout-hint" id="sender-email-hint">Không nhập email vẫn đặt được. Sau khi đặt, bạn sẽ thấy mã đơn hàng và đường dẫn đơn; hãy lưu lại. Bạn cũng có thể tra cứu bằng mã đơn hàng và số điện thoại người đặt tại mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a>.</p>
                     <partial name="_FieldError" model='(Model.ErrorFor("sender-email"), "sender-email")' />
                 </div>
                 @* F45 (wave 4b): the company invoice. The boxes show when the checkbox is ticked (CSS only, where :has is understood; else
