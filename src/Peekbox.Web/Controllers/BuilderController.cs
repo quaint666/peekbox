@@ -16,17 +16,18 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // are saved, the items. The filter form sends the category, the "only items in date" checkbox, the search words (q)
     // and the sort in the address. HEAD as well, as link checkers and uptime monitors ask (the home page already answers it).
     // chon is an amount picked from "Chọn nhanh" (one of BudgetTiers.All; anything else is ignored): it fills the field
-    // and nothing is saved. dip is the occasion of "Hộp gợi ý".
+    // and nothing is saved. dip is the occasion of "Hộp gợi ý"; cho is the group of "Bạn tặng ai?" (an id that is not one shows no choice).
     [HttpGet(SiteLinks.BuilderPath)]
     [HttpHead(SiteLinks.BuilderPath)]
-    public async Task<IActionResult> Index(string? category, string? q, string? sort, string? chon, string? dip, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Index(string? category, string? q, string? sort, string? chon, string? dip, string? cho, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
     {
         var picked = BudgetTiers.All.Cast<long?>().FirstOrDefault(t => t.ToString() == chon);
         var used = TempData[OccasionsController.UsedHamperKey] is string json ? System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(json) : null;
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
+        var who = await WhoForAsync(cho, cancellationToken);
         if (hamper is null)
         {
-            return View(new BuilderViewModel { BudgetText = picked is { } p ? Vnd.Format(p) : "", PickedBudgetVnd = picked, UsedHamper = used });
+            return View(new BuilderViewModel { BudgetText = picked is { } p ? Vnd.Format(p) : "", PickedBudgetVnd = picked, UsedHamper = used, WhoFor = who });
         }
 
         var model = await WithItemsAsync(hamper, new BuilderViewModel
@@ -39,8 +40,25 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             // warning as typing such a date, and the items stay locked until a new date is saved (decision 2026-11-16).
             DateProblem = hamper.DeliveryDate < limits.Earliest ? DateProblem.TooEarly : DateProblem.None,
             UsedHamper = used,
+            // A box that already holds items has started: "Bạn tặng ai?" is for starting, and a card taken from it would have to ask before it
+            // replaced the box, which only the builder's own strip (once the items are open) is set up to do.
+            WhoFor = (await hampers.BoxAsync(hamper, cancellationToken)).Lines.Count > 0 ? null : who,
         }, new ItemFilter(category, inDate, q, sort, fit), cancellationToken);
         return View(model.Box is null ? model : model with { Suggestions = await SuggestionsAsync(model.Box.BudgetVnd, dip, cancellationToken) });
+    }
+
+    // "Bạn tặng ai?": the five tiles, and the chosen group's hampers (two for each budget, cheapest first).
+    private async Task<WhoForPick> WhoForAsync(string? cho, CancellationToken cancellationToken)
+    {
+        var chosen = WhoFor.Find(cho);
+        if (chosen is null)
+        {
+            return new WhoForPick(WhoFor.All, null, [], new Dictionary<string, string>());
+        }
+
+        var cards = await readyHampers.ForWhomAsync(chosen.Labels, perBudget: 2, cancellationToken);
+        var accents = (await readyHampers.OccasionsAsync(cancellationToken)).ToDictionary(o => o.Id, o => o.Accent);
+        return new WhoForPick(WhoFor.All, chosen, cards, cards.ToDictionary(c => c.Slug, c => accents.GetValueOrDefault(c.OccasionIds[0], "tet")));
     }
 
     // "Hộp gợi ý": the hampers of one occasion (the first when dip is not one) at the highest of its budgets that fits the
