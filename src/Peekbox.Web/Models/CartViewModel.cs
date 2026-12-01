@@ -4,8 +4,15 @@ namespace Peekbox.Web.Models;
 
 // The cart (F37, F39, F40). Box is null when the cart is empty: no hamper, or a hamper without items. DateOpen is false
 // when the saved delivery date can no longer be delivered (today or earlier); the box is still shown, but it cannot go on.
-public sealed record CartViewModel(Box? Box, bool DateOpen, string? CouponError = null, string? CouponTyped = null)
+public sealed record CartViewModel(Box? Box, bool DateOpen, string? CouponError = null, string? CouponTyped = null,
+    IReadOnlyList<WardOption>? Wards = null, WardOption? Ward = null)
 {
+    // The fee of the ward the visitor picked in the cart (an estimate before checkout; the order takes the ward chosen there), and what the
+    // box comes to with it. Without a ward the total is the goods and packaging as before.
+    public long FeeVnd => Ward?.FeeVnd ?? 0;
+
+    public long ToPayVnd => (Box?.PayVnd ?? 0) + FeeVnd;
+
     // Why "Tiếp tục thanh toán" is off, or null when the box can go to checkout. The first reason that applies wins; the
     // checkout controller refuses the same boxes (it sends them back here).
     public string? CheckoutReason =>

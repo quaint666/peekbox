@@ -8,14 +8,15 @@ namespace Peekbox.Web.Controllers;
 
 // The cart (F37, F39, F40). There is one hamper per visitor, and it is in the cart once it holds an item (decision
 // 2026-11-16): no separate "in the cart" flag, so what the builder shows and what the cart shows can never differ.
-public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits, StatsCounters counters) : Controller
+public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits, StatsCounters counters, OrderService orders) : Controller
 {
     private const string CouponErrorKey = "couponError";
     private const string CouponTypedKey = "couponTyped";
 
     [HttpGet(SiteLinks.CartPath)]
     [HttpHead(SiteLinks.CartPath)]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    // ward: a ward picked in the summary, to show its delivery fee (the checkout still asks for the ward; its own address carries the choice over).
+    public async Task<IActionResult> Index(string? ward, CancellationToken cancellationToken)
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
@@ -29,9 +30,13 @@ public class CartController(BuilderLimits limits, HamperService hampers, RateLim
             }
         }
 
+        var filled = box is { Lines.Count: > 0 };
+        _ = int.TryParse(ward, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var wardId);
+        var wards = filled ? await orders.WardsAsync(cancellationToken) : null;
         return View(new CartViewModel(
-            box is { Lines.Count: > 0 } ? box : null, limits.ItemsOpen(hamper?.DeliveryDate),
-            TempData[CouponErrorKey] as string, TempData[CouponTypedKey] as string));
+            filled ? box : null, limits.ItemsOpen(hamper?.DeliveryDate),
+            TempData[CouponErrorKey] as string, TempData[CouponTypedKey] as string,
+            wards, wards?.FirstOrDefault(w => w.Id == wardId)));   // whatever is not a ward's number is no choice, and never an error page
     }
 
     // "Áp dụng" (F38): a code that works is kept on the hamper; one that does not comes back as a line under the field,
