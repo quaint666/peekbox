@@ -217,6 +217,46 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         Assert.Equal([("3", "2", "5"), ("3", "1", "4"), ("3", "0", "3"), ("3", "0", "2"), ("3", "0", "1")], bars);   // five rows, five stars at the top
     }
 
+    // The summary draws the average as five stars filled in steps of 5 % (4.67 of 5 is 93 %, the nearer step is 95), and each review
+    // draws its own whole number of stars (4 of 5 is 80 %). The words stay for a screen reader; the stars are decoration.
+    [Fact]
+    public async Task The_summary_and_each_review_draw_their_stars_and_say_the_rating_in_words()
+    {
+        await ReviewAsync(ReviewStatus.Approved, 5);
+        await ReviewAsync(ReviewStatus.Approved, 5);
+        await ReviewAsync(ReviewStatus.Approved, 4, "Bốn Sao", "Khá tốt");
+
+        var page = System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlDecode(await new Visitor(fixture.Client()).PageAsync($"/items/{Slug}")), @">\s+<", "><");
+
+        Assert.Contains("<strong class=\"reviews__avg\">4.7</strong><span class=\"visually-hidden\"> trên 5 sao</span><span class=\"stars stars--p95\" aria-hidden=\"true\"></span><span class=\"meta\">(3 đánh giá)</span>", page);
+        Assert.Contains("<strong>Bốn Sao</strong><span class=\"stars stars--p80\" aria-hidden=\"true\"></span><span class=\"visually-hidden\">4 trên 5 sao</span>", page);
+        Assert.DoesNotContain("☆", page);
+    }
+
+    [Fact]
+    public async Task The_star_picture_and_every_fill_step_the_page_can_ask_for_exist()
+    {
+        var svg = await fixture.Client().GetAsync("/images/star.svg");
+        Assert.Equal(System.Net.HttpStatusCode.OK, svg.StatusCode);
+        Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType!.MediaType);
+
+        var css = await fixture.Client().GetStringAsync("/css/item.css");
+        Assert.Contains("url('/images/star.svg')", css);
+        for (var percent = 0; percent <= 100; percent += 5)
+        {
+            Assert.Contains($".stars--p{percent} {{ --fill: {percent}%; }}", css);
+        }
+    }
+
+    [Fact]
+    public async Task The_price_bar_is_not_switched_off_on_a_wide_screen()
+    {
+        var css = await fixture.Client().GetStringAsync("/css/item.css");
+
+        Assert.DoesNotContain(".item-bar { display: none; }", css);
+        Assert.Contains(".item-bar { flex-direction: row;", css);
+    }
+
     [Fact]
     public async Task Only_approved_reviews_show_with_their_average_and_count_newest_first_and_at_most_ten()
     {
