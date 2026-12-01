@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="~/css/review.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true">
 }
+@section Scripts {
+    <script type="module" src="~/js/cart-fee.js" asp-append-version="true"></script>
+}
 
 @* The cart (F37, F39, F40; mockups 05 and state 01, as redrawn 2026-11-16). The cart is the visitor's hamper once it
    holds an item; every number comes from the server (Pricing). *@
@@ -70,8 +73,28 @@
                     {
                         <div class="cart-sums__discount"><dt>Mã @applied.Code (@applied.Label.ToLowerInvariant())</dt><dd>−@Vnd.Format(applied.DiscountVnd)</dd></div>
                     }
-                    <div class="cart-sums__later"><dt>Phí giao hàng</dt><dd>Tính ở bước sau</dd></div>
+                    @if (Model.Ward is { } picked)
+                    {
+                        <div><dt>Phí giao hàng</dt><dd>@Vnd.Format(picked.FeeVnd)</dd></div>   @* the ward is in the menu below: a long name here would wrap and move the page *@
+                    }
+                    else
+                    {
+                        <div class="cart-sums__later"><dt>Phí giao hàng</dt><dd>Chọn phường để xem</dd></div>
+                    }
                 </dl>
+                @* Wave 5: the fee before checkout. A GET form, so it works without scripts (the button shows then); cart-fee.js sends it on a
+                   change and swaps only the numbers, so the menu keeps its place. The checkout asks for the ward again, with this one chosen. *@
+                <form class="cart-ward" id="cart-ward-form" method="get" action="@SiteLinks.CartPath">
+                    <label class="field__label" for="cart-ward">Phường giao hàng</label>
+                    <select class="input" id="cart-ward" name="ward">
+                        <option value="" selected="@(Model.Ward is null)">Chọn phường</option>
+                        @foreach (var option in Model.Wards ?? [])
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Ward?.Id)">@option.Name</option>
+                        }
+                    </select>
+                    <noscript><button type="submit" class="btn btn--outline">Xem phí giao hàng</button></noscript>
+                </form>
                 @* F38: the discount code. A code that works is kept on the hamper; one that does not says why under the field. *@
                 <div class="cart-coupon" id="@Anchors.Coupon">
                     @if (box.Coupon is { } code)
@@ -102,7 +125,7 @@
                 </div>
                 @* Wide screens; on a phone the total and the button are in the bar below (mockup 05, phone). *@
                 <div class="cart-summary__end">
-                    <p class="cart-total"><span>Tạm tính (đã gồm thuế)</span><strong>@Vnd.Format(box.PayVnd)</strong></p>
+                    <p class="cart-total"><span>@(Model.Ward is null ? "Tạm tính (đã gồm thuế)" : "Tổng cộng (đã gồm thuế)")</span><strong>@Vnd.Format(Model.ToPayVnd)</strong></p>
                     @if (reason is not null)
                     {
                         <button type="button" class="btn btn--primary cart-checkout" disabled aria-describedby="checkout-reason">Tiếp tục thanh toán</button>
@@ -110,14 +133,14 @@
                     }
                     else
                     {
-                        <a class="btn btn--primary cart-checkout" href="@SiteLinks.CheckoutPath">Tiếp tục thanh toán</a>
+                        <a class="btn btn--primary cart-checkout" href="@(Model.Ward is { } w ? $"{SiteLinks.CheckoutPath}?ward={w.Id}" : SiteLinks.CheckoutPath)">Tiếp tục thanh toán</a>
                     }
                 </div>
             </aside>
         </div>
 
         <div class="cart-bar" data-bottom-bar role="region" aria-label="Tạm tính">
-            <p class="cart-total"><span>Tạm tính (đã gồm thuế)</span><strong>@Vnd.Format(box.PayVnd)</strong></p>
+            <p class="cart-total"><span>@(Model.Ward is null ? "Tạm tính (đã gồm thuế)" : "Tổng cộng (đã gồm thuế)")</span><strong>@Vnd.Format(Model.ToPayVnd)</strong></p>
             @if (reason is not null)
             {
                 <button type="button" class="btn btn--primary cart-checkout" disabled aria-describedby="checkout-reason-bar">Tiếp tục thanh toán</button>
@@ -125,7 +148,7 @@
             }
             else
             {
-                <a class="btn btn--primary cart-checkout" href="@SiteLinks.CheckoutPath">Tiếp tục thanh toán</a>
+                <a class="btn btn--primary cart-checkout" href="@(Model.Ward is { } w ? $"{SiteLinks.CheckoutPath}?ward={w.Id}" : SiteLinks.CheckoutPath)">Tiếp tục thanh toán</a>
             }
         </div>
 
