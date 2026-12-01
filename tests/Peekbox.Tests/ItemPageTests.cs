@@ -108,7 +108,7 @@ public class ItemPageTests(PeekboxFixture fixture)
         Assert.Contains("<span class=\"item-price__value\">180.000đ</span><span class=\"item-price__tax\">Đã gồm thuế</span>", html);
         Assert.Contains("HSD 12/2027</li>", html);
         Assert.Contains("Trà sen đóng hộp giấy tròn.", html);
-        foreach (var (label, value) in new[] { ("Danh mục", "Trà và cà phê"), ("Thương hiệu", "Thương hiệu A"), ("Trọng lượng", "100 g"), ("Xuất xứ", "Hà Nội"), ("Hạn sử dụng", "31/12/2027") })
+        foreach (var (label, value) in new[] { ("Danh mục", "Trà và cà phê"), ("Thương hiệu", "Trà Hiên Xưa"), ("Trọng lượng", "100 g"), ("Xuất xứ", "Hà Nội"), ("Hạn sử dụng", "31/12/2027") })
         {
             Assert.Contains($"<div><dt>{label}</dt><dd>{value}</dd></div>", html);
         }

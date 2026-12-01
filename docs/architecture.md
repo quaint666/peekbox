@@ -142,7 +142,7 @@ Checked on a scratch app (PostgreSQL 18, EF Core 10.0.15): a LINQ lambda reaches
   - `Email__LogBody`: `true` writes the confirmation email's text, with the buyer's name and address, to the log (the stand-in); off by default, on in Development.
   - `Email__Mode`: `log` (the default, the stand-in: nothing leaves the server) or `send` (through Resend's HTTP API). It fails closed: only the exact word `send`, with both of the next two set, sends; anything else logs, and the start-up warning says which setting is missing.
     - `Email__ResendApiKey`: Resend's API key (a secret, from the vault, never from a file in the repository). It is never written to a log or an error.
-    - `Email__From`: the sender, `Peekbox <shop@mail.example>`, an address on a domain verified in Resend (DNS records, set up in Resend's dashboard).
+    - `Email__From`: the sender, `Peekbox <orders@peekbox.example>`, an address on a domain verified in Resend (DNS records, set up in Resend's dashboard).
     - `Email__ShopNotificationTo`: optional; the shop's address for a plain-text notice of each new order (with what the buyer typed). Empty: no notice.
   - `Payment__Mode`: `StandIn` (default; no money moves and a ZaloPay order is marked paid at once) or `ZaloPay` (real payments against ZaloPay's sandbox). In `ZaloPay` mode the site does not start unless all of these are set, and a message names each one that is wrong, never its value:
     - `ZaloPay__Endpoint`: ZaloPay's API address, an `https://host` with no path (the sandbox is `https://sb-openapi.zalopay.vn`).

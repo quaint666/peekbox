@@ -201,7 +201,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Contains("<p class=\"review-packaging__name\">Hộp giấy kraft</p>", html);
         Assert.Contains("<p class=\"review-packaging__fee\">Miễn phí</p>", html);
         Assert.Contains("<strong>180.000đ</strong>", Line(html, "Trà sen"));
-        Assert.Contains("Thương hiệu A · 100 g · Xuất xứ Hà Nội", Line(html, "Trà sen"));
+        Assert.Contains("Trà Hiên Xưa · 100 g · Xuất xứ Hà Nội", Line(html, "Trà sen"));
         Assert.Contains("<span class=\"badge\">HSD 12/2027 · đủ hạn</span>", Line(html, "Trà sen"));
         Assert.DoesNotContain("Bỏ món này", html);
         Assert.DoesNotContain("review-block", html);

@@ -239,8 +239,8 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.Equal(Sorted(["Mứt dâu", "Mứt dừa", "Mứt gừng", "Mứt hạt sen", "Mứt me", "Mứt vỏ bưởi"]), Sorted(CardNames(await PageAsync(token, "?q=mut"))));
         Assert.Equal(Sorted(["Mứt dâu", "Mứt dừa", "Mứt gừng", "Mứt hạt sen", "Mứt me", "Mứt vỏ bưởi"]), Sorted(CardNames(await PageAsync(token, "?q=M%E1%BB%A8T"))));   // "MỨT"
         Assert.Equal(Sorted(["Cà phê chồn", "Cà phê rang xay", "Hạt bí", "Hạt macca", "Mật ong hoa cà phê"]), Sorted(CardNames(await PageAsync(token, "?q=dak+lak"))));   // origin Đắk Lắk: đ is folded too
-        Assert.Equal(Sorted(["Bánh pía mini", "Bánh quy gừng Giáng sinh", "Bánh trung thu tuyết xoài", "Bánh trái cây Giáng sinh", "Chà bông heo", "Cá cơm khô", "Khô bò", "Kẹo cu đơ", "Kẹo gừng", "Kẹo sìu châu", "Lạp xưởng tươi", "Mật ong hoa cà phê", "Mật ong hoa nhãn", "Nến thơm", "Nến thơm hoa hồng", "Thịt trâu gác bếp", "Tinh dầu sả chanh", "Tiêu đen Phú Quốc", "Tôm khô Cà Mau", "Xà phòng thảo mộc (bộ 3)"]),
-            Sorted(CardNames(await PageAsync(token, "?q=thuong+hieu+g"))));   // brand
+        Assert.Equal(Sorted(["Kẹo dừa", "Kẹo cu đơ", "Kẹo gừng", "Kẹo sìu châu", "Kẹo gậy bạc hà"]),
+            Sorted(CardNames(await PageAsync(token, "?q=keo+lang+cu"))));   // brand "Kẹo Làng Cũ" (Kẹo lạc is out of date on this delivery day)
         Assert.Contains("value=\"mut\"", await PageAsync(token, "?q=++mut++"));   // the box shows the words, trimmed
     }
 
