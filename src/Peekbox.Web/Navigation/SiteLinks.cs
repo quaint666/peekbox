@@ -84,6 +84,9 @@ public static class SiteLinks
 
     public static string Order(string token) => $"{OrdersPath}/{Uri.EscapeDataString(token)}";
 
+    // Wave 5: "Đặt lại hộp này" (POST), which puts an order's items in the visitor's box.
+    public static string OrderAgain(string token) => $"{Order(token)}/again";
+
     // Wave 5: the delivery day as a calendar file (.ics).
     public static string OrderCalendar(string token) => $"{Order(token)}/delivery.ics";
 
