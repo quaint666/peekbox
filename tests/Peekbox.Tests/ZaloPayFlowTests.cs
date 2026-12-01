@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Peekbox.Web.Navigation;
 using Microsoft.Extensions.Logging;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -28,16 +29,16 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
 
     internal sealed class FakeZaloPay : IZaloPayGateway
     {
-        public List<(string Attempt, long Amount, string Description, string Callback, int Expire)> Creates { get; } = [];
+        public List<(string Attempt, long Amount, string Description, string Callback, string Redirect, int Expire)> Creates { get; } = [];
         public List<string> Queries { get; } = [];
         public Func<string, ZaloPayCreated> OnCreate { get; set; } = attempt => new ZaloPayCreated(1, "ok", "https://pay.example/" + attempt);
         public Func<string, ZaloPayQueried> OnQuery { get; set; } = _ => new ZaloPayQueried(2, false, 0, null);
 
-        public Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, int expireSeconds, CancellationToken cancellationToken = default)
+        public Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, string redirectUrl, int expireSeconds, CancellationToken cancellationToken = default)
         {
             lock (Creates)
             {
-                Creates.Add((appTransId, amount, description, callbackUrl, expireSeconds));
+                Creates.Add((appTransId, amount, description, callbackUrl, redirectUrl, expireSeconds));
             }
 
             return Task.FromResult(OnCreate(appTransId));
@@ -155,6 +156,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
             var create = Assert.Single(fake.Creates);
             Assert.Equal((order.AppTransId, order.TotalVnd, Site + "/api/payments/zalopay/ipn", 1800), (create.Attempt, create.Amount, create.Callback, create.Expire));
             Assert.Equal($"Peekbox thanh toan don hang {order.Number}", create.Description);
+            Assert.Equal(Site + SiteLinks.Order(order.Token), create.Redirect);   // the customer comes back to the order page, not to the app's registered address
 
             var page = await visitor.PageAsync(location);
             Assert.Contains($"<a class=\"btn btn--primary\" href=\"https://pay.example/{order.AppTransId}\" rel=\"noopener\">Thanh toán bằng ZaloPay</a>", page);

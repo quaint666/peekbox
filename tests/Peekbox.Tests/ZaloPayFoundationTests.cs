@@ -237,7 +237,7 @@ public class ZaloPayFoundationTests
     {
         var (client, fake) = Client((_, _) => Task.FromResult(Json("{\"return_code\":1,\"return_message\":\"Giao dich thanh cong\",\"order_url\":\"https://pay.example/x\",\"zp_trans_token\":\"t\"}")));
 
-        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn", 1800, TestContext.Current.CancellationToken);
+        var created = await client.CreateAsync("261130_42_1700000000000", 150000, "Peekbox don hang PEEK000042", "https://peekbox.example/api/payments/zalopay/ipn", "https://peekbox.example/orders/tok", 1800, TestContext.Current.CancellationToken);
 
         Assert.True(created.Succeeded);
         Assert.Equal("https://pay.example/x", created.OrderUrl);
@@ -249,7 +249,9 @@ public class ZaloPayFoundationTests
         Assert.Equal(1700000000000, body.GetProperty("app_time").GetInt64());
         Assert.Equal("https://peekbox.example/api/payments/zalopay/ipn", body.GetProperty("callback_url").GetString());
         Assert.Equal(1800, body.GetProperty("expire_duration_seconds").GetInt32());
-        Assert.Equal("84964425c77b1e6b7187777436f6d2b384cfbe2a7a22cd02518dbabcf4983480", body.GetProperty("mac").GetString());
+        // The customer comes back to our order page; the same text is signed and sent. The mac was computed outside the code (HMAC-SHA256, key1).
+        Assert.Equal("{\"redirecturl\":\"https://peekbox.example/orders/tok\"}", body.GetProperty("embed_data").GetString());
+        Assert.Equal("49a690d777f84c2f745cee75527717af196b7e3db21e4828c0a89fc2da506831", body.GetProperty("mac").GetString());
         Assert.DoesNotContain("key-one", call.Body);
         Assert.DoesNotContain("key-two", call.Body);
     }
@@ -262,7 +264,7 @@ public class ZaloPayFoundationTests
             ? "{\"return_code\":2,\"return_message\":\"Giao dich that bai\",\"sub_return_code\":-401,\"sub_return_message\":\"" + longText + "\"}"
             : "{\"return_code\":3,\"is_processing\":true,\"amount\":0,\"return_message\":\"Chua thanh toan\",\"sub_return_code\":-49,\"sub_return_message\":\"Don hang chua thanh toan\"}")));
 
-        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken);
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", "https://x.example/o", 1800, TestContext.Current.CancellationToken);
         var queried = await client.QueryAsync("a", TestContext.Current.CancellationToken);
 
         Assert.Equal((2, -401, "Giao dich that bai"), (created.ReturnCode, created.SubReturnCode, created.Message));
@@ -275,7 +277,7 @@ public class ZaloPayFoundationTests
     {
         var (client, _) = Client((_, _) => Task.FromResult(Json("{\"return_code\":-49,\"return_message\":\"Giao dich bi tu choi\"}")));
 
-        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken);
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", "https://x.example/o", 1800, TestContext.Current.CancellationToken);
 
         Assert.False(created.Succeeded);
         Assert.Equal(-49, created.ReturnCode);
@@ -320,7 +322,7 @@ public class ZaloPayFoundationTests
         var (client, _) = Client((_, _) => Task.FromResult(Json(body, (HttpStatusCode)status)));
 
         await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.QueryAsync("a", TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i", 1800, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ZaloPayUnavailableException>(() => client.CreateAsync("a", 1, "d", "https://x.example/i", "https://x.example/o", 1800, TestContext.Current.CancellationToken));
     }
 
     [Fact]

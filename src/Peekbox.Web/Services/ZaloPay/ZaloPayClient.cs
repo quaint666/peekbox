@@ -23,7 +23,7 @@ public sealed class ZaloPayUnavailableException(string message, Exception? inner
 // The two calls the shop makes (the third, the callback, comes to us). Behind an interface so the tests answer instead of ZaloPay.
 public interface IZaloPayGateway
 {
-    Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, int expireSeconds, CancellationToken cancellationToken = default);
+    Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, string redirectUrl, int expireSeconds, CancellationToken cancellationToken = default);
 
     Task<ZaloPayQueried> QueryAsync(string appTransId, CancellationToken cancellationToken = default);
 }
@@ -50,9 +50,11 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         [property: JsonPropertyName("app_id")] long AppId, [property: JsonPropertyName("app_trans_id")] string AppTransId,
         [property: JsonPropertyName("mac")] string Mac);
 
-    public async Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, int expireSeconds, CancellationToken cancellationToken = default)
+    public async Task<ZaloPayCreated> CreateAsync(string appTransId, long amount, string description, string callbackUrl, string redirectUrl, int expireSeconds, CancellationToken cancellationToken = default)
     {
-        const string embedData = "{}";
+        // Where the gateway sends the customer after paying. Without it ZaloPay uses the address registered on the app, which on the shared
+        // sandbox app is not ours. It is part of the signed text, so the same string is signed and sent.
+        var embedData = JsonSerializer.Serialize(new Dictionary<string, string> { ["redirecturl"] = redirectUrl });
         const string item = "[]";
         var appTime = clock.GetUtcNow().ToUnixTimeMilliseconds();
         var body = new CreateRequest(
