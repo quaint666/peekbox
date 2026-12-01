@@ -69,7 +69,7 @@ public sealed partial class ZaloPayPayments(
         try
         {
             var created = await gateway!.CreateAsync(
-                attempt, order.TotalVnd, $"Peekbox don hang #{order.Id}",   // STAGING EXPERIMENT: Bloomy's style ("Bloomy don hang #12")
+                attempt, order.TotalVnd, $"Peekbox thanh toan don hang {OrderNumber.Format(order.Id)}",
                 site.BaseUrl + SiteLinks.ZaloPayCallbackPath, (int)settings.UnpaidHold.TotalSeconds, cancellationToken);
             // The answer's codes, for finding out why a payment page fails (never the link, a key or anything of the buyer).
             logger.LogInformation("ZaloPay create answered for order {OrderId}: return_code {ReturnCode}, sub_return_code {SubReturnCode}, message {Message}, sub_message {SubMessage}",

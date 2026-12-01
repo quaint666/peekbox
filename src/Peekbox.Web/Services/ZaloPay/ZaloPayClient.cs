@@ -36,10 +36,6 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
 
     private readonly TimeSpan _timeout = timeout ?? DefaultTimeout;
 
-    // STAGING EXPERIMENT (2026-12-01, do not promote): Bloomy's create request has no expiry and works on the same ZaloPay sandbox app,
-    // while ours (with it) ends on ZaloPay's page with "system error". Sent again once the cause is found.
-    private const bool SendExpiry = false;
-
     private const string AppUser = "guest";   // no customer accounts, so there is no real user id to send
 
     private sealed record CreateRequest(
@@ -60,7 +56,7 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         const string item = "[]";
         var appTime = clock.GetUtcNow().ToUnixTimeMilliseconds();
         var body = new CreateRequest(
-            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl, SendExpiry ? expireSeconds : null,
+            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl, expireSeconds,
             ZaloPaySigner.Create(options, appTransId, AppUser, amount, appTime, embedData, item));
 
         var json = await PostAsync("v2/create", body, cancellationToken);
@@ -132,10 +128,7 @@ public static class AppTransId
     public const int MaxLength = 40;
 
     // What comes before the order number; the callback only maps an id back to an order when it carries it.
-    // STAGING EXPERIMENT (2026-12-01, do not promote): empty, so the id is Bloomy's shape (digits and underscores only). With no mark
-    // another shop on the same ZaloPay app can meet our ids again, and the callback fallback matches theirs. To be restored, as a
-    // numeric mark, once the cause of ZaloPay's "system error" page is known.
-    public const string Mark = "";
+    public const string Mark = "pk";
 
     public static string New(DateOnly vietnamDay, int orderId, DateTimeOffset now) =>
         $"{vietnamDay:yyMMdd}_{Mark}{orderId}_{now.ToUnixTimeMilliseconds()}";
