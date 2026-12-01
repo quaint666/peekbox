@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** in use; the app is built up to milestone M3 (checkout, the order page and tracking), plus the occasion pages and ready hampers brought forward from M5. This page says how the Peekbox app is put together, so the pages, the server code and the reviews all follow one plan. The decisions behind it are in `docs/decisions.md`.
+**Status:** in use and checked against the code on 2026-12-01 (after wave 6, before the first production deployment). This page says how the Peekbox app is put together, so the pages, the server code and the reviews all follow one plan: diagrams of the system, its containers and its components (sections 1, 2 and 13), four journeys (14), where it runs (15), why each choice and not another (16) and what the design does not give (17); sections 3 to 12 are the rules and the reference. Every arrow names the file that shows it. The reasons come from `docs/decisions.md` or from the owner; where no reason was written down, the text says **why: not recorded**. The diagrams are Mermaid, which GitHub draws; the text beside each says the same in words.
 
 **Principle:** use what ASP.NET Core provides before inventing our own way. If we do something differently, this page says why.
 
@@ -15,6 +15,28 @@ One web app, in one repository:
 
 The server makes the pages. The browser shows them.
 
+```mermaid
+flowchart TB
+    shopper["<b>Shopper</b><br/>[Person]<br/>Anyone building and ordering a hamper:<br/>no account, on a phone or a laptop"]:::person
+    staff["<b>Shop staff</b><br/>[Person]<br/>Owner, Manager or Staff: orders, items,<br/>coupons, reviews, settings"]:::person
+    peek["<b>Peekbox</b><br/>[Software system]<br/>Budget-first gift hampers: builder, cart,<br/>checkout, payment, order tracking, admin"]:::system
+    zalo["<b>ZaloPay</b><br/>[External system]<br/>Takes the payment, calls back when paid<br/>(sandbox only today)"]:::ext
+    resend["<b>Resend</b><br/>[External system]<br/>Sends the confirmation email<br/>and the shop's order notice"]:::ext
+    shopper -->|"Builds, orders, tracks<br/>HTTPS"| peek
+    staff -->|"Runs the shop<br/>HTTPS, sign-in and 2-step code"| peek
+    peek -->|"Creates a payment, asks if it was paid<br/>HTTPS, signed with key 1"| zalo
+    zalo -->|"Says a payment was made<br/>HTTPS callback, signed with key 2"| peek
+    shopper -.->|"Pays on ZaloPay's own page"| zalo
+    peek -->|"Sends an email<br/>HTTPS API"| resend
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#999,stroke:#6b6b6b,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
+```
+
+A **shopper** needs no account: the unfinished hamper is a row in the database found again by a cookie (section 7). **Staff** sign in with a user name, a password and, when an Owner has turned it on, a 2-step code (`Security/Admin/`). The two outside services are each optional in the code: `Payment:Mode` and `Email:Mode` choose a stand-in that does not call them (sections 10 and 16). ZaloPay's gateway is called from `Services/ZaloPay/ZaloPayClient.cs` and calls us at `/api/payments/zalopay/ipn` (`Controllers/PaymentsController.cs`); Resend is called from `Services/Email/ResendEmailSender.cs`.
+
 ## 2. How a request works
 
 ```
@@ -28,6 +50,33 @@ browser ──► Controller ──► Service (rules: price, budget, expiry)
 - A **controller** receives the request, asks a **service** to do the work, and picks a **view**.
 - A **view model** is a small class holding exactly what one page needs. The view only draws it.
 - A visitor's action (add an item, check out) is a form post. The server does the work and redirects to the next page, so the Back button never repeats it.
+```mermaid
+flowchart TB
+    shopper["<b>Shopper or staff</b><br/>[Person]"]:::person
+    subgraph device ["Their device [a browser]"]
+        pages["<b>Pages and scripts</b><br/>[Container: HTML, CSS, TypeScript]<br/>Server-made pages, scripts only add<br/>behaviour (live search, toasts, date box)"]:::container
+    end
+    subgraph host ["The host"]
+        app["<b>Peekbox app</b><br/>[Container: ASP.NET Core 10 MVC, Razor]<br/>Pages, rules, admin, payment, email,<br/>two background timers"]:::container
+        db[("<b>Database</b><br/>[Container: PostgreSQL 18]<br/>Catalogue, hampers, orders, admin users,<br/>settings, audit log, data-protection keys")]:::container
+        bundle["<b>Migration bundle</b><br/>[Container: /app/efbundle, same image]<br/>Run before each start, the app does not migrate itself"]:::container
+    end
+    zalo["<b>ZaloPay</b><br/>[External system]"]:::ext
+    resend["<b>Resend</b><br/>[External system]"]:::ext
+    shopper --> pages
+    pages -->|"HTML and form posts, background fetches of the same pages<br/>HTTPS"| app
+    app -->|"SQL through EF Core and Npgsql"| db
+    bundle -->|"Applies migrations, fills empty tables"| db
+    app -->|"HTTPS"| zalo
+    zalo -->|"Callback"| app
+    app -->|"HTTPS"| resend
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#999,stroke:#6b6b6b,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
+```
+
 - **Each action names its own address**, from `Navigation/SiteLinks.cs` (`[HttpGet(SiteLinks.BuilderPath)]`), and a form's `action` reads the same constant. There is no `{controller}/{action}/{id?}` route, so a page has exactly one address; `RoutesTests` lists them all (decision 2026-11-17).
 
 ## 3. Server and browser
@@ -40,13 +89,13 @@ browser ──► Controller ──► Service (rules: price, budget, expiry)
 | Search and sort in the builder | Yes (a GET form) | Shows the result |
 | Page HTML | Yes (Razor) | Never builds page HTML |
 | Theme switch (light and dark), small page behaviour | No | Yes (TypeScript) |
-| Live budget bar in the builder | Answers a small JSON request | Asks, then shows the answer (a later slice) |
+| Live budget bar and live search in the builder | Answers with the same HTML page | Fetches the page and swaps the parts that changed (`Scripts/builder.ts`, `Scripts/lib/page.ts`) |
 
-The builder starts as plain form posts, with no JavaScript. The live budget bar and live search suggestions are added later as their own slices.
+The builder is plain form posts that work with no JavaScript; the live budget bar, the search and the date box are scripts added on top, and a script that fails leaves the plain page working.
 
-## 4. Where the code goes (proposal)
+## 4. Where the code goes
 
-Settled in M0 (the layout below is what exists).
+The layout below is what exists (checked 2026-12-01).
 
 ```
 src/Peekbox.Web/
@@ -54,12 +103,12 @@ src/Peekbox.Web/
   Models/           view models, and the posted forms with their checks (CheckoutForm and CheckoutCheck)
   ViewComponents/   a piece of the layout that needs data: the header's cart link, and the six occasion links of the header menu and the footer (from the home content file, so no database)
   Content/          page text read from content/data/ (for example home.json), loaded once at start; read-only
-  Services/         the rules: pricing, budget, expiry, orders, rate limits, the hamper cookie (one place, no copies)
+  Services/         the rules: pricing, budget, expiry, orders, payment (ZaloPay/), email (Email/), the admin's rules, rate limits, the hamper cookie (one place, no copies)
   Data/             the database context, entity classes and seed code
   Migrations/       EF Core migrations: generated by "dotnet ef migrations add", never edited by hand (squashed into one InitialCreate on 2026-11-17; later ones are added on top)
   Formatting/       money and dates as Vietnamese readers write them (Vnd, VnDate)
   Views/            Shared/_Layout (header, footer), one folder per controller
-  Security/         the content security policy, the referrer policy and the secret tokens, written once
+  Security/         the content security policy and the other headers, the cross-site check, the secret tokens, and Admin/ (sign-in, roles, the 2-step code), written once
   Navigation/       every address (SiteLinks), the ids addresses jump to (Anchors), ReturnTo, and the icons
   Scripts/          the TypeScript source, with Scripts/lib/ for what two scripts share (npm run build compiles it to wwwroot/js)
   wwwroot/          css, fonts, images, and the compiled TypeScript
@@ -73,7 +122,7 @@ The existing `design/`, `content/` and `docs/` folders stay as they are.
 - **The entity classes are the source of the schema.** We use EF Core code-first **migrations**: `dotnet ef migrations add` creates a migration, and the migration files are kept in the repository.
 - **Applying migrations:** on a developer machine, `dotnet ef database update`. In production the docs recommend a migration bundle for automated deployment, or an idempotent SQL script when the SQL must be reviewed. They advise against casually running migrations at app startup. We decide which one when we deploy.
 - **Seed data** (the 125 sample products and the rest of `content/data/`) is loaded by EF Core's `UseSeeding`, which the docs recommend for larger data. `HasData` is not used for the catalogue.
-- **Reading and writing data:** controllers take the `PeekboxDbContext` directly (no repository classes on top) and use LINQ, which EF Core turns into SQL. Raw SQL is the exception, used only where we can name the need: a query LINQ cannot express, a measured slow query, or a write that must be one atomic step (for example reducing stock without overselling). Use the interpolated `FromSql($"...")` and `ExecuteSql($"...")`, where each `{value}` becomes a parameter; never build the SQL text by joining strings. Raw SQL names tables and columns as EF created them (quoted, for example `"Products"."PriceVnd"`), and a rename in C# will not update it, so each one is a short, commented line in the pull request that adds it. For a result that is not an entity (a report with totals, say) use `Database.SqlQuery<T>($"...")`, which maps raw SQL onto a plain record and parameterises each `{value}` the same way. We do not add Dapper: EF's own calls cover it.
+- **Reading and writing data:** the services in `Services/` take the `PeekboxDbContext` directly (no repository classes on top; no controller uses it, checked 2026-12-01) and use LINQ, which EF Core turns into SQL. Raw SQL is the exception, used only where we can name the need: a query LINQ cannot express, a measured slow query, or a write that must be one atomic step (for example reducing stock without overselling). Use the interpolated `FromSql($"...")` and `ExecuteSql($"...")`, where each `{value}` becomes a parameter; never build the SQL text by joining strings. Raw SQL names tables and columns as EF created them (quoted, for example `"Products"."PriceVnd"`), and a rename in C# will not update it, so each one is a short, commented line in the pull request that adds it. For a result that is not an entity (a report with totals, say) use `Database.SqlQuery<T>($"...")`, which maps raw SQL onto a plain record and parameterises each `{value}` the same way. We do not add Dapper: EF's own calls cover it.
 - Text fields are Vietnamese only. The `_en` fields in `content/data/` are not mapped.
 - **The tool** is `dotnet ef`, listed in `dotnet-tools.json`; `dotnet tool restore` installs it.
 - **The connection string** is the secret `ConnectionStrings:Default`: user secrets in development, the environment elsewhere (written `ConnectionStrings__Default`). It is never in a file of the project.
@@ -128,12 +177,9 @@ Checked on a scratch app (PostgreSQL 18, EF Core 10.0.15): a LINQ lambda reaches
 - Colours and sizes come from `tokens.css`. Our design wins over the template's Bootstrap, which is removed.
 - Small pull requests, and say what you did not test.
 
-## 10. Not decided yet
+## 10. Settings, and what is left open
 
-- The admin's remaining screens (M6, issue #105). The sign-in is decided and built (decision 2026-11-22: Identity as a library, our own pages, three roles); the orders, items, settings and the other screens follow one at a time, and the 2-step code in its own change. The first report covers the front end only.
-- How an order is paid, and how items are held for an unpaid order.
-- The real email sender (F61): the confirmation email is built and "sent" by a stand-in that only writes it to the log (decision 2026-11-22), so no page says one was sent. Which sender replaces it (SMTP or a provider's API), and its settings, are not decided.
-- How the project is run for the lecturer; the deployed site via Docker comes later.
+**Left open (2026-12-01):** the production deployment (the homelab is building the stack; nothing is deployed from the waves yet), a ZaloPay application of Peekbox's own (staging and the first production use the sandbox), real photos, prices and brands, and how the project is run for the lecturer.
 - **Deployment settings** (decided 2026-11-20; the Docker image and the publish workflow are a separate change). Each is an environment variable, written `A__B` for `A:B`:
   - `ConnectionStrings__Default`: the database.
   - `ForwardedHeaders__Hops`: how many proxies are in front of the app (0, the default, believes no `X-Forwarded-*` header; staging is 2: nginx, then cloudflared). The app must then be reachable only through the proxy, because the callers are not checked. It makes the rate limits count per visitor and the hamper cookie `Secure`.
@@ -182,9 +228,8 @@ Checked on a scratch app (PostgreSQL 18, EF Core 10.0.15): a LINQ lambda reaches
 
 ### Not checked yet
 
-- A real form produced by the tag helpers, with the validation scripts and the policy, in a browser.
 - The Arch build (the Arch packages are runtime 10.0.14, our EF packages are pinned at 10.0.15): for the teammate to confirm on Arch.
-- A real proxy in front: the headers are tested with a made-up chain, not yet through the Cloudflare tunnel. The images are checked on the build machine (below), not yet on the staging host.
+- A real proxy in front, for the waves after 4: staging has run behind nginx and the Cloudflare tunnel since 2026-11-30 (the homelab's runbook), but the waves 5 and 6 are not deployed yet.
 - A normal index for accent-free search once the catalogue is large (`unaccent` is not an immutable function, so it needs a wrapper before it can be indexed): not tried.
 
 ### The images (checked 2026-11-20, Docker 29.10 on Fedora 45)
@@ -219,3 +264,236 @@ The compiler and the analyzers are there so that we do not meet surprises later.
 - **Synchronous EF in a test fixture:** `MigrateAsync()` throws when the context has no `UseAsyncSeeding`, so the fixture keeps `Migrate()` with one narrow `#pragma` and a reason.
 - **Lost update:** two requests that read a stock of 5 and each write 4 leave 4 (should be 3). `ExecuteUpdate` with `SET "Stock" = "Stock" - 1 WHERE … AND "Stock" >= 1` changed one row, then zero. That is why a stock change is a raw or set-based update.
 - **SQL from strings:** `EF1002` flags SQL built from a joined or interpolated string passed to the unsafe methods, and it is a build error here; the interpolated `FromSql($"…")` makes each `{value}` a parameter instead.
+
+## 13. The server's components
+
+```mermaid
+flowchart TB
+    subgraph web ["Peekbox app [ASP.NET Core 10]"]
+        direction TB
+        mw["<b>Request pipeline</b><br/>[Program.cs, Security/]<br/>Forwarded headers, security headers, CSP,<br/>cross-site check, anti-forgery filter,<br/>unbound-value filter"]:::component
+        shop["<b>Shop controllers</b><br/>[Controllers/]<br/>Home, Builder, Items, Occasions, Hampers, Cart,<br/>Checkout, Orders, Track, Blog, Pages, Payments"]:::component
+        adminc["<b>Admin controllers</b><br/>[Controllers/Admin/]<br/>One per screen, every one behind a role"]:::component
+        views["<b>Razor views and view models</b><br/>[Views/, Models/]<br/>Draw what they are given, compute nothing"]:::component
+        rules["<b>Shop services</b><br/>[Services/]<br/>HamperService, Pricing, ItemCatalog, ReadyHampers,<br/>OrderService, OrderCancelling, DeliveryCapacity, Reviews"]:::component
+        pay["<b>Payment</b><br/>[Services/ZaloPay/]<br/>ZaloPayPayments, ZaloPayClient, ZaloPaySigner,<br/>UnpaidOrderExpiry"]:::component
+        mail["<b>Email</b><br/>[Services/Email/]<br/>OrderMailer, OrderEmail, Resend or log sender"]:::component
+        admins["<b>Admin services</b><br/>[Services/Admin*.cs, Security/Admin/]<br/>Orders, items and CSV, coupons, campaigns, stats,<br/>users, audit, 2-step code, settings"]:::component
+        content["<b>Content and settings</b><br/>[Content/, SettingsStore]<br/>Home, blog, about, legal text read once at start,<br/>shop settings saved in the database win over env"]:::component
+        timers["<b>Background work</b><br/>[HamperPurgeService, UnpaidOrderExpiry, SettingsLoader]<br/>Daily clean-up of old hampers, each minute,<br/>cancel unpaid ZaloPay orders, load settings"]:::component
+        data["<b>Data</b><br/>[Data/]<br/>PeekboxDbContext, entities, seed"]:::component
+    end
+    dbc[("<b>PostgreSQL</b>")]:::container
+    zalo["<b>ZaloPay</b>"]:::ext
+    resend["<b>Resend</b>"]:::ext
+    mw --> shop
+    mw --> adminc
+    shop --> views
+    adminc --> views
+    shop --> rules
+    shop --> pay
+    shop --> mail
+    adminc --> admins
+    adminc --> pay
+    rules --> data
+    pay --> data
+    admins --> data
+    content --> data
+    timers --> pay
+    timers --> data
+    data -->|"SQL"| dbc
+    pay -->|"HTTPS"| zalo
+    mail -->|"HTTPS"| resend
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#999,stroke:#6b6b6b,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
+```
+
+- **A controller asks, a service decides.** Controllers bind the request, call a service and pick a view or a redirect; no controller uses the database context (checked 2026-12-01) and a view never multiplies a price (`SeamsTests.No_view_calculates_money`). A line total is `Pricing.LineVnd`, the one place a price is worked out (section 6).
+- **One pipeline in front of everything** (`Program.cs`): forwarded headers (`ForwardedHeaders:Hops`, section 10), the security headers (`Security/ContentSecurityPolicy.cs` and its neighbours), the cross-site check (`Security/FetchMetadataCheck.cs`) and the global anti-forgery filter (section 7). The admin adds the sign-in, the roles read from the database on every request (`Security/Admin/AdminCookieEvents.cs`) and a policy per screen (`AdminPolicies`; `AdminGuardTests` fails for a screen with none).
+- **Payment and email are services behind an interface.** `IZaloPayGateway` and `IEmailSender` each have a real implementation and a stand-in, chosen at start by `Payment:Mode` and `Email:Mode` (`Program.cs`). A mode that cannot be honest (a key missing) logs a start-up warning and, for ZaloPay, refuses to start (`StartupWarnings.cs`, `PaymentSettings.cs`).
+- **Three pieces of background work**, all inside the one process: the daily clean-up of hampers not touched for 210 days (`Services/HamperRetention.cs`), the minute-by-minute check that cancels an unpaid ZaloPay order after the hold (30 minutes by default; `Services/ZaloPay/UnpaidOrderExpiry.cs`), and the loader that reads the saved settings at start (`SettingsLoader`).
+- **Text that lives in files** (`Content/`) is read once at start and is read-only; a change to it needs a restart. The shop's phone, email, address and hours are in the database once an Owner has saved the Settings screen; until then the `Shop__*` variables are used.
+
+## 14. Four journeys
+
+### 14.1 Putting an item in the box
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    participant Page as Builder page (builder.ts)
+    participant Ctl as BuilderController
+    participant Hs as HamperService
+    participant Pr as Pricing
+    participant Db as PostgreSQL
+    Shopper->>Page: presses + on a card
+    Page->>Ctl: POST /builder/quantity (form, anti-forgery token)
+    Ctl->>Hs: SetQuantityAsync(hamper, slug, quantity)
+    Hs->>Pr: StatusOf: stock, expiry against the delivery date, budget left
+    alt allowed, or going down
+        Hs->>Db: insert or update the HamperItems row
+        Note over Hs,Db: two requests adding the same new item at once: the second insert hits the key, the code looks again and applies once more
+    else refused (sold out, too soon, over budget)
+        Hs-->>Ctl: the reason
+    end
+    Ctl-->>Page: 302 back to the builder
+    Page->>Ctl: GET the builder page (fetchPage, 10 s limit)
+    Page-->>Shopper: swaps the changed parts, says it in a toast
+```
+
+The page works without the script: the same form posts and the browser follows the redirect. The script asks for the same page and swaps the parts that changed, and an older answer never overwrites a newer one (`Scripts/lib/page.ts`, `ScriptTests`). The rules are in `Services/HamperService.cs` and `Services/Pricing.cs`, with the shared cases in `tests/vectors/pricing.json`.
+
+### 14.2 Placing an order, paying, and the email
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    participant Ctl as CheckoutController
+    participant Os as OrderService
+    participant Db as PostgreSQL
+    participant Zp as ZaloPayPayments
+    participant Z as ZaloPay
+    participant Ml as OrderMailer
+    Shopper->>Ctl: POST /checkout (name, phone, ward, address, window, payment)
+    Ctl->>Ctl: CheckoutCheck: every value, on the server
+    Ctl->>Os: PlaceAsync(hamper token, request)
+    Os->>Db: take stock: SET Stock = Stock - n WHERE Stock >= n (all or nothing)
+    Os->>Db: save the order and its lines, link the hamper to it
+    alt an item sold out meanwhile
+        Os-->>Ctl: SoldOut
+        Ctl-->>Shopper: 302 /checkout/soldout
+    else placed
+        Os-->>Ctl: the order's token
+        Ctl->>Ml: SendConfirmationAsync (a failure is logged, never fails the order)
+        alt ZaloPay mode and the shopper chose ZaloPay
+            Ctl->>Zp: StartAsync
+            Zp->>Z: create a payment with a fresh attempt id (signed, key 1)
+            alt ZaloPay answers with a link
+                Z-->>Zp: the pay link
+                Ctl-->>Shopper: 302 /orders/{token}, which shows the link
+            else not reachable or refused
+                Ctl-->>Shopper: 302 /orders/{token}/payment (retry or cash)
+            end
+        else cash
+            Ctl-->>Shopper: 302 /orders/{token}
+        end
+    end
+```
+
+The order is saved first and paid second, so a failed or abandoned payment never loses it (`docs/decisions.md`, 2026-11-30). The stock update is one statement per item with `Stock >= quantity` in the `WHERE`, so two orders for the last one cannot both win: on the published build, 12 buyers of the last item made 1 order and left stock at 0 (the third review, `docs/repo-review.md`). The same checkout posted 10 times at once made one order. The buyer's email is optional; the confirmation carries no text the buyer typed (`Services/Email/OrderEmail.cs`).
+
+### 14.3 The payment, told twice, and the unpaid hold
+
+```mermaid
+sequenceDiagram
+    participant Z as ZaloPay
+    participant Pc as PaymentsController
+    participant Zp as ZaloPayPayments
+    participant Db as PostgreSQL
+    participant T as UnpaidOrderExpiry (every minute)
+    actor Shopper
+    Z->>Pc: POST /api/payments/zalopay/ipn (data, mac)
+    Pc->>Zp: HandleCallbackAsync
+    Zp->>Zp: check mac with key 2, constant time, before reading anything
+    alt valid and the order is still waiting
+        Zp->>Db: mark paid (only if still Pending)
+        Zp-->>Z: return_code 1
+    else valid, a repeat
+        Zp-->>Z: return_code 1 (nothing changes)
+    else bad signature
+        Zp-->>Z: return_code -1
+    end
+    Shopper->>Pc: "Tôi đã thanh toán"
+    Pc->>Zp: ConfirmAsync: asks ZaloPay /v2/query, marks paid only on what it says
+    T->>Db: unpaid ZaloPay orders older than the hold
+    T->>Zp: ask ZaloPay once more, then cancel and give the stock back
+```
+
+The callback needs no login and no anti-forgery token, so the signature is the only proof (`Controllers/PaymentsController.cs`). Because the site can also ask ZaloPay itself, a callback that never arrives (staging sits behind Cloudflare Access) does not strand a paid order. The attempt id is `yymmdd_pk<orderId>_<milliseconds>`; the `pk` mark lets the callback recognise a Peekbox order, because Peekbox shares Bloomy's ZaloPay sandbox application and the callback address must tell the two shops' payments apart (`docs/decisions.md`, 2026-12-01).
+
+### 14.4 An admin cancels an order
+
+```mermaid
+sequenceDiagram
+    actor Staff
+    participant Ctl as AdminOrdersController
+    participant Cn as OrderCancelling
+    participant Db as PostgreSQL
+    participant Au as AdminAudit
+    Staff->>Ctl: POST the new status "Đã huỷ" (sign-in, role, anti-forgery)
+    Ctl->>Cn: cancel while Mới, Đang chuẩn bị or Đang giao
+    Cn->>Db: status to Cancelled, stock back to the items, in one step
+    Cn-->>Ctl: done, or "not allowed from this status"
+    Ctl->>Au: one audit line: who, what, which order
+    Ctl-->>Staff: back to the order with a toast
+    Note over Staff,Db: a paid ZaloPay order: the money is returned in ZaloPay's portal, the admin then records "đã hoàn tiền"
+```
+
+## 15. Where it runs
+
+```mermaid
+flowchart LR
+    subgraph device ["A visitor's device [a browser]"]
+        b["<b>Pages and scripts</b>"]:::container
+    end
+    cf["<b>Cloudflare</b><br/>[Tunnel, Access on staging]<br/>TLS and the front door"]:::ext
+    subgraph vm ["dellstaging, a VM on the Dell OptiPlex"]
+        direction LR
+        ng["<b>nginx</b><br/>[loopback vhost :8083]"]:::ext
+        subgraph stack ["Compose project peekbox-staging"]
+            app["<b>peekbox_staging_app</b><br/>[the Peekbox image, 127.0.0.1:3003]"]:::container
+            mig["<b>peekbox_staging_migrate</b><br/>[one-shot: /app/efbundle]"]:::container
+            pg[("<b>peekbox_staging_db</b><br/>[PostgreSQL 18]")]:::container
+        end
+    end
+    gh["<b>GitHub</b><br/>[CI builds the image, the registry holds it by digest]"]:::ext
+    b -->|"HTTPS"| cf
+    cf -->|"HTTP, X-Forwarded-For and -Proto"| ng
+    ng --> app
+    app -->|"SQL"| pg
+    mig -->|"migrations"| pg
+    gh -.->|"a green build of main is deployed by the homelab's workflow"| app
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#999,stroke:#6b6b6b,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
+```
+
+This is staging as the homelab's runbook describes it (`~/ansible-homelab/docs/peekbox_operations_runbook.md`, last edited 2026-11-27 `[stated]`, not seen live in this review). **There is no production stack yet**; the homelab is building one and nothing from waves 5 and 6 is deployed anywhere.
+
+- **One image** from the `Dockerfile` holds the site and the migration bundle. The bundle runs before each start and the app does not migrate itself (section 11, "The images"). The image carries the commit and build time as labels and in the start-up log line (`Services/BuildInfo.cs`); `/healthz` answers `ok` and nothing else.
+- **CI** (`.github/workflows/`): `test.yml` runs the TypeScript check, the script tests and `dotnet test` against PostgreSQL; `images.yml` builds the image on every pull request, runs the bundle twice against a throwaway database, smoke-tests the container and publishes only from `main`, writing one `ghcr.io/quaint666/peekbox@sha256:...` line the homelab reads (do not change its shape). CodeQL runs as the repository's default setup; Dependabot proposes updates weekly for Actions, NuGet, npm and Docker.
+- **Everything environment-specific is configuration** (section 10): the connection string, the public address, `ForwardedHeaders__Hops` (2 on staging: nginx, then cloudflared), the payment and email modes and keys, the first admin. The repository holds none of it.
+
+## 16. Why this and not that
+
+- **16.1 Server-rendered pages, a little TypeScript.** The server makes the pages and the scripts only add behaviour, so every action works without one. The lecturer asked for an ASP.NET MVC backend (2026-11-11, from the project notes `[stated]`); *why not a single-page app: not recorded beyond "use what the framework provides before inventing our own way" (the principle at the top).*
+- **16.2 EF Core in the services, no repository layer.** A second layer over EF would only rename its methods; raw SQL is allowed where a write must be one atomic step (section 5; stock is the example).
+- **16.3 Our own cookie and a database row for the unfinished hamper, not the framework's session.** The session's idle time is 20 minutes and its in-memory store dies with the process; a hamper has to survive a restart (section 7).
+- **16.4 An order is public by an unguessable token, never a counting number.** The number on the page (`PEEK000123`) is for people and opens nothing by itself; tracking asks for it with the sender's phone and answers one message for any mismatch (section 7, `docs/api-contract.md`).
+- **16.5 Form checks in plain C#, not data annotations (2026-11-17).** The messages repeat what the visitor typed, which an attribute cannot say (section 7). A value that cannot be bound at all is a 400 everywhere, by one filter.
+- **16.6 Every action names its own route (2026-11-17).** The template's default route gave every page extra addresses; `RoutesTests` and `RequestMapTests` list them all (section 2).
+- **16.7 ZaloPay: save the order first, pay second, and confirm by asking (2026-11-30).** A payment that fails does not lose the order, and a callback that never comes does not strand a paid one, because the site can ask `/v2/query` itself (section 10, journey 14.3). *Why the sandbox for good: it follows Bloomy; the owner chose it.*
+- **16.8 Email through Resend's HTTP API, fail-closed (2026-12-01).** Only the exact mode `send` with a key and a sender sends; anything else logs. The buyer's email is optional and carries no text the buyer typed; a failure is logged and the order stands (section 10).
+- **16.9 The admin is Identity used as a library with our own pages (2026-11-22).** Three roles, read from the database on every request so a changed role counts at once; the 2-step code needs `Admin__TotpKey` and encrypts the secret at rest with it.
+- **16.10 Settings saved in the admin win over the environment (wave 3).** The Owner edits the shop's contact details without a deploy; the variables are only the starting values.
+- **16.11 Migrations run as a bundle before the start, not when the app starts (2026-11-22).** The docs advise against running them at start-up; the bundle is 34 MB because it runs on the site image's own .NET (section 11).
+- **16.12 A strict content security policy, no inline script or style.** A rule that came from Bloomy; the tests fail for an inline style or handler (`SeamsTests`).
+- **16.13 Data Protection keys live in the database.** A deploy used to make every open form fail with a blank 400 because the keys were in the container; a restored database now brings them back (`docs/backup-and-restore.md`). They are stored unencrypted (the start-up log says so); *encrypting them: not decided.*
+
+## 17. What this design does not give
+
+- **High availability.** One app process, one database, one node. A restart ends open requests; the unpaid-order timer and the clean-up stop with it and catch up at the next start.
+- **Limits that hold across processes.** The rate limits and the in-memory caches belong to one process `[inferred: RateLimits uses the framework's in-memory limiter]`; a second app instance would count separately.
+- **A payment in the real world.** ZaloPay is the sandbox only; no money has moved. A refund is bookkeeping in ZaloPay's portal, recorded by an admin, not an API call.
+- **Delivery guarantees for email.** One attempt with an 8-second limit, logged on failure, never retried; the order page and the track page are the real record.
+- **Accounts, a second language, a gallery of photos.** No customer accounts; Vietnamese only; one photo per item (the gallery, F62, waits for real photos).
+- **Real content.** The 125 items, their prices, stock and photos are samples; the 25 brands are invented (`content/README.md`).
+- **A load test.** Query counts are tested (`QueryCountTests`: the builder runs 17 queries, the busiest page); no test has measured throughput.
+- **An index for accent-free search.** `unaccent` is not immutable, so the search scans; fine for 125 items (section 11).
+- **A production deployment, a scheduled database dump, a restore that has been run.** Staging has the VM backup only (`docs/backup-and-restore.md`).
+
