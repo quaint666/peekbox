@@ -31,7 +31,7 @@ public class FetchMetadataCheckTests(PeekboxFixture fixture)
         var response = await PostAsync("POST", ("Sec-Fetch-Site", site));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal(FetchMetadataCheck.Refusal, await response.Content.ReadAsStringAsync());
+        Assert.Equal(FetchMetadataCheck.Refusal, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public class FetchMetadataCheckTests(PeekboxFixture fixture)
         var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add("Sec-Fetch-Site", "cross-site");
 
-        var response = await fixture.Client().SendAsync(request);
+        var response = await fixture.Client().SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

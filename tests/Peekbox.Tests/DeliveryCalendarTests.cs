@@ -106,10 +106,10 @@ public class DeliveryCalendarPageTests(PeekboxFixture fixture)
         var (token, _, stock) = await TestOrders.PlaceAsync(fixture, 1, PaymentMethod.CashOnDelivery);
         try
         {
-            var page = WebUtility.HtmlDecode(await fixture.Client().GetStringAsync($"/orders/{token}"));
+            var page = WebUtility.HtmlDecode(await fixture.Client().GetStringAsync($"/orders/{token}", TestContext.Current.CancellationToken));
             Assert.Contains($"<a class=\"order-calendar\" href=\"/orders/{token}/delivery.ics\" download>Thêm vào lịch</a>", page);
 
-            var response = await fixture.Client().GetAsync($"/orders/{token}/delivery.ics");
+            var response = await fixture.Client().GetAsync($"/orders/{token}/delivery.ics", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("text/calendar", response.Content.Headers.ContentType!.MediaType);
             Assert.Equal("utf-8", response.Content.Headers.ContentType.CharSet);
@@ -117,7 +117,7 @@ public class DeliveryCalendarPageTests(PeekboxFixture fixture)
             Assert.Matches(@"^peekbox-PEEK\d{6}\.ics$", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
             Assert.Equal("noindex", string.Join("", response.Headers.GetValues("X-Robots-Tag")));
             Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
-            var body = await response.Content.ReadAsStringAsync();
+            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.Contains("SUMMARY:Peekbox giao hộp quà PEEK", body);
             Assert.Contains($"DTSTART:{Delivery.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture)}T060000Z", body);   // the afternoon window, 13:00 in Vietnam
             Assert.DoesNotContain("0900111111", body);                                                                                         // no phone number leaves the page
@@ -137,8 +137,8 @@ public class DeliveryCalendarPageTests(PeekboxFixture fixture)
         try
         {
             await SetAsync(token, status);
-            Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync($"/orders/{token}/delivery.ics")).StatusCode);
-            Assert.DoesNotContain("order-calendar", await fixture.Client().GetStringAsync($"/orders/{token}"));
+            Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync($"/orders/{token}/delivery.ics", TestContext.Current.CancellationToken)).StatusCode);
+            Assert.DoesNotContain("order-calendar", await fixture.Client().GetStringAsync($"/orders/{token}", TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -149,6 +149,6 @@ public class DeliveryCalendarPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_unknown_token_is_a_404()
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/orders/nope/delivery.ics")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/orders/nope/delivery.ics", TestContext.Current.CancellationToken)).StatusCode);
     }
 }

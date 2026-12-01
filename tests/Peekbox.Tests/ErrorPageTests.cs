@@ -67,7 +67,7 @@ public class ErrorPageTests(PeekboxFixture fixture)
     {
         await using var production = fixture.Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
 
-        var response = await fixture.Client(production).GetAsync(SiteLinks.ErrorPath);
+        var response = await fixture.Client(production).GetAsync(SiteLinks.ErrorPath, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

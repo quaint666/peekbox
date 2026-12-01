@@ -69,7 +69,7 @@ public class WhoForTests(PeekboxFixture fixture)
     public async Task An_id_that_is_not_a_group_marks_nothing_and_shows_no_hampers_and_is_never_an_error(string query)
     {
         var response = await new Visitor(fixture.Client()).GetAsync("/builder" + query);
-        var html = Html(await response.Content.ReadAsStringAsync());
+        var html = Html(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain("aria-current=\"true\">Gia đình", html);

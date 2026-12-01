@@ -138,8 +138,8 @@ public class AdminSweepTests(PeekboxFixture fixture)
 
             using var scope = apps[0].Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<Peekbox.Web.Data.PeekboxDbContext>();
-            Assert.Equal(1, await db.Users.CountAsync());
-            Assert.Equal(1, await db.UserRoles.CountAsync());
+            Assert.Equal(1, await db.Users.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Equal(1, await db.UserRoles.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
         }
         finally
         {

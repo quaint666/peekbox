@@ -44,7 +44,7 @@ public sealed class PeekboxFixture : IAsyncLifetime
     public HttpClient Client(WebApplicationFactory<Program>? factory = null) =>
         (factory ?? Factory).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await RunOnServerAsync($"CREATE DATABASE \"{_databaseName}\"");
         MigrateAndSeed(_testConnection);
@@ -98,7 +98,7 @@ public sealed class PeekboxFixture : IAsyncLifetime
         return new NpgsqlConnectionStringBuilder(_serverConnection) { Database = name }.ConnectionString;
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await Factory.DisposeAsync();
         NpgsqlConnection.ClearAllPools();

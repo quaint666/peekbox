@@ -122,7 +122,7 @@ public class AdminGuardTests(PeekboxFixture fixture)
     [InlineData("/admin/settings")]
     public async Task Without_a_sign_in_every_guarded_page_is_a_redirect_never_a_page(string path)
     {
-        var response = await fixture.Client().GetAsync(path);
+        var response = await fixture.Client().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.StartsWith("/admin/login", AdminTestKit.Where(response));

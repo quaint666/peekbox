@@ -26,8 +26,8 @@ public class AdminSignInTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_sign_in_page_has_a_form_with_the_two_fields_and_no_second_step_and_is_never_cached_or_indexed()
     {
-        var response = await fixture.Client().GetAsync("/admin/login");
-        var html = await response.Content.ReadAsStringAsync();
+        var response = await fixture.Client().GetAsync("/admin/login", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("no-store", response.Headers.CacheControl?.ToString());
@@ -51,7 +51,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
     [InlineData("/admin/denied")]
     public async Task A_screen_without_a_sign_in_goes_to_the_sign_in_page_and_remembers_where_it_was_going(string path)
     {
-        var response = await fixture.Client().GetAsync(path);
+        var response = await fixture.Client().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/admin/login?returnUrl={Uri.EscapeDataString(path)}", AdminTestKit.Where(response));
@@ -440,7 +440,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
     {
         var visitor = await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture));
 
-        var raw = await (await visitor.GetAsync("/admin/account")).Content.ReadAsStringAsync();
+        var raw = await (await visitor.GetAsync("/admin/account")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Matches("<input type=\"text\" class=\"visually-hidden\" value=\"t[0-9a-f]{12}\" autocomplete=\"username\"", raw);
         Assert.DoesNotContain("<script", raw);

@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Peekbox.Web.Data;
 using System.Data.Common;
-using Xunit.Abstractions;
 
 namespace Peekbox.Tests;
 

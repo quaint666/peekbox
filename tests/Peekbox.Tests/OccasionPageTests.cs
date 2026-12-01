@@ -140,7 +140,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var html = await NewVisitor().PageAsync("/dip/tet");
         Assert.Matches(@"<h3 class=""occ-tier__title"" id=""[^""]+""><span class=""occ-tier__mark"" aria-hidden=""true""></span><span class=""occ-tier__label"">Ngân sách 300\.000đ <span class=""occ-tier__count"">4 hộp</span></span></h3>", html);
 
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"));
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
         Assert.Matches(@"\.occ-tier__title\s*\{[^}]*display: flex;(?![^}]*flex-wrap)", css);
         Assert.Contains(".occ-tier__count::before { content: '· '; }", css);
     }

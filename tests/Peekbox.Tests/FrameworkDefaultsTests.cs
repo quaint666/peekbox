@@ -23,7 +23,7 @@ public class FrameworkDefaultsTests(PeekboxFixture fixture)
     {
         var client = fixture.Factory.CreateClient(new() { AllowAutoRedirect = false });
 
-        var response = await client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string> { ["quantity"] = "1" }));
+        var response = await client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string> { ["quantity"] = "1" }), TestContext.Current.CancellationToken);
 
         Assert.Equal(400, (int)response.StatusCode);
     }
@@ -34,7 +34,7 @@ public class FrameworkDefaultsTests(PeekboxFixture fixture)
     [InlineData("/cart")]
     public async Task A_get_needs_no_token(string path)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync(path);
+        var response = await fixture.Factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(200, (int)response.StatusCode);
     }
@@ -67,7 +67,7 @@ public class FrameworkDefaultsTests(PeekboxFixture fixture)
     [InlineData("/checkout?ward=abc")]
     public async Task An_address_with_a_value_that_cannot_be_bound_is_refused(string path)
     {
-        Assert.Equal(400, (int)(await fixture.Client().GetAsync(path)).StatusCode);
+        Assert.Equal(400, (int)(await fixture.Client().GetAsync(path, TestContext.Current.CancellationToken)).StatusCode);
     }
 
     // EF writes every SQL statement at Information, and the default level is Information: in Production that would put

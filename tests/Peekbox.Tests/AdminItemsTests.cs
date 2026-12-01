@@ -12,10 +12,10 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
-    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+    public async ValueTask DisposeAsync() => await AdminTestKit.DeleteTestProductsAsync(fixture);
 
     private async Task<Visitor> SignedInAsync(string role) =>
         await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, role));
@@ -129,7 +129,7 @@ public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
         var visitor = await SignedInAsync(AdminRoles.Manager);
         var response = await SaveAsync(visitor, id, Form(10, "4"));
 
-        var raw = WebUtility.HtmlDecode(await (await visitor.GetAsync(response.Headers.Location!.OriginalString)).Content.ReadAsStringAsync());   // Razor writes Vietnamese as entities
+        var raw = WebUtility.HtmlDecode(await (await visitor.GetAsync(response.Headers.Location!.OriginalString)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));   // Razor writes Vietnamese as entities
 
         Assert.Contains("<div hidden data-toast=\"success\">Đã lưu món hàng.</div>", raw);   // the script turns it into the toast
         Assert.Contains("<noscript><p class=\"alert alert--success admin-note\" role=\"status\">Đã lưu món hàng.</p></noscript>", raw);   // no script: a banner
@@ -138,7 +138,7 @@ public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
         // outside <noscript> the words are in no visible element
         Assert.DoesNotContain("Đã lưu món hàng.", System.Text.RegularExpressions.Regex.Replace(raw, @"<noscript>[\s\S]*?</noscript>|<div hidden data-toast[\s\S]*?</div>", ""));
         // and a page with nothing to say has neither the toast nor its script
-        var quiet = await (await visitor.GetAsync("/admin/items")).Content.ReadAsStringAsync();
+        var quiet = await (await visitor.GetAsync("/admin/items")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("admin-toast", quiet);
         Assert.DoesNotContain("data-toast", quiet);
     }

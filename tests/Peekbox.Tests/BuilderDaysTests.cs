@@ -144,8 +144,8 @@ public class BuilderDaysTests(PeekboxFixture fixture)
         var html = await new Visitor(fixture.Client()).PageAsync("/builder");
         Assert.Matches(@"<script type=""module"" src=""/js/vi-dates(\.[a-z0-9]+)?\.js", html);
 
-        var components = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "components.css"));
-        var admin = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "admin.css"));
+        var components = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "components.css"), TestContext.Current.CancellationToken);
+        var admin = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "admin.css"), TestContext.Current.CancellationToken);
         Assert.Contains(".date-vi {", components);
         Assert.DoesNotContain(".date-vi {", admin);
     }

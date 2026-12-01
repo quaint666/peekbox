@@ -157,12 +157,12 @@ public class TrackTests(PeekboxFixture fixture)
     public async Task Every_state_of_the_track_page_is_well_formed()
     {
         var visitor = new Visitor(fixture.Client(), null);
-        BuilderItemsTests.AssertWellFormed("empty", await (await visitor.GetAsync("/track")).Content.ReadAsStringAsync());
-        BuilderItemsTests.AssertWellFormed("miss", await (await visitor.PostAsync("/track", Form("PEEK999999999", "0900000000"))).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("empty", await (await visitor.GetAsync("/track")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        BuilderItemsTests.AssertWellFormed("miss", await (await visitor.PostAsync("/track", Form("PEEK999999999", "0900000000"))).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await using var strict = fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimits:TrackPer15Minutes", "1"));
         var limited = new Visitor(fixture.Client(strict), null);
         await limited.PageAsync("/track");
         await limited.PostAsync("/track", Form("x", "y"));
-        BuilderItemsTests.AssertWellFormed("wait", await (await limited.PostAsync("/track", Form("x", "y"))).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("wait", await (await limited.PostAsync("/track", Form("x", "y"))).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 }

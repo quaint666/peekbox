@@ -35,7 +35,7 @@ public class OrderPagePolishTests(PeekboxFixture fixture)
         var token = (await ReloadAsync(fixture, id)).Token;
 
         // The raw answer: the Visitor's text is already decoded, which would hide a missing encoding.
-        var raw = await (await fixture.Client().GetAsync($"/orders/{token}")).Content.ReadAsStringAsync();
+        var raw = await (await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("&lt;b&gt;x&lt;/b&gt;", raw);
         Assert.DoesNotContain("<b>x</b>", raw);

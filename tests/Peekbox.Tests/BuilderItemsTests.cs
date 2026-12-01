@@ -56,7 +56,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_long_category_name_stays_on_one_line_in_the_chosen_pill()
     {
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder.css"));
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder.css"), TestContext.Current.CancellationToken);
         Assert.Matches(@"\.category-control > span, \.category-control__open > span \{[^}]*overflow: hidden; text-overflow: ellipsis; white-space: nowrap;", css);
     }
 
@@ -182,8 +182,8 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var token = await SavedHamperAsync(Delivery);
         var client = Client();
 
-        var get = await client.SendAsync(WithCookie("/builder", token));
-        var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync());
+        var get = await client.SendAsync(WithCookie("/builder", token), TestContext.Current.CancellationToken);
+        var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var antiForgeryCookie = get.Headers.GetValues("Set-Cookie").Single(c => c.Contains("Antiforgery")).Split(';')[0];
         var post = new HttpRequestMessage(HttpMethod.Post, "/builder")
         {
@@ -195,7 +195,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         };
         post.Headers.Add("Cookie", $"{HamperCookie.Name}={token}; {antiForgeryCookie}");
 
-        var html = WebUtility.HtmlDecode(await (await client.SendAsync(post)).Content.ReadAsStringAsync());
+        var html = WebUtility.HtmlDecode(await (await client.SendAsync(post, TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Assert.Contains("Nhập ngân sách bằng số", html);
         Assert.Equal(123, CardNames(html).Count);
@@ -397,8 +397,8 @@ public class BuilderItemsTests(PeekboxFixture fixture)
 
         Assert.Empty(CardNames(await PageAsync(token, "?q=%5C")));                          // \ is the escape character of the search
 
-        var response = await Client().SendAsync(WithCookie("/builder?q=%3Cb%3Ex%3C%2Fb%3E", token));
-        var raw = await response.Content.ReadAsStringAsync();
+        var response = await Client().SendAsync(WithCookie("/builder?q=%3Cb%3Ex%3C%2Fb%3E", token), TestContext.Current.CancellationToken);
+        var raw = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("<b>x</b>", raw);
         Assert.Contains("&lt;b&gt;x&lt;/b&gt;", raw);
     }
@@ -406,7 +406,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_HEAD_request_is_answered_like_the_home_page()
     {
-        var response = await Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/builder"));
+        var response = await Client().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/builder"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -425,8 +425,8 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         AssertWellFormed("no match", await RawAsync(client, WithCookie("/builder?q=zzz", token)));
         AssertWellFormed("date has passed", await RawAsync(client, WithCookie("/builder", await SavedHamperAsync(TodayInVietnam.AddDays(-1)))));
 
-        var get = await client.SendAsync(WithCookie("/builder", token));
-        var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync());
+        var get = await client.SendAsync(WithCookie("/builder", token), TestContext.Current.CancellationToken);
+        var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var post = new HttpRequestMessage(HttpMethod.Post, "/builder")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>

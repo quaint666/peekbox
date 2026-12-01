@@ -32,7 +32,7 @@ public class ResendEmailTests
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
         var sender = new ResendEmailSender(new HttpClient(handler), Settings);
 
-        await sender.SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung", "order-confirmation/PEEK000001"));
+        await sender.SendAsync(new EmailMessage("ten@example.com", "Chủ đề", "Nội dung", "order-confirmation/PEEK000001"), TestContext.Current.CancellationToken);
 
         var (request, body) = Assert.Single(handler.Calls);
         Assert.Equal(HttpMethod.Post, request.Method);
@@ -51,7 +51,7 @@ public class ResendEmailTests
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
 
-        await new ResendEmailSender(new HttpClient(handler), Settings).SendAsync(new EmailMessage("a@b.vn", "s", "t"));
+        await new ResendEmailSender(new HttpClient(handler), Settings).SendAsync(new EmailMessage("a@b.vn", "s", "t"), TestContext.Current.CancellationToken);
 
         Assert.False(Assert.Single(handler.Calls).Request.Headers.Contains("Idempotency-Key"));
     }
@@ -62,7 +62,7 @@ public class ResendEmailTests
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = new StringContent("bad address ten@example.com re_SECRET_KEY") });
 
         var error = await Assert.ThrowsAsync<EmailSendException>(() =>
-            new ResendEmailSender(new HttpClient(handler), Settings).SendAsync(new EmailMessage("ten@example.com", "s", "Nguyễn Văn A")));
+            new ResendEmailSender(new HttpClient(handler), Settings).SendAsync(new EmailMessage("ten@example.com", "s", "Nguyễn Văn A"), TestContext.Current.CancellationToken));
 
         Assert.Equal("Resend answered HTTP 422.", error.Message);
     }
@@ -71,12 +71,12 @@ public class ResendEmailTests
     public async Task A_network_failure_and_a_slow_answer_both_become_an_EmailSendException()
     {
         var down = new StubHandler(_ => throw new HttpRequestException("connection refused to ten@example.com"));
-        var error = await Assert.ThrowsAsync<EmailSendException>(() => new ResendEmailSender(new HttpClient(down), Settings).SendAsync(new EmailMessage("ten@example.com", "s", "t")));
+        var error = await Assert.ThrowsAsync<EmailSendException>(() => new ResendEmailSender(new HttpClient(down), Settings).SendAsync(new EmailMessage("ten@example.com", "s", "t"), TestContext.Current.CancellationToken));
         Assert.DoesNotContain("ten@example.com", error.Message);
 
         var slow = new HttpClient(new DelayHandler());
         await Assert.ThrowsAsync<EmailSendException>(() =>
-            new ResendEmailSender(slow, Settings, TimeSpan.FromMilliseconds(50)).SendAsync(new EmailMessage("a@b.vn", "s", "t")));
+            new ResendEmailSender(slow, Settings, TimeSpan.FromMilliseconds(50)).SendAsync(new EmailMessage("a@b.vn", "s", "t"), TestContext.Current.CancellationToken));
     }
 
     private sealed class DelayHandler : HttpMessageHandler

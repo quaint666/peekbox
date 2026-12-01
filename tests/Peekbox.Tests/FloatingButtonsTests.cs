@@ -20,7 +20,7 @@ public class FloatingButtonsTests(PeekboxFixture fixture)
     public async Task Every_page_has_the_buttons_and_the_contact_panel(string path)
     {
         var response = await new Visitor(fixture.Client()).GetAsync(path);
-        var html = System.Net.WebUtility.HtmlDecode(Regex.Replace(await response.Content.ReadAsStringAsync(), @"\s+", " "));
+        var html = System.Net.WebUtility.HtmlDecode(Regex.Replace(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), @"\s+", " "));
 
         Assert.Contains("<button type=\"button\" class=\"float-btn float-top\" data-action=\"to-top\" aria-label=\"Lên đầu trang\" hidden>", html);
         Assert.Contains("class=\"float-btn float-contact\" popovertarget=\"lien-he\" aria-label=\"Liên hệ\"", html);

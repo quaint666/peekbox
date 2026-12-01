@@ -202,7 +202,7 @@ public class InvoiceTests(PeekboxFixture fixture)
         {
             var (visitor, token) = await PlaceAsync(await FormAsync(true, company: "<script>alert(1)</script>"), 64);
 
-            var raw = await (await fixture.Client().GetAsync($"/orders/{token}")).Content.ReadAsStringAsync();
+            var raw = await (await fixture.Client().GetAsync($"/orders/{token}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", raw);
             Assert.DoesNotContain("<script>alert(1)</script>", raw);
             _ = visitor;

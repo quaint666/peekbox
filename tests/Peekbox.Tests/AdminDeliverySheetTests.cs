@@ -85,7 +85,7 @@ public class AdminDeliverySheetTests(PeekboxFixture fixture)
         await OrderAsync(fixture, day, cardMessage: "<script>alert(1)</script>");
         var visitor = await SignedInAsync();
 
-        var raw = await (await visitor.GetAsync(Sheet(day))).Content.ReadAsStringAsync();
+        var raw = await (await visitor.GetAsync(Sheet(day))).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", raw);
         Assert.DoesNotContain("<script>alert(1)</script>", raw);

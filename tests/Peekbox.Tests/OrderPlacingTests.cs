@@ -96,8 +96,8 @@ public class OrderPlacingTests(PeekboxFixture fixture)
             // The hamper is finished: the cart is empty and the builder starts a new hamper.
             using var scope = fixture.Factory.Services.CreateScope();
             var hampers = scope.ServiceProvider.GetRequiredService<HamperService>();
-            Assert.Null(await hampers.FindAsync(token));
-            Assert.Equal(0, await hampers.CartCountAsync(token));
+            Assert.Null(await hampers.FindAsync(token, TestContext.Current.CancellationToken));
+            Assert.Equal(0, await hampers.CartCountAsync(token, TestContext.Current.CancellationToken));
         }
         finally
         {

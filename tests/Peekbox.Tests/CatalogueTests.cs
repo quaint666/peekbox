@@ -82,7 +82,7 @@ public class CatalogueTests(PeekboxFixture fixture)
         var rows = await fixture.WithDbAsync(db => db.Packagings.OrderBy(p => p.SortOrder).Select(p => new { p.Id, p.FeeVnd }).ToListAsync());
         Assert.Equal(packaging.Select(p => (p.Id, p.FeeVnd)), rows.Select(r => (r.Id, r.FeeVnd)));
 
-        var vectors = System.Text.Json.JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(RepoRoot.Path, "tests", "vectors", "pricing.json")));
+        var vectors = System.Text.Json.JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(RepoRoot.Path, "tests", "vectors", "pricing.json"), TestContext.Current.CancellationToken));
         foreach (var v in vectors.RootElement.GetProperty("packaging").EnumerateArray())
         {
             var id = v.GetProperty("id").GetString();
@@ -113,7 +113,7 @@ public class CatalogueTests(PeekboxFixture fixture)
                 Slug = first.Slug, CategoryId = first.CategoryId, Name = "x", Brand = "x", Origin = "x",
                 Description = "x", ImagePath = "/images/x.webp", PriceVnd = 1, Stock = 1, WeightGrams = 1,
             });
-            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
             db.ChangeTracker.Clear();
 
             db.Products.Add(new Product
@@ -121,7 +121,7 @@ public class CatalogueTests(PeekboxFixture fixture)
                 Slug = "free-item", CategoryId = first.CategoryId, Name = "x", Brand = "x", Origin = "x",
                 Description = "x", ImagePath = "/images/x.webp", PriceVnd = 0, Stock = 1, WeightGrams = 1,
             });
-            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
             return 0;
         });
     }

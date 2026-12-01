@@ -19,15 +19,15 @@ public class BrandNamesMigrationTests(PeekboxFixture fixture)
         var options = new DbContextOptionsBuilder<PeekboxDbContext>().UseNpgsql(connection).Options;
         await using var context = new PeekboxDbContext(options);
 
-        await context.GetService<IMigrator>().MigrateAsync(Before);
+        await context.GetService<IMigrator>().MigrateAsync(Before, TestContext.Current.CancellationToken);
         SeedData.Run(context);   // the items as the seed makes them today
-        var slugs = await context.Products.OrderBy(p => p.Id).Select(p => p.Slug).Take(3).ToListAsync();
-        await context.Database.ExecuteSqlRawAsync("UPDATE \"Products\" SET \"Brand\" = 'Thương hiệu C'");
+        var slugs = await context.Products.OrderBy(p => p.Id).Select(p => p.Slug).Take(3).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await context.Database.ExecuteSqlRawAsync("UPDATE \"Products\" SET \"Brand\" = 'Thương hiệu C'", cancellationToken: TestContext.Current.CancellationToken);
         await context.Database.ExecuteSqlRawAsync("UPDATE \"Products\" SET \"Brand\" = 'Nhà cung cấp riêng' WHERE \"Slug\" = {0}", slugs[0]);
 
-        await context.GetService<IMigrator>().MigrateAsync();
+        await context.GetService<IMigrator>().MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        var brands = await context.Products.AsNoTracking().ToDictionaryAsync(p => p.Slug, p => p.Brand);
+        var brands = await context.Products.AsNoTracking().ToDictionaryAsync(p => p.Slug, p => p.Brand, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Nhà cung cấp riêng", brands[slugs[0]]);
         Assert.DoesNotContain(brands.Values, b => b.StartsWith("Thương hiệu "));
         Assert.Equal("Trà Hiên Xưa", brands["tra-sen"]);
@@ -41,7 +41,7 @@ public class BrandNamesMigrationTests(PeekboxFixture fixture)
         var options = new DbContextOptionsBuilder<PeekboxDbContext>().UseNpgsql(connection).Options;
         await using var context = new PeekboxDbContext(options);
 
-        var brands = await context.Products.AsNoTracking().Select(p => p.Brand).Distinct().ToListAsync();
+        var brands = await context.Products.AsNoTracking().Select(p => p.Brand).Distinct().ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(25, brands.Count);
     }
 }

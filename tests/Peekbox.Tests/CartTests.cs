@@ -282,10 +282,10 @@ public class CartTests(PeekboxFixture fixture)
     [Fact]
     public async Task Every_state_of_the_cart_is_well_formed()
     {
-        BuilderItemsTests.AssertWellFormed("empty", await (await new Visitor(fixture.Client(), null).GetAsync("/cart")).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("empty", await (await new Visitor(fixture.Client(), null).GetAsync("/cart")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var visitor = await VisitorAsync(Delivery, ("tra-sen", 2), ("mut-gung", 1));
-        BuilderItemsTests.AssertWellFormed("full", await (await visitor.GetAsync("/cart")).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("full", await (await visitor.GetAsync("/cart")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await SetDeliveryAsync(visitor, new DateOnly(2027, 3, 28));
-        BuilderItemsTests.AssertWellFormed("blocked", await (await visitor.GetAsync("/cart")).Content.ReadAsStringAsync());
+        BuilderItemsTests.AssertWellFormed("blocked", await (await visitor.GetAsync("/cart")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 }

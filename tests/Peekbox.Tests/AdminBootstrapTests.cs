@@ -120,7 +120,7 @@ public class AdminBootstrapTests(PeekboxFixture fixture)
 
         Assert.Empty(await UsersAsync(factory));
         Assert.Contains(log.Lines, l => l.StartsWith("Warning:") && l.Contains("nobody can sign in to the admin"));
-        Assert.Equal(HttpStatusCode.OK, (await fixture.Client(factory).GetAsync("/admin/login")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await fixture.Client(factory).GetAsync("/admin/login", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Theory]

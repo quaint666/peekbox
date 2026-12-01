@@ -13,10 +13,10 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class AdminAttentionTests(PeekboxFixture fixture) : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     // The items a test made for itself go with the test: the catalogue tests count every item in the shared database.
-    public Task DisposeAsync() => AdminTestKit.DeleteTestProductsAsync(fixture);
+    public async ValueTask DisposeAsync() => await AdminTestKit.DeleteTestProductsAsync(fixture);
 
     private async Task<Visitor> SignedInAsync(string role = AdminRoles.Staff) =>
         await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, role));

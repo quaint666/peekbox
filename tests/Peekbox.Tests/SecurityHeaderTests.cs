@@ -12,7 +12,7 @@ public class SecurityHeaderTests(PeekboxFixture fixture)
     [InlineData("/this-page-does-not-exist")]
     public async Task Every_response_carries_the_content_security_policy(string path)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync(path);
+        var response = await fixture.Factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.TryGetValues(ContentSecurityPolicy.HeaderName, out var values), $"{path}: no policy header");
         Assert.Equal(ContentSecurityPolicy.Value, Assert.Single(values));
@@ -24,7 +24,7 @@ public class SecurityHeaderTests(PeekboxFixture fixture)
     [InlineData("/this-page-does-not-exist")]
     public async Task Every_response_says_never_send_the_address_to_another_site(string path)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync(path);
+        var response = await fixture.Factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.TryGetValues(ReferrerPolicy.HeaderName, out var values), $"{path}: no referrer policy header");
         Assert.Equal("no-referrer", Assert.Single(values));
@@ -37,7 +37,7 @@ public class SecurityHeaderTests(PeekboxFixture fixture)
     [InlineData("/this-page-does-not-exist")]
     public async Task Every_response_says_never_guess_the_type_and_switches_off_what_the_site_never_uses(string path)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync(path);
+        var response = await fixture.Factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("camera=(), microphone=(), geolocation=(), payment=(), usb=()", Assert.Single(response.Headers.GetValues("Permissions-Policy")));
@@ -61,7 +61,7 @@ public class SecurityHeaderTests(PeekboxFixture fixture)
     [InlineData("/this-page-does-not-exist", null)]
     public async Task A_page_is_never_cached_for_anyone_but_the_visitor(string path, string? exactly)
     {
-        var response = await fixture.Factory.CreateClient().GetAsync(path);
+        var response = await fixture.Factory.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);
         var cache = response.Headers.NonValidated.TryGetValues("Cache-Control", out var values) ? values.ToString() : "";   // as sent: the typed header reorders it
 
         Assert.True(cache.Contains("private") || cache.Contains("no-store"), $"{path}: Cache-Control is \"{cache}\"");
@@ -74,7 +74,7 @@ public class SecurityHeaderTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_static_file_keeps_its_own_caching_and_is_not_made_private()
     {
-        var response = await fixture.Factory.CreateClient().GetAsync("/css/tokens.css");
+        var response = await fixture.Factory.CreateClient().GetAsync("/css/tokens.css", TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("private", response.Headers.CacheControl?.ToString() ?? "");
     }
