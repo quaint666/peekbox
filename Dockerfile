@@ -79,6 +79,14 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 WORKDIR /app
 COPY --from=publish /out/web ./
 COPY --from=bundle /out/efbundle /app/efbundle
+# Which build this is: CI passes the commit and the time (`--build-arg`); a build with none says "unknown". They are declared here, in the
+# last stage, so a new commit does not rebuild any layer above. The site logs them once at start (Services/BuildInfo.cs).
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=unknown
+ENV Build__Sha=$GIT_SHA Build__Time=$BUILD_TIME
+LABEL org.opencontainers.image.source="https://github.com/quaint666/peekbox" \
+      org.opencontainers.image.revision=$GIT_SHA \
+      org.opencontainers.image.created=$BUILD_TIME
 USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Peekbox.Web.dll"]

@@ -73,7 +73,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | **Confirmation** | | | |
 | F51 | Order number, thanks, status strip (New, Processing, Out for delivery, Delivered; or a cancelled notice), items, delivery details | Confirmation | M |
 | F60 | Track-an-order page: order number and sender's phone; one message for any mismatch; rate-limited; a match redirects to the confirmation page | Track | M |
-| F61 | The confirmation email carries the link to the confirmation page (Sim: email is a stand-in) | Email | S |
+| F61 | The confirmation email carries the link to the confirmation page (the email is optional at checkout; sent by Resend when `Email:Mode` is `send`, else logged) | Email | S |
 | **Content** | | | |
 | F52 | Blog list with category and cards | Blog | S |
 | F53 | Blog post with related posts and a call to action | Blog post | S |

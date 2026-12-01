@@ -77,10 +77,22 @@ builder.Services.AddScoped<AdminReviews>();
 builder.Services.AddScoped<AdminItemsCsv>();
 builder.Services.AddScoped<AdminCampaigns>();
 builder.Services.AddScoped<AdminDeliveryRules>();
-// The stand-in logs the email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
-builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
-    services.GetRequiredService<ILogger<LogEmailSender>>(), builder.Configuration.GetValue<bool>("Email:LogBody")));
+// Email:Mode "send" (with Email:ResendApiKey and Email:From) sends through Resend; anything else is the stand-in, which logs the
+// email's text only when Email:LogBody is on (Development, and staging by its environment); see Services/Email.
+var emailSettings = EmailSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(emailSettings);
+if (emailSettings.Send)
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>((http, _) => new ResendEmailSender(http, emailSettings));
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender>(services => new LogEmailSender(
+        services.GetRequiredService<ILogger<LogEmailSender>>(), emailSettings.LogBody));
+}
+
 builder.Services.AddScoped<OrderMailer>();
+builder.Services.AddScoped<SiteIndex>();
 // The settings the Owner edits in the admin (F59): the values of the configuration, replaced by the saved row. The pages get them
 // per request, so a save shows at once. See Services/SettingsStore.cs.
 builder.Services.AddSingleton(TotpSettings.FromConfiguration(builder.Configuration));
@@ -165,6 +177,7 @@ builder.Services.AddAdminSignIn(builder.Configuration);
 
 var app = builder.Build();
 
+app.Logger.LogInformation("{Build}", BuildInfo.Describe(app.Configuration));
 foreach (var warning in StartupWarnings.Find(app.Configuration, app.Environment))
 {
     app.Logger.LogWarning("Start-up check: {Warning}", warning);
@@ -223,6 +236,12 @@ app.MapStaticAssets();
 // 200 when the database answers, 503 when not. HEAD too: uptime monitors use it (they got a 405 without it).
 app.MapMethods(SiteLinks.HealthPath, ["GET", "HEAD"], async (PeekboxDbContext db, CancellationToken cancellationToken) =>
     await db.Database.CanConnectAsync(cancellationToken) ? Results.Text("ok") : Results.Text("database unavailable", statusCode: StatusCodes.Status503ServiceUnavailable));
+
+// For search engines (wave 6): robots.txt allows everything and names the sitemap; the sitemap lists the pages worth a result.
+app.MapMethods(SiteLinks.RobotsPath, ["GET", "HEAD"], (HttpContext http, SiteAddress site) =>
+    Results.Text(SiteIndex.Robots(site.Origin(http.Request)), "text/plain; charset=utf-8"));
+app.MapMethods(SiteLinks.SitemapPath, ["GET", "HEAD"], async (HttpContext http, SiteAddress site, SiteIndex index, CancellationToken cancellationToken) =>
+    Results.Text(await index.SitemapAsync(site.Origin(http.Request), cancellationToken), "application/xml; charset=utf-8"));
 
 // Every action names its own address (SiteLinks), so each page has exactly one. There is no
 // "{controller}/{action}/{id?}" route: it also answered /Home/Error, /Track/Index and /Cart/Index/x.
