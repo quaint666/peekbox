@@ -12,7 +12,6 @@
     var shareUrl = origin + SiteLinks.Item(item.Slug);
     var detail = ItemDetails.For(item.CategoryId);
     var stats = Model.Reviews.Stats;
-    var facebook = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("https://www.facebook.com/sharer/sharer.php", "u", shareUrl);
 }
 
 @section Head {
@@ -84,11 +83,11 @@
                 <partial name="_ItemBuy" model="Model" />
             </div>
 
-            @* F31: a plain link to Facebook; the two buttons appear when share.ts runs (hidden until then). *@
-            <div class="item-share" data-share-url="@shareUrl" data-share-title="@item.Name · Peekbox" role="group" aria-label="Chia sẻ món này">
+            @* F31: copy the link (and the system share sheet where the browser has one). Both are buttons, so the whole block waits
+               for share.ts: without a script there is nothing to press, and the label alone would be a stray word. *@
+            <div class="item-share" data-share-url="@shareUrl" data-share-title="@item.Name · Peekbox" role="group" aria-label="Chia sẻ món này" hidden>
                 <span class="item-share__label">Chia sẻ</span>
                 <button type="button" class="item-share__btn" data-share-copy hidden><partial name="_Icon" model='"link"' />Sao chép liên kết</button>
-                <a class="item-share__btn" href="@facebook" target="_blank" rel="noopener noreferrer"><partial name="_Icon" model='"external"' />Facebook<span class="visually-hidden"> (mở trang mới)</span></a>
                 <button type="button" class="item-share__btn" data-share-system hidden><partial name="_Icon" model='"share"' />Chia sẻ…</button>
             </div>
 
@@ -147,6 +146,20 @@
         </dl>
         <p class="item-about__note meta">Thông tin mẫu theo nhóm món, chưa phải thông tin riêng của sản phẩm này. Xem bao bì khi nhận hàng.</p>
     </section>
+
+    @if (Model.Together.Count > 0)
+    {
+        @* F65: other items of the category, each with the builder's card and add control; the form sends the visitor back here. *@
+        <section class="card item-together" id="@Anchors.Together" aria-labelledby="hay-di-cung-title">
+            <h2 class="item-about__title" id="hay-di-cung-title">Hay đi cùng</h2>
+            <ul class="item-grid">
+                @foreach (var other in Model.Together)
+                {
+                    <partial name="_ItemCard" model="new ItemCardView(other, SiteLinks.QuantityOnItem(item.Slug))" />
+                }
+            </ul>
+        </section>
+    }
 
     @{ ViewData["ItemModel"] = Model; }
     <partial name="_Reviews" model="Model.Reviews" view-data="ViewData" />
