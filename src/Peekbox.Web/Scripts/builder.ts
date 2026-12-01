@@ -505,9 +505,10 @@ document.addEventListener('change', (event) => {
 });
 
 // ---- "Chọn nhanh" (decision 2026-11-17) ----
-// An amount only fills the field; the amber note says the budget in use stays the saved one until "Lưu". The tile is a
-// link that does the same without a script (/builder?chon=…); here it happens in place. Both texts come from the server
-// on the tile: the browser only copies them.
+// An amount only fills the field; a toast says the budget in use stays the saved one until "Lưu" (an amber note in the card
+// would push the whole page down: decision 2026-12-01). The tile is a link that does the same without a script
+// (/builder?chon=…), and the amber note is then in the page the server sends. Both texts come from the server on the tile:
+// the browser only copies them.
 const budget = document.querySelector<HTMLInputElement>('#budget');
 const unsaved = document.getElementById('chua-luu');
 const quick = document.getElementById('chon-nhanh');
@@ -520,8 +521,8 @@ quick?.addEventListener('click', (event) => {
 
   event.preventDefault();
   budget.value = tile.dataset['amount'] ?? '';
-  unsaved.textContent = tile.dataset['note'] ?? '';
-  unsaved.hidden = false;
+  unsaved.hidden = true;
+  announce(tile.dataset['note'] ?? '');
   for (const other of quick.querySelectorAll('a.picker-tile--amount')) {
     if (other === tile) {
       other.setAttribute('aria-current', 'true');
@@ -533,7 +534,7 @@ quick?.addEventListener('click', (event) => {
   budget.focus();
 });
 
-// Typing in the field makes the note about a picked amount untrue: it goes.
+// Typing in the field makes a note about a picked amount (one the server sent) untrue: it goes.
 budget?.addEventListener('input', () => {
   if (unsaved) {
     unsaved.hidden = true;
@@ -579,8 +580,10 @@ function wireHint(): void {
   }
 
   hint.hidden = false;
+  // After the first swipe the hint goes quiet but keeps its place: taking it out of the page would move every row up under the
+  // finger that is swiping (decision 2026-12-01). The next visit does not show it at all.
   const done = (): void => {
-    hint.hidden = true;
+    hint.classList.add('is-quiet');
     try {
       window.localStorage.setItem(HINT_KEY, '1');
     } catch {

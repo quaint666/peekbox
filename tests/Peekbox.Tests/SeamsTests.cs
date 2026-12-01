@@ -130,6 +130,20 @@ public class SeamsTests
         }
     }
 
+    // The admin is a work screen: no animation, no page transition (decision 2026-12-01). It loads the shop's sheets, which animate,
+    // so its own sheet, loaded last, turns it all off, with or without the "reduce motion" setting.
+    [Fact]
+    public void The_admin_sheet_turns_every_animation_and_page_transition_off()
+    {
+        var css = Regex.Replace(Read(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "admin.css")), @"/\*[\s\S]*?\*/", "");
+
+        Assert.Contains("@view-transition { navigation: none; }", css);
+        Assert.Matches(@"\*, \*::before, \*::after \{ animation: none !important; transition: none !important; scroll-behavior: auto !important; \}", css);
+        Assert.DoesNotMatch(@"@keyframes|animation:\s*(?!none)\S", css);   // the admin sheet adds none of its own
+        var layout = Read(Path.Combine(RepoRoot.WebProject, "Views", "Shared", "_AdminLayout.cshtml"));
+        Assert.True(layout.IndexOf("components.css", StringComparison.Ordinal) < layout.IndexOf("admin.css", StringComparison.Ordinal), "admin.css must load after the shop's sheets");
+    }
+
     // Text sizes and layers come from the scale in tokens.css, so a size or a layer is chosen, not typed: 15 copies of
     // "13px grey" and five hand-picked z-index values were found in the first review.
     [Fact]

@@ -56,6 +56,24 @@ public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
     // ---- the list ----
 
     [Fact]
+    public async Task The_csv_actions_are_buttons_for_a_manager_and_absent_for_staff_and_the_list_swaps_without_a_reload()
+    {
+        var manager = await (await SignedInAsync(AdminRoles.Manager)).PageAsync("/admin/items");
+        Assert.Contains("<a class=\"btn btn--outline admin-orders__action\" href=\"/admin/items/export.csv\">Xuất CSV</a>", manager);
+        Assert.Contains("<a class=\"btn btn--outline admin-orders__action\" href=\"/admin/items/import\">Nhập từ CSV</a>", manager);
+        Assert.Contains("Bấm vào một món để xem và sửa.", manager);
+        Assert.Contains("<noscript><button type=\"submit\" class=\"btn btn--outline admin-filters__apply\">Lọc</button></noscript>", manager);
+        foreach (var part in new[] { "count", "body" })
+        {
+            Assert.Contains($"data-live=\"{part}\"", manager);
+        }
+
+        var staff = await (await SignedInAsync(AdminRoles.Staff)).PageAsync("/admin/items");
+        Assert.DoesNotContain("Xuất CSV", staff);
+        Assert.DoesNotContain("Nhập từ CSV", staff);
+    }
+
+    [Fact]
     public async Task The_list_shows_an_item_with_its_price_and_stock_and_opens_it_in_the_form()
     {
         var (id, name) = await ItemAsync(stock: 7, price: 123_000);
@@ -103,6 +121,27 @@ public class AdminItemsTests(PeekboxFixture fixture) : IAsyncLifetime
     }
 
     // ---- saving ----
+
+    [Fact]
+    public async Task What_a_save_answers_is_a_toast_and_not_a_banner_that_moves_the_page()
+    {
+        var (id, _) = await ItemAsync(stock: 10);
+        var visitor = await SignedInAsync(AdminRoles.Manager);
+        var response = await SaveAsync(visitor, id, Form(10, "4"));
+
+        var raw = WebUtility.HtmlDecode(await (await visitor.GetAsync(response.Headers.Location!.OriginalString)).Content.ReadAsStringAsync());   // Razor writes Vietnamese as entities
+
+        Assert.Contains("<div hidden data-toast=\"success\">Đã lưu món hàng.</div>", raw);   // the script turns it into the toast
+        Assert.Contains("<noscript><p class=\"alert alert--success admin-note\" role=\"status\">Đã lưu món hàng.</p></noscript>", raw);   // no script: a banner
+        Assert.Matches("<script type=\"module\" src=\"/js/admin-toast[^\"]*\\.js\"", raw);
+        Assert.Contains("id=\"toast\"", raw);
+        // outside <noscript> the words are in no visible element
+        Assert.DoesNotContain("Đã lưu món hàng.", System.Text.RegularExpressions.Regex.Replace(raw, @"<noscript>[\s\S]*?</noscript>|<div hidden data-toast[\s\S]*?</div>", ""));
+        // and a page with nothing to say has neither the toast nor its script
+        var quiet = await (await visitor.GetAsync("/admin/items")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("admin-toast", quiet);
+        Assert.DoesNotContain("data-toast", quiet);
+    }
 
     [Fact]
     public async Task A_manager_changes_the_texts_the_price_the_weight_the_expiry_and_the_stock_in_one_save()

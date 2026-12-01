@@ -1,0 +1,12 @@
+@* A screen's answer to what was just done ("Đã lưu món hàng.", or why it could not be done), shown as a toast so the page does not
+   move (decision 2026-12-01). The words are in the page: a hidden element the script reads, and, for a browser without scripts,
+   the same words as a banner in <noscript>. Tone is "success" or "error". The toast and the script are only on a page that has
+   something to say. Model: (text, tone). *@
+@model (string? Text, string Tone)
+@if (Model.Text is not null)
+{
+    <div hidden data-toast="@Model.Tone">@Model.Text</div>
+    <noscript><p class="alert@(Model.Tone == "success" ? " alert--success" : "") admin-note" role="@(Model.Tone == "success" ? "status" : "alert")">@Model.Text</p></noscript>
+    <partial name="_Toast" />
+    <script type="module" src="~/js/admin-toast.js" asp-append-version="true"></script>
+}

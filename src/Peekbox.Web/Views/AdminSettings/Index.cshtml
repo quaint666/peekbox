@@ -9,10 +9,7 @@
 
 @* The shop's settings (F59, Owner only): one form, one card like the account page. A saved value is used at once by every page. *@
 <h1 class="admin-title">Cài đặt</h1>
-@if (Model.Notice is not null)
-{
-    <p class="alert alert--success admin-note" role="status">@Model.Notice</p>
-}
+<partial name="_AdminNotice" model='(Model.Notice, "success")' />
 @if (Model.Problems.Count > 0)
 {
     <div class="alert admin-note" role="alert">
