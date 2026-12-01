@@ -84,6 +84,9 @@ public static class SiteLinks
 
     public static string Order(string token) => $"{OrdersPath}/{Uri.EscapeDataString(token)}";
 
+    // Wave 5: the delivery day as a calendar file (.ics).
+    public static string OrderCalendar(string token) => $"{Order(token)}/delivery.ics";
+
     // F49: what to do when the ZaloPay payment of an order failed, and the two ways out (both POST).
     public static string OrderPayment(string token) => $"{Order(token)}/payment";
 

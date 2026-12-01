@@ -63,7 +63,7 @@ public class OrderPageTests(PeekboxFixture fixture)
 
             Assert.Contains("<div><dt>Người nhận:</dt> <dd>Trần Thị B, 0900 111 111</dd></div>", html);
             Assert.Contains($"<div><dt>Địa chỉ:</dt> <dd>12 đường mẫu, {ward.Name}</dd></div>", html);
-            Assert.Contains($"<div><dt>Ngày giao:</dt> <dd>{VnDate.Day(Delivery)}, chiều 13:00 – 17:00</dd></div>", html);
+            Assert.Contains($"<div><dt>Ngày giao:</dt> <dd>{VnDate.Day(Delivery)}, chiều 13:00 – 17:00 · <a class=\"order-calendar\" href=\"/orders/{token}/delivery.ics\" download>Thêm vào lịch</a></dd></div>", html);
             Assert.Contains("<div><dt>Tiền hàng</dt><dd>360.000đ</dd></div>", html);
             Assert.Contains("<div><dt>Đóng gói</dt><dd>40.000đ</dd></div>", html);
             Assert.Contains("<div><dt>Phí giao hàng</dt><dd>25.000đ</dd></div>", html);

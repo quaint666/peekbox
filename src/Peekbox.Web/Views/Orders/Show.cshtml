@@ -116,7 +116,7 @@
             <dl class="order-facts">
                 <div><dt>Người nhận:</dt> <dd>@order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</dd></div>
                 <div><dt>Địa chỉ:</dt> <dd>@order.Street, @order.WardName</dd></div>
-                <div><dt>Ngày giao:</dt> <dd>@Model.When</dd></div>
+                <div><dt>Ngày giao:</dt> <dd>@Model.When@if (DeliveryCalendar.Applies(order)) {<text> · <a class="order-calendar" href="@SiteLinks.OrderCalendar(order.Token)" download>Thêm vào lịch</a></text>}</dd></div>
                 @if (order.TrackingCode is { } tracking)
                 {
                     <div><dt>Mã vận đơn:</dt> <dd>@tracking</dd></div>

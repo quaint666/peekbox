@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
@@ -10,7 +11,7 @@ namespace Peekbox.Web.Controllers;
 // link in the email (F61) and the track page (F60). Anyone with the address can read it, like a parcel link, so it is
 // kept out of search engines (noindex), out of other sites' logs (Referrer-Policy: no-referrer, on every page) and out
 // of shared caches (no-store).
-public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, RateLimits rateLimits) : Controller
+public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, RateLimits rateLimits, TimeProvider clock) : Controller
 {
     [HttpGet(SiteLinks.OrdersPath + "/{token}")]
     [HttpHead(SiteLinks.OrdersPath + "/{token}")]
@@ -27,6 +28,22 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
         // The payment link and the notice are shown once, right after the click that made them (TempData).
         return View(new OrderPageModel(
             order, await orders.ImagesAsync(order, cancellationToken), TempData[PayUrlKey] as string, zaloPay.IsOn, TempData[PayNoticeKey] as string));
+    }
+
+    // Wave 5: the delivery day for the visitor's calendar. Same secret address as the order page; an order with no delivery left
+    // to remember (cancelled, delivered) has no file.
+    [HttpGet(SiteLinks.OrdersPath + "/{token}/delivery.ics")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Calendar(string token, CancellationToken cancellationToken)
+    {
+        var order = await orders.FindAsync(token, cancellationToken);
+        if (order is null || !DeliveryCalendar.Applies(order))
+        {
+            return NotFound();
+        }
+
+        Response.Headers["X-Robots-Tag"] = "noindex";
+        return File(Encoding.UTF8.GetBytes(DeliveryCalendar.Build(order, clock.GetUtcNow())), "text/calendar; charset=utf-8", DeliveryCalendar.FileName(order));
     }
 
     // F49: the payment-failed page. Only for an order whose ZaloPay payment failed; any other order (paid, cash,
