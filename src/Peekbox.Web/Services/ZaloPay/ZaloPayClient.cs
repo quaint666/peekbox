@@ -5,13 +5,13 @@ using System.Text.Json.Serialization;
 namespace Peekbox.Web.Services.ZaloPay;
 
 // ZaloPay's answer to "create": ReturnCode 1 is success and then OrderUrl is where the customer pays.
-public sealed record ZaloPayCreated(int ReturnCode, string Message, string? OrderUrl)
+public sealed record ZaloPayCreated(int ReturnCode, string Message, string? OrderUrl, int SubReturnCode = 0, string SubMessage = "")
 {
     public bool Succeeded => ReturnCode == 1 && !string.IsNullOrEmpty(OrderUrl);
 }
 
 // ZaloPay's answer to "query": ReturnCode 1 means paid; IsProcessing means it has not finished yet (neither paid nor failed).
-public sealed record ZaloPayQueried(int ReturnCode, bool IsProcessing, long Amount, string? ZpTransId)
+public sealed record ZaloPayQueried(int ReturnCode, bool IsProcessing, long Amount, string? ZpTransId, string Message = "", int SubReturnCode = 0, string SubMessage = "")
 {
     public bool Paid => ReturnCode == 1;
 }
@@ -36,6 +36,10 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
 
     private readonly TimeSpan _timeout = timeout ?? DefaultTimeout;
 
+    // STAGING EXPERIMENT (2026-12-01, do not promote): Bloomy's create request has no expiry and works on the same ZaloPay sandbox app,
+    // while ours (with it) ends on ZaloPay's page with "system error". Sent again once the cause is found.
+    private const bool SendExpiry = false;
+
     private const string AppUser = "guest";   // no customer accounts, so there is no real user id to send
 
     private sealed record CreateRequest(
@@ -43,7 +47,7 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         [property: JsonPropertyName("app_trans_id")] string AppTransId, [property: JsonPropertyName("app_time")] long AppTime,
         [property: JsonPropertyName("amount")] long Amount, [property: JsonPropertyName("description")] string Description,
         [property: JsonPropertyName("embed_data")] string EmbedData, [property: JsonPropertyName("item")] string Item,
-        [property: JsonPropertyName("callback_url")] string CallbackUrl, [property: JsonPropertyName("expire_duration_seconds")] int ExpireSeconds,
+        [property: JsonPropertyName("callback_url")] string CallbackUrl, [property: JsonPropertyName("expire_duration_seconds"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ExpireSeconds,
         [property: JsonPropertyName("mac")] string Mac);
 
     private sealed record QueryRequest(
@@ -56,18 +60,18 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
         const string item = "[]";
         var appTime = clock.GetUtcNow().ToUnixTimeMilliseconds();
         var body = new CreateRequest(
-            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl, expireSeconds,
+            options.AppId, AppUser, appTransId, appTime, amount, description, embedData, item, callbackUrl, SendExpiry ? expireSeconds : null,
             ZaloPaySigner.Create(options, appTransId, AppUser, amount, appTime, embedData, item));
 
         var json = await PostAsync("v2/create", body, cancellationToken);
-        return new ZaloPayCreated(Int(json, "return_code"), Text(json, "return_message") ?? "", Text(json, "order_url"));
+        return new ZaloPayCreated(Int(json, "return_code"), Words(json, "return_message"), Text(json, "order_url"), Int(json, "sub_return_code"), Words(json, "sub_return_message"));
     }
 
     public async Task<ZaloPayQueried> QueryAsync(string appTransId, CancellationToken cancellationToken = default)
     {
         var body = new QueryRequest(options.AppId, appTransId, ZaloPaySigner.Query(options, appTransId));
         var json = await PostAsync("v2/query", body, cancellationToken);
-        return new ZaloPayQueried(Int(json, "return_code"), Bool(json, "is_processing"), Long(json, "amount"), Text(json, "zp_trans_id"));
+        return new ZaloPayQueried(Int(json, "return_code"), Bool(json, "is_processing"), Long(json, "amount"), Text(json, "zp_trans_id"), Words(json, "return_message"), Int(json, "sub_return_code"), Words(json, "sub_return_message"));
     }
 
     private async Task<JsonElement> PostAsync<T>(string path, T body, CancellationToken cancellationToken)
@@ -108,6 +112,10 @@ public sealed class ZaloPayClient(HttpClient http, ZaloPayOptions options, TimeP
     private static bool Bool(JsonElement json, string name) =>
         json.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
 
+    // ZaloPay's own explanation of an answer, for the log: text only, cut short (it is never shown to a customer).
+    private static string Words(JsonElement json, string name) =>
+        Text(json, name) is { } text ? (text.Length > 200 ? text[..200] : text) : "";
+
     // zp_trans_id arrives as a number in some answers and as a text in others: read both as text.
     private static string? Text(JsonElement json, string name) =>
         !json.TryGetProperty(name, out var v) ? null
@@ -124,7 +132,10 @@ public static class AppTransId
     public const int MaxLength = 40;
 
     // What comes before the order number; the callback only maps an id back to an order when it carries it.
-    public const string Mark = "pk";
+    // STAGING EXPERIMENT (2026-12-01, do not promote): empty, so the id is Bloomy's shape (digits and underscores only). With no mark
+    // another shop on the same ZaloPay app can meet our ids again, and the callback fallback matches theirs. To be restored, as a
+    // numeric mark, once the cause of ZaloPay's "system error" page is known.
+    public const string Mark = "";
 
     public static string New(DateOnly vietnamDay, int orderId, DateTimeOffset now) =>
         $"{vietnamDay:yyMMdd}_{Mark}{orderId}_{now.ToUnixTimeMilliseconds()}";

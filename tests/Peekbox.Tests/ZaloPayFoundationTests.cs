@@ -200,7 +200,7 @@ public class ZaloPayFoundationTests
     {
         var id = AppTransId.New(new DateOnly(2026, 11, 30), 42, DateTimeOffset.FromUnixTimeMilliseconds(1700000000123));
 
-        Assert.Equal("261130_pk42_1700000000123", id);
+        Assert.Equal($"261130_{AppTransId.Mark}42_1700000000123", id);   // the mark is off in the staging experiment (empty)
         Assert.True(AppTransId.New(new DateOnly(2026, 11, 30), int.MaxValue, DateTimeOffset.MaxValue.AddYears(-7000)).Length <= AppTransId.MaxLength);
     }
 
@@ -248,10 +248,26 @@ public class ZaloPayFoundationTests
         Assert.Equal(150000, body.GetProperty("amount").GetInt64());
         Assert.Equal(1700000000000, body.GetProperty("app_time").GetInt64());
         Assert.Equal("https://peekbox.example/api/payments/zalopay/ipn", body.GetProperty("callback_url").GetString());
-        Assert.Equal(1800, body.GetProperty("expire_duration_seconds").GetInt32());
+        Assert.False(body.TryGetProperty("expire_duration_seconds", out _));   // STAGING EXPERIMENT: like Bloomy, no expiry is sent
         Assert.Equal("84964425c77b1e6b7187777436f6d2b384cfbe2a7a22cd02518dbabcf4983480", body.GetProperty("mac").GetString());
         Assert.DoesNotContain("key-one", call.Body);
         Assert.DoesNotContain("key-two", call.Body);
+    }
+
+    [Fact]
+    public async Task The_codes_and_words_of_ZaloPays_answers_are_read_for_the_log_and_cut_short()
+    {
+        var longText = new string('x', 500);
+        var (client, _) = Client((request, _) => Task.FromResult(Json(request.RequestUri!.AbsolutePath.EndsWith("create", StringComparison.Ordinal)
+            ? "{\"return_code\":2,\"return_message\":\"Giao dich that bai\",\"sub_return_code\":-401,\"sub_return_message\":\"" + longText + "\"}"
+            : "{\"return_code\":3,\"is_processing\":true,\"amount\":0,\"return_message\":\"Chua thanh toan\",\"sub_return_code\":-49,\"sub_return_message\":\"Don hang chua thanh toan\"}")));
+
+        var created = await client.CreateAsync("a", 1, "d", "https://x.example/i", 1800);
+        var queried = await client.QueryAsync("a");
+
+        Assert.Equal((2, -401, "Giao dich that bai"), (created.ReturnCode, created.SubReturnCode, created.Message));
+        Assert.Equal(200, created.SubMessage.Length);   // cut short
+        Assert.Equal((3, -49, true, "Chua thanh toan", "Don hang chua thanh toan"), (queried.ReturnCode, queried.SubReturnCode, queried.IsProcessing, queried.Message, queried.SubMessage));
     }
 
     [Fact]
