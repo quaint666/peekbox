@@ -200,7 +200,7 @@ public class ZaloPayFoundationTests
     {
         var id = AppTransId.New(new DateOnly(2026, 11, 30), 42, DateTimeOffset.FromUnixTimeMilliseconds(1700000000123));
 
-        Assert.Equal($"261130_{AppTransId.Mark}42_1700000000123", id);   // the mark is off in the staging experiment (empty)
+        Assert.Equal($"261130_{AppTransId.Mark}42_1700000000123", id);
         Assert.True(AppTransId.New(new DateOnly(2026, 11, 30), int.MaxValue, DateTimeOffset.MaxValue.AddYears(-7000)).Length <= AppTransId.MaxLength);
     }
 
@@ -248,7 +248,7 @@ public class ZaloPayFoundationTests
         Assert.Equal(150000, body.GetProperty("amount").GetInt64());
         Assert.Equal(1700000000000, body.GetProperty("app_time").GetInt64());
         Assert.Equal("https://peekbox.example/api/payments/zalopay/ipn", body.GetProperty("callback_url").GetString());
-        Assert.False(body.TryGetProperty("expire_duration_seconds", out _));   // STAGING EXPERIMENT: like Bloomy, no expiry is sent
+        Assert.Equal(1800, body.GetProperty("expire_duration_seconds").GetInt32());
         Assert.Equal("84964425c77b1e6b7187777436f6d2b384cfbe2a7a22cd02518dbabcf4983480", body.GetProperty("mac").GetString());
         Assert.DoesNotContain("key-one", call.Body);
         Assert.DoesNotContain("key-two", call.Body);

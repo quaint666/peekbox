@@ -154,7 +154,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
 
             var create = Assert.Single(fake.Creates);
             Assert.Equal((order.AppTransId, order.TotalVnd, Site + "/api/payments/zalopay/ipn", 1800), (create.Attempt, create.Amount, create.Callback, create.Expire));
-            Assert.Equal($"Peekbox don hang #{order.Id}", create.Description);   // STAGING EXPERIMENT: Bloomy's style
+            Assert.Equal($"Peekbox thanh toan don hang {order.Number}", create.Description);
 
             var page = await visitor.PageAsync(location);
             Assert.Contains($"<a class=\"btn btn--primary\" href=\"https://pay.example/{order.AppTransId}\" rel=\"noopener\">Thanh toán bằng ZaloPay</a>", page);
@@ -544,8 +544,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
         }
     }
 
-    // Skipped while the staging experiment has the mark off (AppTransId.Mark is empty): with no mark, another shop's id is ours.
-    [Fact(Skip = "STAGING EXPERIMENT: the id mark is off; restore this test with the mark")]
+    [Fact]
     public async Task A_payment_of_another_shop_on_the_same_app_is_ignored_even_when_its_order_number_and_amount_match()
     {
         var stock = await StockAsync();
