@@ -236,7 +236,7 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         // The order keeps the packaging's name, not its id; a name that is gone leaves the choice open (the box then uses the first one).
         hamper.PackagingId = await db.Packagings.Where(p => p.Name == order.PackagingName).Select(p => p.Id).FirstOrDefaultAsync(cancellationToken);
         hamper.StartedFromId = null;
-        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, order.Items.Sum(i => prices.GetValueOrDefault(i.ProductId) * i.Quantity));
+        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, order.Items.Sum(i => Pricing.LineVnd(prices.GetValueOrDefault(i.ProductId), i.Quantity)));
         hamper.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         return hamper;

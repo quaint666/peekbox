@@ -42,7 +42,7 @@
                         <strong class="admin-lines__name">@line.Name@(line.Quantity > 1 ? $" × {line.Quantity}" : "")</strong>
                         <span class="admin-lines__meta">@line.Brand · @line.WeightGrams g · @line.Origin · @VnDate.Expiry(line.ExpiryDate)</span>
                     </div>
-                    <span class="admin-lines__price">@Vnd.Format(line.UnitPriceVnd * line.Quantity)</span>
+                    <span class="admin-lines__price">@Vnd.Format(line.LineVnd)</span>
                 </li>
             }
             <li class="admin-lines__row admin-lines__row--plain"><span>@order.PackagingName</span><span class="admin-lines__price">@Vnd.Format(order.PackagingFeeVnd)</span></li>

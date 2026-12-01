@@ -68,7 +68,7 @@ public static class OrderEmail
         text.AppendLine("Các món trong hộp:");
         foreach (var item in order.Items)
         {
-            text.AppendLine($"- {item.Name}{(item.Quantity > 1 ? $" × {item.Quantity}" : "")}: {Vnd.Format(item.UnitPriceVnd * item.Quantity)}");
+            text.AppendLine($"- {item.Name}{(item.Quantity > 1 ? $" × {item.Quantity}" : "")}: {Vnd.Format(item.LineVnd)}");
         }
 
         text.AppendLine();
