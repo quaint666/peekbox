@@ -66,8 +66,9 @@ public class AboutLegalPageTests(PeekboxFixture fixture)
         // The box "Trang này" with links to the two texts was removed at the owner's request (2026-11-21).
         Assert.DoesNotContain("legal-toc", html);
         Assert.DoesNotContain("Trang này", html);
-        Assert.Contains("<h1 class=\"legal-text__title\" id=\"dieu-khoan\">Điều khoản sử dụng</h1>", html);
-        Assert.Contains("<h1 class=\"legal-text__title\" id=\"bao-mat\">Chính sách bảo mật</h1>", html);
+        Assert.Contains("<h2 class=\"legal-text__title\" id=\"dieu-khoan\">Điều khoản sử dụng</h2>", html);
+        Assert.Single(Regex.Matches(html, "<h1[ >]"));   // one h1 for the page, the two texts are its h2
+        Assert.Contains("<h2 class=\"legal-text__title\" id=\"bao-mat\">Chính sách bảo mật</h2>", html);
         Assert.Equal(20, html.Split("class=\"legal-text__heading\"").Length - 1);
         Assert.Contains("1. Phạm vi áp dụng", html);
         Assert.Contains("6. Cookie và bộ nhớ trình duyệt", html);

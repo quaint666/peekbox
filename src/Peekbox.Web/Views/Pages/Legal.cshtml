@@ -14,6 +14,7 @@
    the owner's request (2026-11-21); the footer links ("Điều khoản", "Chính sách bảo mật") still jump to each text. The texts are in
    content/legal/*.vi.md. *@
 <div class="container legal">
+    <h1 class="visually-hidden">Điều khoản và bảo mật</h1>   @* the page's one h1: the two texts below are its h2 (the mockup draws no page title) *@
     <div class="legal__texts">
         <partial name="_LegalDocument" model="@((Model.Terms, SiteLinks.TermsAnchor))" />
         <partial name="_LegalDocument" model="@((Model.Privacy, SiteLinks.PrivacyAnchor))" />

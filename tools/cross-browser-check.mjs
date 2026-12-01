@@ -124,7 +124,7 @@ async function webkit() {
 
 // ============================================================ the pages
 // Public pages of the shop; the third column says whether the page needs a cookie (WebKit skips those over http).
-// [path, label, needs a cookie, expected h1 count (default 1)]. /legal holds Terms and Privacy, two documents, so two h1: a finding for the repo review.
+// [path, label, needs a cookie, expected h1 count (default 1)]. /legal has one h1 (visually hidden) and the two texts as h2.
 const PAGES = [
   ["/", "home", false],
   ["/builder", "builder", true],
@@ -132,7 +132,7 @@ const PAGES = [
   ["/dip/trung-thu", "occasion Trung thu", false], ["/dip/20-11", "occasion 20/11", false], ["/dip/giang-sinh", "occasion Giang sinh", false],
   ["/items/tra-sen", "item", true],
   ["/cart", "cart", true], ["/checkout", "checkout", true], ["/track", "track", true],
-  ["/about", "about", false], ["/blog", "blog", false], ["/legal", "legal", false, 2],
+  ["/about", "about", false], ["/blog", "blog", false], ["/legal", "legal", false],
   ["/admin/login", "admin sign-in", true],
 ];
 
