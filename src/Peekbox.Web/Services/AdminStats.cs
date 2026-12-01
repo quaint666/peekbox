@@ -107,7 +107,7 @@ public sealed class AdminStats(PeekboxDbContext db, BuilderLimits limits)
             .GroupBy(c => c.Name).Select(g => new { g.Key, Count = g.Sum(c => c.Count) }).ToListAsync(cancellationToken);
         var blockedBySlug = blocked.ToDictionary(b => b.Key[StatsCounters.ExpiryBlockPrefix.Length..], b => b.Count);
         var top = lines.GroupBy(l => l.ProductId).Select(g => new TopItem(
-                slugs.GetValueOrDefault(g.Key, ""), g.First().Name, g.Sum(l => l.Quantity), g.Sum(l => l.UnitPriceVnd * l.Quantity), blockedBySlug.GetValueOrDefault(slugs.GetValueOrDefault(g.Key, ""))))
+                slugs.GetValueOrDefault(g.Key, ""), g.First().Name, g.Sum(l => l.Quantity), g.Sum(l => Pricing.LineVnd(l.UnitPriceVnd, l.Quantity)), blockedBySlug.GetValueOrDefault(slugs.GetValueOrDefault(g.Key, ""))))
             .OrderByDescending(t => t.Boxes).ThenByDescending(t => t.RevenueVnd).Take(10).ToList();
 
         // Customers: the distinct sender phones of the period's orders, and how many of them had two or more orders (not cancelled) all told.

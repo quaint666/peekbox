@@ -36,8 +36,6 @@ public sealed partial class ZaloPayPayments(
 {
     public bool IsOn => settings.UsesZaloPay && gateway is not null;
 
-    public TimeSpan Hold => settings.UnpaidHold;
-
     // A fresh attempt for a ZaloPay order that is not paid: a new id each time (ZaloPay refuses an id it has seen), recorded on the
     // order before ZaloPay is called, so a callback for it can always be matched. Bloomy keeps the failure as "pending"; we mark it
     // failed so the customer reaches the F49 page (try again, or pay in cash).

@@ -42,6 +42,20 @@ public class SeamsTests
         }
     }
 
+    // docs/frontend-plan.md rule 5: money is worked out in C# (Pricing), never in a view. A line total is `Pricing.LineVnd`, which the
+    // models carry as `LineVnd`; a view that multiplies a price breaks the one source of the rule.
+    [Fact]
+    public void No_view_calculates_money()
+    {
+        var views = Files("Views", "*.cshtml").ToList();
+        Assert.NotEmpty(views);
+        foreach (var file in views)
+        {
+            var body = Regex.Replace(Read(file), @"@\*[\s\S]*?\*@|<!--[\s\S]*?-->", "");
+            Assert.False(Regex.IsMatch(body, @"\w*(Vnd|Price)\w*\s*[*/]\s*[\w(]|[\w)]\s*[*/]\s*\w*(Vnd|Price)\w*"), $"{Name(file)}: arithmetic on a price");
+        }
+    }
+
     [Fact]
     public void No_view_has_inline_styles_or_scripts()
     {

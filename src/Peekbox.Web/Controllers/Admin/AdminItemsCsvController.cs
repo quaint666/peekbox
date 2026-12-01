@@ -19,8 +19,6 @@ public class AdminItemsCsvController(AdminItemsCsv csv, BuilderLimits limits) : 
     private const string ItemsNoticeKey = "adminItemsNotice";
     private const string ItemsErrorKey = "adminItemsError";
 
-    private int UserId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
-
     [HttpGet(SiteLinks.AdminItemsExportPath)]
     public async Task<IActionResult> Export(CancellationToken cancellationToken)
     {

@@ -1,3 +1,5 @@
+using Peekbox.Web.Services;
+
 namespace Peekbox.Web.Data;
 
 // One line of a placed order, copied from the hamper and the catalogue when the order was placed. ProductId and
@@ -29,4 +31,7 @@ public class OrderItem
     public long UnitPriceVnd { get; set; }
 
     public int Quantity { get; set; }
+
+    // The line as the buyer was charged (not a column: worked out from the two above).
+    public long LineVnd => Pricing.LineVnd(UnitPriceVnd, Quantity);
 }

@@ -110,7 +110,7 @@
                             {
                                 <span class="order-line__each">@item.Quantity × @Vnd.Format(item.UnitPriceVnd)</span>
                             }
-                            <strong>@Vnd.Format(item.UnitPriceVnd * item.Quantity)</strong>
+                            <strong>@Vnd.Format(item.LineVnd)</strong>
                         </span>
                     </li>
                 }

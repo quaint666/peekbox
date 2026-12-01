@@ -93,7 +93,10 @@ public sealed record BudgetGroup(long BudgetVnd, IReadOnlyList<ReadyHamperCard> 
 
 // One item of a ready hamper, with what the hamper's own page shows for it.
 public sealed record ReadyHamperLine(
-    string Slug, string Name, string Brand, int WeightGrams, string Origin, DateOnly? ExpiryDate, long PriceVnd, int Quantity, int Stock, string ImagePath);
+    string Slug, string Name, string Brand, int WeightGrams, string Origin, DateOnly? ExpiryDate, long PriceVnd, int Quantity, int Stock, string ImagePath)
+{
+    public long LineVnd => Pricing.LineVnd(PriceVnd, Quantity);
+}
 
 // A ready hamper with its money worked out. Quote.TotalVnd is the price on the card: the goods and the packaging.
 public sealed record ReadyHamperCard(

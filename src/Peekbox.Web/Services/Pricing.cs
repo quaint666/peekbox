@@ -38,8 +38,10 @@ public static class Pricing
         return new Quote(goods, packagingVnd, goods + packagingVnd, remaining, remaining < 0, missing);
     }
 
-    // One line of the hamper: the price times how many.
-    public static long LineVnd(PricedItem item, int quantity) => item.PriceVnd * quantity;
+    // One line of the hamper: the price times how many. The one place a line is worked out: a view prints it, never multiplies.
+    public static long LineVnd(PricedItem item, int quantity) => LineVnd(item.PriceVnd, quantity);
+
+    public static long LineVnd(long unitPriceVnd, int quantity) => unitPriceVnd * quantity;
 
     // Whether one more of this item can go into the hamper. The expiry rule waits until a delivery date is chosen.
     public static ItemStatus StatusOf(
