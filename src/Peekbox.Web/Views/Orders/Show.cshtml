@@ -32,7 +32,14 @@
     {
         <section class="alert alert--success order-banner" aria-labelledby="order-title">
             <h1 class="order-banner__title" id="order-title"><partial name="_Icon" model='"check-circle"' />Cảm ơn bạn, đơn hàng đã được ghi nhận</h1>
-            <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.</p>
+            @if (order.SenderEmail.Length > 0)
+            {
+                <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.</p>
+            }
+            else
+            {
+                <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Bạn chưa nhập email nên chúng tôi không gửi email xác nhận. Hãy lưu đường dẫn của trang này (nút Sao chép đường dẫn đơn hàng) hoặc chụp màn hình mã đơn hàng. Sau này bạn có thể dùng mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.</p>
+            }
             @* F31's script: the button shows only when it runs, and copies the address the server wrote (the page of this order). *@
             <div class="order-share" data-share-url="@pageUrl"><button type="button" class="btn btn--outline" data-share-copy hidden><partial name="_Icon" model='"link"' />Sao chép đường dẫn đơn hàng</button></div>
         </section>

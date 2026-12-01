@@ -10,7 +10,7 @@
 }
 
 @* Track an order (F60; mockup 12, states 19 and 22). What was typed stays in the fields after a miss or a wait. The
-   hint does not mention the email (F61 comes later), unlike the mockup. *@
+   hint says the code is in the email too, when one was typed (the email is optional, decision 2026-12-01). *@
 <section class="card track" aria-labelledby="track-title">
     <div class="track__head">
         <h1 class="track__title" id="track-title">Tra cứu đơn hàng</h1>
@@ -36,14 +36,15 @@
         <div class="field">
             <label class="field__label" for="track-number">Mã đơn hàng</label>
             <input class="input" id="track-number" name="number" type="text" value="@form.Number" placeholder="Ví dụ: PEEK000123" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="track-number-hint">
-            <p class="track-hint meta" id="track-number-hint">Mã có trên trang xác nhận đơn hàng.</p>
+            <p class="track-hint meta" id="track-number-hint">Mã có dạng PEEK000123, hiện trên trang xác nhận sau khi đặt và trong email xác nhận (nếu bạn đã nhập email).</p>
         </div>
         <div class="field">
             <label class="field__label" for="track-phone">Số điện thoại người đặt</label>
-            <input class="input" id="track-phone" name="phone" type="tel" value="@form.Phone" placeholder="0900 000 000" maxlength="20" inputmode="tel" autocomplete="tel" required>
+            <input class="input" id="track-phone" name="phone" type="tel" value="@form.Phone" placeholder="0900 000 000" maxlength="20" inputmode="tel" autocomplete="tel" required aria-describedby="track-phone-hint">
+            <p class="track-hint meta" id="track-phone-hint">Là số điện thoại của người đặt hàng, không phải của người nhận.</p>
         </div>
         <button class="btn btn--primary track-submit" type="submit">Tra cứu</button>
     </form>
 
-    <p class="track-help"><partial name="_SupportLine" /></p>
+    <p class="track-help">Quên mã đơn hàng? Hãy liên hệ cửa hàng và cho biết số điện thoại đã đặt hàng, cửa hàng sẽ tìm giúp. <partial name="_SupportLine" /></p>
 </section>

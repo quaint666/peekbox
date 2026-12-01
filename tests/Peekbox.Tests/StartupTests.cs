@@ -101,6 +101,16 @@ public class StartupWarningsTests
     }
 
     [Fact]
+    public void Email_in_send_mode_is_not_a_stand_in_and_a_half_set_send_mode_says_what_is_missing()
+    {
+        var sending = Find("Production", Ready.Concat([("Email:Mode", "send"), ("Email:ResendApiKey", "k"), ("Email:From", "a@b.vn")]).ToArray());
+        Assert.DoesNotContain(sending, w => w.StartsWith("Email is a stand-in", StringComparison.Ordinal));
+
+        var half = Find("Production", Ready.Concat([("Email:Mode", "send")]).ToArray());
+        Assert.Contains(half, w => w.StartsWith("Email is a stand-in: Email:Mode is send but", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_site_with_every_setting_still_says_what_is_a_stand_in()
     {
         var warnings = Find("Production", Ready);

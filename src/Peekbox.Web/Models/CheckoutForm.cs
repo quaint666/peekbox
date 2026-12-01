@@ -62,11 +62,8 @@ public static class CheckoutCheck
         var senderName = Name(form.SenderName, "sender-name", "Nhập họ và tên người gửi", errors);
         var senderPhone = Phone(form.SenderPhone, "sender-phone", "người gửi", errors);
         var email = (form.SenderEmail ?? "").Trim();
-        if (email.Length == 0)
-        {
-            errors.Add(new FieldError("sender-email", "Nhập email nhận xác nhận đơn hàng", "Nhập email để nhận xác nhận đơn hàng."));
-        }
-        else if (email.Length > EmailMax || !Email.IsMatch(email))
+        // The email is optional (decision 2026-12-01): none typed means none is sent; one typed must still look like an address.
+        if (email.Length > 0 && (email.Length > EmailMax || !Email.IsMatch(email)))
         {
             errors.Add(new FieldError("sender-email", "Email chưa đúng dạng", "Email chưa đúng dạng. Ví dụ: ten@example.com"));
         }

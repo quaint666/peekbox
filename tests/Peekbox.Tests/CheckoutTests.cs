@@ -134,6 +134,17 @@ public class CheckoutTests(PeekboxFixture fixture)
     }
 
     [Fact]
+    public async Task The_email_box_says_it_is_optional_and_how_to_find_the_order_again_and_is_not_required()
+    {
+        var html = await (await VisitorAsync(("tra-sen", 1))).PageAsync("/checkout");
+
+        Assert.Contains("(không bắt buộc)", Regex.Match(html, @"<label class=""field__label"" for=""sender-email"">[\s\S]*?</label>").Value);
+        Assert.DoesNotMatch(@"<input[^>]*id=""sender-email""[^>]*\brequired\b", html);
+        Assert.Contains("Không nhập email vẫn đặt được. Sau khi đặt, bạn sẽ thấy mã đơn hàng và đường dẫn đơn; hãy lưu lại.", html);
+        Assert.Contains("<a href=\"/track\">Tra cứu đơn hàng</a>", html);
+    }
+
+    [Fact]
     public async Task A_form_with_mistakes_comes_back_with_every_message_and_what_was_typed()
     {
         var stock = await StockAsync();
@@ -158,7 +169,7 @@ public class CheckoutTests(PeekboxFixture fixture)
         Assert.Contains("value=\"Nguyễn Văn A\"", html);
         Assert.Contains("<input type=\"radio\" id=\"window-afternoon\" name=\"window\" value=\"Afternoon\" checked=\"checked\">", html);
         Assert.Contains("<div><dt>Phí giao hàng</dt><dd>25.000đ</dd></div>", Summary(html));   // the ward picked is priced
-        Assert.Single(Regex.Matches(html, "aria-invalid=\"true\" aria-describedby=\"sender-email-error\""));
+        Assert.Single(Regex.Matches(html, "aria-invalid=\"true\" aria-describedby=\"sender-email-hint sender-email-error\""));
         Assert.DoesNotContain("aria-invalid=\"true\" aria-describedby=\"sender-name-error\"", html);
         Assert.Equal(stock["tra-sen"], (await StockAsync())["tra-sen"]);   // nothing placed
     }
@@ -525,13 +536,14 @@ public class CheckoutCheckTests
     }
 
     [Theory]
-    [InlineData("", "Nhập email để nhận xác nhận đơn hàng.")]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
     [InlineData("ten@example", "Email chưa đúng dạng. Ví dụ: ten@example.com")]
     [InlineData("ten example@a.vn", "Email chưa đúng dạng. Ví dụ: ten@example.com")]
     [InlineData("a@@b.vn", "Email chưa đúng dạng. Ví dụ: ten@example.com")]
     [InlineData("tenexample.com", "Email chưa đúng dạng. Ví dụ: ten@example.com")]
     [InlineData("ten@example.com", null)]
-    public void An_email_needs_one_at_sign_and_a_dot_after_it(string typed, string? message)
+    public void An_email_is_optional_and_when_typed_needs_one_at_sign_and_a_dot_after_it(string typed, string? message)
     {
         var form = Good();
         form.SenderEmail = typed;
