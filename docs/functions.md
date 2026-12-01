@@ -3,7 +3,7 @@
 What each part of the site does. The IDs (F01 and so on) are reused in the sitemap, the use cases and the front-end plan.
 
 **Priority:** **M** must have, **S** should have, **C** could have.
-**Sim** means a stand-in with no real behaviour yet. Which ones become real is decided in `docs/decisions.md`.
+**Sim** means a stand-in with no real behaviour. None is left in the shop's code paths except the two settings that choose it: `Payment:Mode` (`StandIn` or `ZaloPay`) and `Email:Mode` (`log` or `send`).
 
 | ID | Function | Where | Pri |
 |---|---|---|---|
@@ -12,7 +12,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F02 | Dropped (2026-11-11): the site is Vietnamese only, so there is no language switch. The number is kept so the other F-numbers do not change | all | – |
 | F03 | Light/dark button; follows the system by default; the choice is remembered | all | M |
 | F04 | Footer on every customer page and every state: brand line, Khám phá (Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng), Dịp (the six occasions), contact (the shop's phone, email and address from the `Shop` settings), and Điều khoản · Chính sách bảo mật in one small line at the bottom. The one exception is the phone share sheet, which shows only the screen | all | M |
-| F05 | Season banner for one occasion, switched on by the owner (for now the setting `Banner__Occasion`), no dates | Home, Builder | S |
+| F05 | Season banner for one occasion, chosen in the admin's campaigns screen (`Banner__Occasion` is only the starting value), no dates | Home, Builder | S |
 | F06 | Floating contact button: Zalo, phone, email, support hours [placeholders] | all | S |
 | F07 | Back-to-top button after scrolling | all | C |
 | F67 | Hover, keyboard-focus, pressed and disabled looks for buttons, links, fields, cards and table rows; hover only where a mouse exists; movement is dropped for "reduce motion" (see the Interaction states board) | all | M |
@@ -41,10 +41,10 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F27 | In-date notice for the chosen delivery date | Item | M |
 | F28 | Add to hamper, with the budget bar | Item | M |
 | F29 | Description; ingredients, allergens, storage and "last reviewed" date [placeholders] | Item | S |
-| F30 | Reviews (sample text only, no invented reviews) | Item | C |
+| F30 | Reviews: a customer with a delivered order that holds the item can write one (order number and sender's phone); it shows after the shop approves it. No invented reviews | Item | C |
 | F31 | Share: copy link, system share sheet (no Facebook link, H 2026-12-01) | Item | S |
 | F32 | "Recently viewed" strip | Item | C |
-| F62 | Gallery: a main photo and up to 4 thumbnails; a tap or click shows that photo (on a phone, swipe) | Item | S |
+| F62 | Gallery: a main photo and up to 4 thumbnails; a tap or click shows that photo (on a phone, swipe). **Not built:** it waits for real photos (one photo per item today) | Item | S |
 | F63 | Rating summary under the name (average and count, a link to the reviews) and, in the reviews box, the average with a bar for each star count | Item | S |
 | F64 | Quantity stepper beside "Thêm vào hộp"; the card says what is left of the budget after adding; on a phone the add bar stays at the bottom of the screen | Item | M |
 | F65 | "Hay đi cùng món này": up to 4 other items with an add button; items that would exceed the budget or expire before the delivery date are disabled as in the builder | Item | C |
@@ -63,12 +63,12 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F41 | Form: sender (name, phone, email); recipient (name, phone); address with a ward list and one line for house number and street (one field, as Bloomy) | Checkout | M |
 | F42 | Delivery date with a "day is full, nearest free day is…" message; time window (morning, afternoon, evening) | Checkout | S |
 | F43 | Card message (optional); "hide prices inside the hamper" checkbox | Checkout | S |
-| F44 | Payment choice: ZaloPay or cash on delivery (Sim: no real payment) | Checkout | M |
+| F44 | Payment choice: ZaloPay or cash on delivery. ZaloPay is real against ZaloPay's sandbox when `Payment:Mode` is `ZaloPay`; a stand-in marks it paid at once otherwise | Checkout | M |
 | F45 | "I need a company invoice" checkbox | Checkout | C |
 | F46 | Field checks with an error summary and messages; keeps what was typed | Checkout | M |
 | F47 | Order summary with the delivery fee by ward | Checkout | M |
 | F48 | Place the order: makes an order number and saves the order in the database | Checkout | M |
-| F49 | Payment-failed page: retry or switch to cash on delivery (Sim: reachable by a test switch) | Checkout | S |
+| F49 | Payment-failed page: retry (a new ZaloPay attempt) or switch to cash on delivery; "Tôi đã thanh toán" asks ZaloPay | Order | S |
 | F50 | "An item sold out meanwhile" notice: item removed, pick a replacement | Checkout | C |
 | **Confirmation** | | | |
 | F51 | Order number, thanks, status strip (New, Processing, Out for delivery, Delivered; or a cancelled notice), items, delivery details | Confirmation | M |
@@ -80,9 +80,18 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F54 | About and Commitments, including how the safe expiry rule works | About | M |
 | F55 | Terms and Privacy with a table of contents | Legal | M |
 | **Admin (built after the front end is done; not in the first report)** | | | |
-| F56 | Login with username, password and a 2-step code. Built 2026-11-22: user name and password (5 wrong passwords lock the account for 15 minutes), the 2-step code is a placeholder card on the account page and comes in its own change | Admin | S |
+| F56 | Login with username, password and a 2-step code. User name and password (5 wrong passwords lock the account for 15 minutes); the 2-step code (TOTP, with recovery codes) is on when an Owner turns it on in the account page and `Admin__TotpKey` is set | Admin | S |
 | F57 | Orders: filter by date, status and search; open an order and change its status. Shows the orders placed on the customer side | Admin | S |
 | F58 | Items and stock: search and status filter, edit form | Admin | S |
 | F59 | Campaigns, delivery cut-offs, coupons, reviews, settings, stats, users, account | Admin | S |
 | F68 | Account chip at the bottom of the admin sidebar (initials, name, role, a bordered "Đăng xuất" button). On a phone it is an initials button in the header that opens a small menu with Tài khoản and Đăng xuất | Admin | S |
 | F69 | Admin roles Owner, Manager and Staff. The role and the on/off flag are read from the database on every admin request, so a changed role or a switched-off person counts at once. The first owner is made at start from settings. Every admin action asks for a role (a test fails for one that does not) | Admin | S |
+| F70 | Cancel an order: from Mới, Đang chuẩn bị or Đang giao, by an admin; stock goes back; for a paid ZaloPay order the admin then records the refund ("ghi nhận đã hoàn tiền"; the money itself is returned in ZaloPay's portal) | Admin | S |
+| F71 | "Đặt lại hộp này" on the order page: the order's items, same amounts, and its packaging go into the visitor's box; asks first when the box holds items; refused whole when any item is short of stock | Order | C |
+| F72 | "Thêm vào lịch": the delivery day and window as a calendar file (`/orders/{token}/delivery.ics`), no phone number in it; not for a cancelled or delivered order | Order | C |
+| F73 | The delivery fee in the cart, by the ward chosen there (the same three rings as at checkout; the cart updates without a reload) | Cart | S |
+| F74 | "Bạn tặng ai?": five tiles on the builder (Gia đình, bạn bè · Đồng nghiệp · Sếp, đối tác · Thầy cô · Người yêu, vợ chồng) that show the ready hampers meant for them, two for each budget | Builder | C |
+| F75 | The delivery date typed as dd/mm/yyyy, and the next ten days as buttons; a full or closed day is marked "Kín" and cannot be picked | Builder | S |
+| F76 | Share card (the picture and text shown when a link is pasted into Zalo, Facebook or Messenger) for an item, a ready hamper, an occasion page and a blog post | Item, Hamper, Occasion, Blog | S |
+| F77 | Undo after taking the last one of an item out of the box: "Hoàn tác" for 6 seconds, through the same checks as an add | Builder | C |
+| F78 | `/robots.txt` and `/sitemap.xml` for search engines; a canonical link on every page that can be indexed | all | S |

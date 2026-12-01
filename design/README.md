@@ -25,7 +25,7 @@ The photos are in `src/Peekbox.Web/wwwroot/images/` and the written content (blo
 - Dark versions of the admin screens and the admin states (the admin is light for now).
 
 ## Placeholders
-Anything in [BRACKETS] is a fact the team must fill in. Brands ("Thương hiệu A" to "H"), prices, stock, reviews and statistics are samples. All photos are AI-generated placeholders.
+Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews and statistics are samples. The brands in the site's data are invented (the mockups still show "Thương hiệu A"). All photos are AI-generated placeholders.
 
 ## Things that are not obvious
 - **The `.dc.html` files in `source/` are not a website.** They are Claude Design canvas files: they use template tags that only that canvas understands, inline styles, and photos stored inside the canvas. Opened in a browser on their own they will not show the design, and they have no working buttons, cart, forms or data. Keep them as a backup. Build the real frontend from the images, `design-notes.md` and the rules in `docs/decisions.md`.

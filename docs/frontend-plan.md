@@ -2,6 +2,8 @@
 
 For the teammate who builds the pages, and for the people who review them. How the whole app fits together is in `docs/architecture.md`; read it once.
 
+**Status (2026-12-01):** milestones M0 to M6 are built (the shop in M0 to M5 and the waves after them, the admin in M6); M7, the report, is the lecturer's deliverable. This page is now the rules and the way of working; what each page does is in `docs/functions.md`, and what was decided and why is in `docs/decisions.md`.
+
 ## 1. What we are building
 
 The Peekbox website. It is one ASP.NET Core MVC app, and each page is a **Razor view** (HTML with a little C#), styled with plain CSS, with a little TypeScript for small behaviours in the browser. The site is **Vietnamese only**.
@@ -117,10 +119,10 @@ One milestone is several small pull requests. "Mockup" paths are inside `design/
 | **M0** | Base, written by the owner and the assistant first: the ASP.NET project, layout with header and footer, the styles, a Home placeholder reading the database, the security-policy header, tests | F01, F03, F04 | `foundations/` |
 | **M1** | Home; Builder core: budget, delivery date, search and sort, item cards, add/remove, budget bar, expiry check, sold out, saved hamper | F11, F12, F14, F16, F17, F18 (chips), F19, F20–F25 | `customer/01-home`, `customer/02-builder` |
 | **M2** | Item page; Packaging and review; Cart | F26–F28, F33–F37, F39, F40 | `customer/03`, `04`, `05` |
-| **M3** | Checkout, Confirmation and order tracking. The order is real: saved in the database. Payment is a stand-in | F41, F42 (the time window), F44, F46–F48, F50, F51, F60 | `customer/06`, `07`, `12`, `states/02`, `07`, `19`, `22` |
+| **M3** | Checkout, Confirmation and order tracking. The order is real: saved in the database. Payment was a stand-in here; ZaloPay came in wave 2 | F41, F42 (the time window), F44, F46–F48, F50, F51, F60 | `customer/06`, `07`, `12`, `states/02`, `07`, `19`, `22` |
 | **M4** | About, Blog, Blog post, Legal, 404 | F09, F52–F55 | `customer/08` to `11`, `states/05` |
 | **M5** | Extras: campaign banner, contact button, share, toast, back-to-top, resume banner, coupon, time windows, hide prices, loading skeletons, payment-failed page | F05–F08, F10, F13, F29–F32, F38, F42 (the "day is full" message), F43, F45, F49, F61 | `states/`, `dark/` |
-| **M6** | Admin. **Not in the first report.** Built after the front end is done | F56–F59 | `admin/`, `states/14` to `18` |
+| **M6** | Admin. **Not in the first report.** Built in waves 1 to 4: orders, delivery sheet, items and CSV, delivery limits, campaigns, coupons, reviews, stats, users, settings, audit log, 2-step code | F56–F59, F68–F70 | `admin/`, `states/14` to `18` |
 | **M7** | The report: screenshots and code excerpts of the pages | — | — |
 
 F02 (language switch) was dropped. F17 and F19 (search and sort) were built with the builder in M1, and F15 (starter hampers) was brought forward from M5 and built after M3 (`docs/decisions.md`, 2026-11-17). Live search suggestions and the live budget bar need browser scripts and come as their own slices after the plain versions work.
@@ -153,4 +155,4 @@ The first report covers the front end only. While you build, keep a screenshot o
 
 ## 10. Not in scope for now
 
-Real payments (ZaloPay), sending email, the real admin (M6, later), customer accounts, and changing the framework. If one of these starts to look useful, raise it first: it is a decision, not a task.
+Customer accounts, a second language, changing the framework, and real photos and prices (a content job, not a code job). Payment (ZaloPay), email (Resend) and the admin are built. If something outside this list starts to look useful, raise it first: it is a decision, not a task.

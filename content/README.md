@@ -46,4 +46,4 @@ The owner asked that the terms and the privacy policy follow the latest law. The
 
 **Business choices in the terms that the owner must confirm:** report a faulty or expired item within 24 hours of delivery; no return of a correct, intact and in-date box for change of mind (food, made to order); cancel before delivery; delivery only in Ho Chi Minh City.
 
-The texts say nothing the site does not do today (no analytics or advertising cookies, no card data stored, no card message or company invoice yet). When any of those is added, the matching section of the privacy policy (header note of `legal/privacy.vi.md`) must be updated.
+The texts say nothing the site does not do today (no analytics or advertising cookies, no card data stored). The card message, the company invoice and the review form are built, and their sections of the privacy text were written with them. When anything that stores more is added, the matching section of the privacy policy (header note of `legal/privacy.vi.md`) must be updated.
