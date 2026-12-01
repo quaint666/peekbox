@@ -54,8 +54,11 @@ Be Vietnam Pro (400, 600, 700). It supports Vietnamese diacritics well. Body tex
 5. **Vietnamese only.** A light/dark button sits in every customer header, directly to the left of the cart. There is no language switch.
 6. **Admin** has 11 screens (login, orders, items and stock, campaigns, settings, delivery cutoffs, coupons, reviews, stats, users, account). On mobile the menu becomes a scrolling row of tabs and tables become cards.
 
+## Breakpoints
+900 px is the one that changes the layout of a page (28 rules), 1100 px is where the header's links come out of the menu, and 600, 640, 720 and 1280 px are used by one component each (the occasion cards, the blog, the item page, the admin); 419 px and 379 px narrow the builder's rows. A CSS media query cannot read a variable, so the numbers are written where they are used; a new one needs a reason. The admin writes its 900 px edge as `max-width: 899.98px`, the same edge as `min-width: 900px` for fractional screen widths.
+
 ## Placeholders in the mockups
-Anything in [BRACKETS] is a fact the team must fill in. Brands ("Thương hiệu A"), prices, stock, reviews and statistics are samples.
+Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews and statistics are samples; the brand names in the mockups ("Thương hiệu A") are placeholders, and the site uses 25 invented brands (`content/data/products.json`).
 
 ## States (empty and error)
 - Errors say what is wrong and how to fix it, in words, with an icon: never colour alone. Fields get a 2 px red border `#A32A1E`; a summary at the top links to each error.
@@ -129,7 +132,7 @@ Redrawn 2026-11-16 for the first build (M2). The cart is the visitor's one hampe
 
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
-- **No email yet (F61 comes later),** so no page says one was sent. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.
+- **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.
 - **Confirmation sums** have an "Đóng gói" row: the mockup's 0đ kraft box let Tiền hàng + Phí giao hàng equal the total, a 40.000đ box does not. The footnote is "Giá và phí giao hàng là giá mẫu." (the order number is real now).
 - **Cancelled order, dark:** the banner's edge is the existing `--color-danger-border` (#A32A1E), not the mockup's #7A3B33, to keep one dark red.
 - **Header:** the seven links (with "Dịp") sit in a row from 1100 px wide (measured 2026-11-21 in Chromium: at 1100 px the links end 32 px before the theme button, no sideways scroll); below that they are in the menu, as on a phone. Only 1440 and 390 are drawn.
@@ -138,3 +141,5 @@ Each one is on purpose; change the mockup or the page when the reason goes away.
 The bottom of the admin sidebar shows a chip: initials in a green circle, the name, the role, and a bordered "Đăng xuất" button with an icon. On a phone the header has an initials button (44 px) that opens a menu with the name, Tài khoản and Đăng xuất (state 23). The name and role are placeholders.
 
 Built 2026-11-22 (M6, step 1; decision of that day). Where the build differs from the mockups: (1) the sign-in page has no "Mã xác thực 2 bước" field and no "Dùng mã khôi phục" link: the second step is not built, and a field that accepted any six digits would be worse than none. The same on the account page: the card "Xác thực 2 bước" says "Chưa có" and that it comes later, instead of "Đã bật" with recovery-code buttons. (2) The sidebar and the phone's row of pills list only the screens that exist (today "Tài khoản"); each new screen adds its link. (3) The error box on the sign-in page has no red borders on the two fields (the mockup draws the box only). (4) Added, not drawn: the line "Ít nhất 10 ký tự…" under the new password, a green notice after "Đổi mật khẩu", "Đăng xuất" and "Đăng xuất mọi thiết bị" (one line on the sign-in page), the 403 page "Bạn không có quyền mở trang này", and the locked state's disabled fields and button follow state 15. (5) The admin is light only: the page sets `data-theme="light"`, so a phone or laptop in dark mode still shows it light. (6) The logo is the shop's wordmark (110 × 34, 168 × 52 on the sign-in page), not the mark plus text drawn at 22 and 28 px. (7) The initials are the first letter of the first and last word of the name ("Nguyễn Văn An" gives NA); the mockup's NV was a placeholder.
+
+**Update 2026-12-01:** points (1) and (2) are history. The 2-step code was built in wave 4c (the sign-in asks for the code after the password, and an Owner turns it on in the account page), and the sidebar and the phone's row now list every admin screen (`docs/sitemap.md`).

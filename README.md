@@ -4,7 +4,7 @@ A web app for building a gift hamper for Tết, Valentine, 8/3 (Women's Day), Tr
 
 The customer sets a budget first, then picks items. Every item shows its brand, weight, origin and expiry date, and the total is calculated by the server. An item that would expire before the delivery date cannot be ordered.
 
-**Status:** the design, written content and images are done. Built so far (milestones M0 to M4, plus the occasion pages and ready hampers brought forward from M5): home, the occasion pages with ready hampers, the builder with item pages, packaging and review, the cart, checkout with a real order in the database, the order page and order tracking, About and commitments, the blog, and terms and privacy. One ASP.NET Core MVC app with Razor views and PostgreSQL, in Vietnamese only, with the 125 sample items. Next: the extras (M5). `docs/frontend-plan.md`, section 6, has the milestones.
+**Status:** the shop and the admin are built (waves 1 to 6, December 2026), and staging runs on the homelab. The shop: home, the occasion pages with ready hampers, the builder with item pages, packaging and review, the cart with the delivery fee, checkout with a real order, payment through ZaloPay (sandbox) or cash, the order page (calendar file, order again, cancel), order tracking, About, the blog, terms and privacy, and a real confirmation email (Resend). The admin: orders, delivery sheet, items with CSV, delivery limits, campaigns, coupons, reviews, stats, users, settings, the audit log and a 2-step code. One ASP.NET Core MVC app with Razor views and PostgreSQL, in Vietnamese only, with 125 sample items under 25 invented brands (prices, stock and photos are samples). Left: the production deployment and real content. `docs/architecture.md` says how it fits together; `docs/frontend-plan.md`, section 6, has the milestones.
 
 ## Where to look
 
@@ -12,9 +12,9 @@ The customer sets a budget first, then picks items. Every item shows its brand, 
 - [`docs/decisions.md`](docs/decisions.md): what we decided and why.
 - [`docs/functions.md`](docs/functions.md), [`docs/sitemap.md`](docs/sitemap.md), [`docs/use-cases.md`](docs/use-cases.md): what the site does, its pages, and who does what with it.
 - [`docs/architecture.md`](docs/architecture.md): how the app is put together.
-- [`docs/frontend-plan.md`](docs/frontend-plan.md): how the pages are built and reviewed.
-- [`docs/api-contract.md`](docs/api-contract.md): the shared rules and the few JSON endpoints.
-- [`docs/repo-review.md`](docs/repo-review.md): the prompt for a full repository review, run at the end of each phase.
+- [`docs/frontend-plan.md`](docs/frontend-plan.md): how the pages are built and reviewed (the rules every page follows).
+- [`docs/api-contract.md`](docs/api-contract.md): the shared rules and every address with its methods.
+- [`docs/repo-review.md`](docs/repo-review.md): the prompt for a full repository review, and what each run found.
 - [`design/`](design/README.md): the screen mockups and design notes. Start with `design/mockups/customer/`.
 - [`content/`](content/README.md): blog posts, terms and privacy text, and sample product data.
 - [`src/Peekbox.Web/wwwroot/images/`](src/Peekbox.Web/wwwroot/images/): product photos, packaging, the hero, the blog pictures and the logo.

@@ -1,5 +1,5 @@
-// Dates in the admin are shown and typed as dd/mm/yyyy, the Vietnamese way, whatever language the browser is in (a native
-// <input type="date"> follows the browser's own language, so an English browser shows mm/dd/yyyy). Every date box of the admin
+// Dates in the admin and in the builder are shown and typed as dd/mm/yyyy, the Vietnamese way, whatever language the browser is in (a native
+// <input type="date"> follows the browser's own language, so an English browser shows mm/dd/yyyy). Every date box of those pages
 // gets a text box in front of it; the real date box stays behind, hidden, and keeps the yyyy-mm-dd value the server reads, so
 // the server and the addresses do not change. The calendar button opens the browser's own calendar. Without this file the page
 // still works with the plain date box.

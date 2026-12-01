@@ -1,6 +1,6 @@
 # How we build a project
 
-A working pipeline for the next project (Peekbox), based on what Bloomy taught us. Written 2026-11-10.
+A working pipeline for the next project (Peekbox), based on what Bloomy taught us. Written 2026-11-10, before the build. **How it went (2026-12-01):** use cases, the riskiest unknown (the shelf-life rule, proved in the pricing vectors and tests), a thin architecture, a skeleton on staging and then slices all happened in this order; staging runs on the homelab; step 7 (production) is waiting for the last review and the first deployment. The sections below are left as written.
 
 ## The pipeline
 
@@ -55,7 +55,7 @@ Bloomy took 199 commits from 2026-09-04 to 2026-11-10, after three weeks of fram
 - No proof it is faster; the evidence is one project, read after the fact.
 - The architecture stays thin until the riskiest unknown is proven.
 
-## Open
+## Open (as written; answered since)
 
-- Who reviews each slice, and how long is a slice?
-- The first ranked list of use cases.
+- Who reviews each slice, and how long is a slice? The owner reviews and merges every pull request, and a slice grew to one PR per wave or step (`docs/decisions.md`).
+- The first ranked list of use cases: `docs/use-cases.md`.

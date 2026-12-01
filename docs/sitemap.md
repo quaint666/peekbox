@@ -1,11 +1,11 @@
 # Sitemap
 
-The addresses of the pages built so far are in `src/Peekbox.Web/Navigation/SiteLinks.cs`, and `RoutesTests` lists every one; a page marked (M5) or (later) is not built yet, and its address is a proposal. `{slug}` and `{token}` mean one page that serves many items, posts or orders.
+The addresses of the pages built so far are in `src/Peekbox.Web/Navigation/SiteLinks.cs`, and `RoutesTests` lists every one; every page below is built. `{slug}` and `{token}` mean one page that serves many items, posts or orders.
 
 ```
 Peekbox
 ├── Trang chủ ................................ /
-├── Hộp quà theo dịp ......................... /dip/{id} (tet, 20-11, phu-nu)
+├── Hộp quà theo dịp ......................... /dip/{id} (tet, valentine, phu-nu, trung-thu, 20-11, giang-sinh)
 │   ├── Một hộp (photo, every item, total) ... /hop/{slug}
 │   └── "Dùng hộp này" fills the box and opens /builder
 ├── Tạo hộp quà .............................. /builder
@@ -40,8 +40,7 @@ Peekbox
     ├── Nhật ký thay đổi (chủ cửa hàng) ...... /admin/audit
     ├── Tài khoản ............................ /admin/account
     │   └── Bật xác thực 2 bước (chủ cửa hàng) ... /admin/account/2fa
-    ├── Không có quyền (403) ................. /admin/denied
-    └── later: campaigns, cutoffs, reviews, stats, CSV import (wave 4)
+    └── Không có quyền (403) ................. /admin/denied
 ```
 
 For search engines (not pages): `/robots.txt` allows everything and names the sitemap; `/sitemap.xml` lists the home page, the builder, About, Legal, the blog and its posts, each occasion, ready hamper and item (not the cart, checkout, orders, track, admin or the health check).

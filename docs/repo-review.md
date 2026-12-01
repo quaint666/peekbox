@@ -5,12 +5,10 @@ one checks the same things the same way. "Front end" here includes the server co
 services, the order saved in the database). Run it at the end of the front end, and again before the first deployment.
 Paste everything below the line to the assistant, in a session started in this repository.
 
-**Not covered yet, because it is not built:** the admin (M6: login, the 2-step code, orders and stock screens), real
-payment (the ZaloPay callback and its signature check), sending email (F61), and deployment beyond the four items
-below. When one of them is built, add its own area to this prompt before the review that includes it. Likely first
-entries: for the admin, sign-in, roles and the 2-step code; for payment, the signature check and a callback that
-arrives twice; for stock and orders, two orders racing for the last item and a repeated order; for the database,
-indexes and migration review once the catalogue and the orders grow.
+**Covered since the first run:** the admin (sign-in, roles, the 2-step code), payment (the ZaloPay callback and its signature),
+email, orders and stock, and the deployment items below. **Not built, so not covered:** the gallery (F62, it waits for real
+photos), real photos and prices, and the production deployment itself (when it exists, add its own area before the review that
+includes it).
 
 ---
 
@@ -37,7 +35,7 @@ until the owner approves. Then fix in small batches, one commit each, each shown
 - One source per value: an address, a text, a number or a colour that is written in more than one place, or a pattern
   copied instead of shared (a helper, a partial, a token, a component class).
 
-**Seven areas** (the generic checklist, adapted to this stack: ASP.NET Core MVC, Razor views, plain TypeScript modules,
+**Seventeen areas** (the generic checklist, adapted to this stack: ASP.NET Core MVC, Razor views, plain TypeScript modules,
 CSS with tokens; there is no React, no bundler and no Tailwind)
 1. **Architecture and design.** Controllers stay thin and the rules live in `Services/` (once). Views compute nothing,
    least of all money. Every address is in `SiteLinks` and every action names its own route. State: the hamper cookie
@@ -79,6 +77,22 @@ CSS with tokens; there is no React, no bundler and no Tailwind)
 12. **What runs where.** `docs/backup-and-restore.md` against the homelab's runbook (`~/ansible-homelab/docs/peekbox_operations_runbook.md`,
     read-only): staging's settings, the start-up warnings the log prints, what a restore brings back. A doc that disagrees
     with the homelab is reported, not silently edited.
+
+13. **Orders, stock and payment races.** From the published build, with 8 to 30 requests at once (a 429 spoils a race: raise the
+    rate limits for the run): the same checkout posted 10 times makes one order; 12 buyers of the last item make one order, the
+    rest get the sold-out page, and stock never goes below 0; 16 adds of one item all answer and leave one line; the ZaloPay
+    callback twice for one payment (`ZaloPayIpnTests` in the test host). Read the log afterwards: a race the code handles should
+    not print an error with a stack trace.
+14. **The database.** Every filter and order a query uses against the indexes that exist (`pg_indexes` on a migrated database);
+    every migration applied to an empty database and to one at the step before, with orders in it (row counts and the data
+    the migration touches checked before and after, a second run changes nothing); EF warnings in the log.
+15. **What a response gives away.** The order page and the calendar file hold no phone number or address that the visitor did not
+    type in the same request; a lookup that fails gives one message for every mismatch; the log holds no buyer's name, phone
+    or address in Production (`Email:LogBody` is the one opt-in).
+16. **Contrast and names, measured.** The text colour against the real background of every text element, in both themes, from the
+    computed styles (4.5 to 1, 3 to 1 for large text; text over a photo needs a look at the picture); the accessibility tree of
+    every page in Chromium (`Accessibility.getFullAXTree`) has no button, link or field without a name.
+17. **A clean clone.** `git clone`, then the README's commands, builds with no warning (`dotnet build`, `npm ci`, `npm run check`).
 
 **Deployment items** (keep listing them until they are fixed): forwarded headers (`ForwardedHeaders__Hops` matches the
 proxies in front, staging 2; without it the app sees plain http and its form pages fail), `Site__BaseUrl`, `AllowedHosts`,
@@ -127,7 +141,7 @@ start, a restore that has been run.
 ## What the report looks like
 
 1. **Summary.** An overall score out of 10 and the top 3 fixes, plus what must happen before any deployment.
-2. **Findings by area** (the twelve above). For each: the severity (Critical / Warning / Suggestion), the file and
+2. **Findings by area** (the seventeen above). For each: the severity (Critical / Warning / Suggestion), the file and
    line, the problem, the evidence, and the corrected code.
 3. **Order of work.** Numbered batches, each one commit, smallest risk first: dead code, then bugs, then one source per
    value, then CSS, then docs, then deployment.
@@ -209,3 +223,53 @@ in brackets. Score 8/10: the base was sound, and the defects were in what a hand
 - Checked clean: no sideways overflow, one `h1` per page, no duplicate ids, no broken images and no console, CSP or network
   errors on 11 page types at 6 widths in both themes in Chromium; the same 10 pages at 3 widths in Firefox 160 (light)
   and WebKit 2.54 (light); no vulnerable NuGet or npm package; no SQL or personal data in the Production log.
+
+## Found in the third review (2026-12-01): confirm they stay fixed
+
+Run on 2026-12-01 by the assistant with the owner, after wave 6 and before the first deployment, with Gom's prompt alongside
+(its checks on indexes, races, contrast and clean clones were added above). The published Release build as Production on a
+scratch database, headless Chromium over CDP, Firefox over WebDriver BiDi and WebKit through MiniBrowser. Score 8.5/10: the
+core rules held and nothing was a bug; what was found was drift (docs that still said "not built"), one broken rule (money in
+three views) and small leftovers. Each fix has a test where a test can show it, named in brackets.
+
+**Held (checked, no change):**
+- 21 hand-made requests to wave 5 and 6 addresses (NUL, 5,000-character tokens, `..%2f`, junk values for `cho`, `chon`, `ward`):
+  no 500, nothing in the log. The method table matches `docs/api-contract.md` (`RequestMapTests`).
+- Races on the published build: the same checkout 10 times, one order; 12 buyers of the last item, one order, 11 sold-out
+  answers, stock 0 and never negative; 16 simultaneous adds, all answered.
+- `BrandNames` over a database at the step before with 3 orders in it: orders, hampers, products and the stock sum unchanged, 124
+  placeholder brands renamed, a typed brand kept, a second run changes nothing (`BrandNamesMigrationTests` covers the same
+  SQL).
+- No vulnerable or deprecated package in the web project, 0 `npm audit` findings, 0 open CodeQL and Dependabot alerts; no
+  warning in EF's log; a clean clone builds with the README's commands.
+- Chromium, 15 pages at 1440 and 390 px in both themes: no script error or CSP report (a 404 page logs its own 404, as a browser does), no unnamed button, link
+  or field, no duplicate id, no horizontal scroll. Firefox and WebKit: 17 pages at 3 widths, and the item tabs, head tags,
+  who-for chips, date buttons, cart fee swap and checkout (15 of 15 in Firefox, 14 of 14 in WebKit). Chromium also ran
+  the date buttons (a closed day is disabled and named "đã kín"), checkout, the order page and its calendar file, and "Đặt lại
+  hộp này" (the confirm popover opens, focus is on "Giữ hộp của tôi", Escape closes it).
+- Contrast, computed from the styles in both themes on 13 pages: no real failure (the white title on the Tết photo sits on a dark
+  scrim, and the 404 digits are decorative and `aria-hidden`).
+
+**Found and fixed:**
+- Three views multiplied a price by a quantity, against rule 5 of `docs/frontend-plan.md`: a line total is now `Pricing.LineVnd`
+  (`SeamsTests.No_view_calculates_money`, #162).
+- `/legal` had two `h1` (Terms and Privacy): one hidden `h1`, the texts are `h2` (`AboutLegalPageTests`, #162).
+- `AdminUsersController` took a `UserManager` it never read, and CS9113 was not an error: it is now (#162); the staff id was
+  parsed in four places and is read in one (`AdminClaims.UserId`); `ZaloPayPayments.Hold`, `OccasionViewModel.BoxHasItems` and
+  `content/pages/home.md` were dead and are gone (#162). A first attempt to remove the `DbSet ReadyHamperItems` was wrong: EF
+  finds the entity through it, and the test host refused to start (pending model changes), so it stays.
+- The tests ran on xunit 2.9.3, which NuGet marks Legacy: now xunit.v3 on Microsoft.Testing.Platform, with 330 xUnit1051 warnings
+  fixed (#163).
+- Docs that said "not built" for what is built (README, architecture, frontend plan, sitemap, functions, use cases, API contract,
+  design notes) and F70 to F78 missing from `docs/functions.md` (this change).
+
+**Left on purpose or for later:**
+- A handled race is logged as an error: 16 adds of one new item at once answer 302 and leave one line, but EF logs about 27 failed
+  commands (duplicate key on `PK_HamperItems`, SQL state 23505) with stack traces at level `fail`, because the code catches the
+  exception and retries (`HamperService.SetQuantityAsync`). Quiet only by an upsert (`INSERT ... ON CONFLICT`); not done, the
+  cost is log noise on a double click.
+- Two scans have no index (`Orders.SenderPhone IN (...)` and `Hampers.UpdatedAt` for the daily clean-up): fine at this size,
+  look again when orders pass a few tens of thousands.
+- CSS breakpoints are 900 px for the main layout change and a few others for single components (see `design/design-notes.md`).
+- `HEAD` on `/admin` and on the calendar file is a 405: both are documented as GET only.
+- Not run: real Safari and a real phone's touch; the order-again and date-picker flows in WebKit past page load.

@@ -1,8 +1,8 @@
-# API contract (DRAFT)
+# API contract
 
-**Status:** a draft, cut down on 2026-11-11. The site is server-rendered (see `docs/architecture.md`), so most of what used to be HTTP endpoints (products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders, admin) is now plain C# in controllers and services, with no HTTP contract between a front end and a backend. This page keeps only what is still shared: the conventions, the error codes, and the few JSON endpoints planned for later (none is built yet: the scripts fetch the same HTML pages).
+**Status:** in use, brought up to date 2026-12-01. The site is server-rendered (see `docs/architecture.md`), so there is no HTTP contract between a front end and a backend: products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders and the admin are plain C# in controllers and services. This page keeps what is shared: the conventions, the error codes, and the request map (every address with its methods). The only machine-to-machine address is the ZaloPay callback; the scripts fetch the same HTML pages a browser would.
 
-Every endpoint says which functions (F-numbers, `docs/functions.md`) it serves.
+Where a row names a function, it is an F-number from `docs/functions.md`.
 
 ## Conventions
 
@@ -110,11 +110,9 @@ Every address the site answers, with the methods it takes. Any other method on t
 
 ## JSON endpoints
 
-| Method and path | Returns | Functions | When |
-|---|---|---|---|
-| `POST /api/orders/quote` | Prices a hamper without placing it: body `{ hamper }`, returns the quote and `issues: [{ slug, code }]` for every item that is sold out or expired for the date. It does not fail on issues; it reports them | F21, F22, F35, F36, F39 | The live budget bar, a later slice |
+None is built. `POST /api/orders/quote` (price a hamper without placing it, for a live budget bar) was planned in the first draft; it is not needed, because the builder's live bar and search fetch the same HTML page and swap the parts that changed (`Scripts/builder.ts`, `Scripts/lib/page.ts`). Add a JSON endpoint only for a caller that is not a page of this site.
 
 ## What is fixed, and what is not
 
 Fixed: PostgreSQL, the conventions above, and the rules in `tests/vectors/pricing.json`.
-Open: the JSON field-name style, the exact routes, the rate limit value, and the payment details (ZaloPay).
+Open: the JSON field-name style (no JSON endpoint exists to decide it) and the ZaloPay production application (staging and the first production use the sandbox).
