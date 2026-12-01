@@ -89,6 +89,15 @@ public sealed class PeekboxFixture : IAsyncLifetime
         return connection;
     }
 
+    // A throwaway database with nothing in it (not even the tables), for the tests of one migration step.
+    public async Task<string> NewEmptyDatabaseAsync()
+    {
+        var name = $"peekbox_test_{Guid.NewGuid():N}";
+        await RunOnServerAsync($"CREATE DATABASE \"{name}\"");
+        _extraDatabases.Add(name);
+        return new NpgsqlConnectionStringBuilder(_serverConnection) { Database = name }.ConnectionString;
+    }
+
     public async Task DisposeAsync()
     {
         await Factory.DisposeAsync();
