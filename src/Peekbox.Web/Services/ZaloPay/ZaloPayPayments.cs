@@ -47,7 +47,7 @@ public sealed partial class ZaloPayPayments(
         }
 
         var order = await db.Orders.AsNoTracking().Where(o => o.Token == orderToken)
-            .Select(o => new { o.Id, o.TotalVnd, o.PaymentMethod }).SingleOrDefaultAsync(cancellationToken);
+            .Select(o => new { o.Id, o.TotalVnd, o.PaymentMethod, o.Token }).SingleOrDefaultAsync(cancellationToken);
         if (order is null || order.PaymentMethod != PaymentMethod.ZaloPay)
         {
             return new PayStart(StartOutcome.NotEligible);
@@ -68,7 +68,7 @@ public sealed partial class ZaloPayPayments(
         {
             var created = await gateway!.CreateAsync(
                 attempt, order.TotalVnd, $"Peekbox thanh toan don hang {OrderNumber.Format(order.Id)}",
-                site.BaseUrl + SiteLinks.ZaloPayCallbackPath, (int)settings.UnpaidHold.TotalSeconds, cancellationToken);
+                site.BaseUrl + SiteLinks.ZaloPayCallbackPath, site.BaseUrl + SiteLinks.Order(order.Token), (int)settings.UnpaidHold.TotalSeconds, cancellationToken);
             // The answer's codes, for finding out why a payment page fails (never the link, a key or anything of the buyer).
             logger.LogInformation("ZaloPay create answered for order {OrderId}: return_code {ReturnCode}, sub_return_code {SubReturnCode}, message {Message}, sub_message {SubMessage}",
                 order.Id, created.ReturnCode, created.SubReturnCode, created.Message, created.SubMessage);
