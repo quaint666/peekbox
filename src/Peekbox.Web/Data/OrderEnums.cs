@@ -4,7 +4,7 @@ namespace Peekbox.Web.Data;
 // replaces the strip with a notice. Cancelled is possible from New, Preparing or Delivering. Stored as text.
 public enum OrderStatus { New, Preparing, Delivering, Delivered, Cancelled }
 
-// F44. ZaloPay is a stand-in until it is decided (decision 2026-11-11): the order is marked paid at once.
+// F44. How the buyer pays. What ZaloPay does depends on Payment:Mode (Services/ZaloPay, or the stand-in).
 public enum PaymentMethod { ZaloPay, CashOnDelivery }
 
 // Kept apart from OrderStatus, as in Bloomy: paying and delivering move on their own.

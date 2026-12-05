@@ -1,20 +1,20 @@
 # API contract
 
-**Status:** in use, brought up to date 2026-12-01. The site is server-rendered (see `docs/architecture.md`), so there is no HTTP contract between a front end and a backend: products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders and the admin are plain C# in controllers and services. This page keeps what is shared: the conventions, the error codes, and the request map (every address with its methods). The only machine-to-machine address is the ZaloPay callback; the scripts fetch the same HTML pages a browser would.
+**Status:** in use, brought up to date 2026-12-05. The site is server-rendered (see `docs/architecture.md`), so there is no HTTP contract between a front end and a backend: products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders and the admin are plain C# in controllers and services. This page keeps what is shared: the conventions and the request map (every address with its methods). The only machine-to-machine address is the ZaloPay callback; the scripts fetch the same HTML pages a browser would.
 
 Where a row names a function, it is an F-number from `docs/functions.md`.
 
 ## Conventions
 
-- **JSON, UTF-8.** Field names use the framework's default unless there is a reason not to; this is settled when the first endpoint is built. The shared cases in `tests/vectors/pricing.json` use `snake_case`, and the C# tests map them.
+- **JSON, UTF-8.** The only JSON the site reads and writes is the ZaloPay callback, with ZaloPay's field names. The shared cases in `tests/vectors/pricing.json` use `snake_case`, and the C# tests map them.
 - **Money:** whole dong as an integer, tax included (for example `180000`). Never a decimal or a string.
 - **Dates:** `YYYY-MM-DD`, Vietnam local date. **Timestamps:** ISO 8601 with offset (`2027-01-15T08:30:00+07:00`).
 - **Items are identified by `slug`.** Orders are identified publicly by an unguessable `token` (at least 128 random bits), never by a counting number. The shop-facing **order number** (`PEEK000123`) is for people only.
 - **The server decides.** Prices, the safe-expiry rule, the budget cap, stock and delivery-day availability are checked on the server. The shared cases in `tests/vectors/pricing.json` define the rules, and the C# tests must pass them.
-- **Error codes** (used for JSON errors and for the messages shown on pages): `validation_failed`, `item_not_found`, `item_sold_out`, `item_expired_for_date`, `over_budget`, `delivery_day_full`, `unknown_packaging`, `coupon_invalid`, `coupon_expired`, `payment_failed`, `rate_limited`. JSON errors use `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `detail`, `code` and `errors`.
+- **Errors** are Vietnamese messages on the page. There is no error-code list; a JSON endpoint of our own, if one is added, answers errors as `application/problem+json` (RFC 9457).
 - **Safe to repeat:** placing an order must never create two orders (the Back button, a double click). The server checks that the hamper was not already ordered.
 - **Security headers** are set by the server on every response, not by a `<meta>` tag: the content security policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and a `Permissions-Policy` that switches off the camera, microphone, position, payment and USB. The server does not send a `Server` header. A page that has not said how it may be cached is `Cache-Control: private, no-cache` (it shows the visitor's own cart count); a page with a form, and the order page, are `no-store`.
-- **Rate limits:** 20 orders, 10 order lookups, 20 new hampers (a first "Lưu" or "Dùng hộp này" with no hamper of one's own), 20 discount-code tries and 10 failed admin sign-ins per 15 minutes per address (`appsettings.json`, `RateLimits`). A refused order, lookup or admin sign-in gets its page with a note and a 429; a refused new hamper gets the 429 page ("Bạn thao tác hơi nhanh") and `Retry-After: 900`; a refused discount code goes back to the cart with a note under the field.
+- **Rate limits:** 20 orders, 10 order lookups, 20 new hampers (a first "Lưu" or "Dùng hộp này" with no hamper of one's own), 20 discount-code tries and 10 failed admin sign-ins per 15 minutes per address (`appsettings.json`, `RateLimits`). A refused order, lookup or admin sign-in gets its page with a note and a 429; a refused new hamper gets the 429 page ("Bạn thao tác hơi nhanh") and `Retry-After: 900`; a refused discount code goes back to the cart with a note under the field. Starting, retrying or checking a ZaloPay payment counts as an order (refused: back to the order page with a note), a review counts as a lookup, and "Đặt lại hộp này" without a hamper counts as a new one. At most 2 admin sign-in tries (password or 2-step code) are checked at once and 10 wait; any more get the sign-in page with a 429.
 
 ## Pages and forms
 
@@ -51,7 +51,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/login/code` | `POST` | The second step of the sign-in for a person who turned the 2-step code on: the pending box and a 6-digit code or a recovery code (wave 4c) |
 | `/admin/account/2fa` | `GET` | The setup page: the key to type into an authenticator app (wave 4c). Owner only |
 | `/admin/account/2fa/enable` | `POST` | Confirms the first code, stores the encrypted secret, shows 10 recovery codes once (wave 4c). Owner only |
-| `/admin/account/2fa/disable` | `POST` | Turns the person's own 2-step code off with the password and a code (wave 4c). Owner only |
+| `/admin/account/2fa/disable` | `POST` | Turns the person's own 2-step code off with the password and a code (wave 4c); the wrong try that locks the account ends every session. Owner only |
 | `/admin/users/{id:int}/2fa-off` | `POST` | An Owner turns off another person's 2-step code (wave 4c) |
 | `/admin/items` | `GET,HEAD` | The items with filters (`status`: `out`, `low`, `expired`; `category`; `q`) and the open item (`item`) (F58). Signed-in staff only |
 | `/admin/items/export.csv` | `GET` | The items as a CSV file (slug, name, price, stock, expiry), formula-guarded (wave 4a). Manager and Owner |
@@ -59,12 +59,12 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/items/import` | `POST` | Reads an uploaded CSV and shows every change and every problem; writes nothing (wave 4a) |
 | `/admin/items/import/apply` | `POST` | Writes the previewed changes in one transaction or none, refusing when a stock changed meanwhile (wave 4a) |
 | `/admin/items/{id:int}/save` | `POST` | The form of one item: stock for every staff member, the other boxes for Manager and Owner (F58) |
-| `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`) and the open order (`order`) (F57). Signed-in staff only |
+| `/admin/orders` | `GET,HEAD` | The orders of one delivery day (or every day) with filters (`date`, `status`, `q`, `pay`: `unpaid` or `refund`) and the open order (`order`) (F57). Signed-in staff only |
 | `/admin/orders/{id:int}/save` | `POST` | Move an order one step forward, or cancel it (F70: items back to stock, the code's use back), and save its tracking code and note, in one conditional UPDATE (F57). Signed-in staff only |
 | `/admin/orders/{id:int}/reverify` | `POST` | Ask ZaloPay again whether an unpaid order was paid (a callback that never came, a payment after a cancel). Signed-in staff only |
 | `/admin/orders/{id:int}/refunded` | `POST` | Record that the money of a cancelled, paid ZaloPay order was returned in ZaloPay's portal (paid to refunded). Signed-in staff only |
 | `/admin/account` | `GET,HEAD` | The signed-in person's account: change password, sign out of every device (F68, F59 account). Signed-in staff only |
-| `/admin/account/password` | `POST` | Change the password: the current one is checked and counted, the other sessions end. Signed-in staff only |
+| `/admin/account/password` | `POST` | Change the password: the current one is checked and counted; on success the other sessions end, and the wrong try that locks the account ends every session, this one too. Signed-in staff only |
 | `/admin/account/sign-out-everywhere` | `POST` | End every session of this account, this one included. Signed-in staff only |
 | `/admin/denied` | `GET` | "You may not open this screen" (403), for a role that is not enough. Signed-in staff only |
 | `/admin/login` | `GET,HEAD` | The admin sign-in page (F56). Anyone |
@@ -110,9 +110,9 @@ Every address the site answers, with the methods it takes. Any other method on t
 
 ## JSON endpoints
 
-None is built. `POST /api/orders/quote` (price a hamper without placing it, for a live budget bar) was planned in the first draft; it is not needed, because the builder's live bar and search fetch the same HTML page and swap the parts that changed (`Scripts/builder.ts`, `Scripts/lib/page.ts`). Add a JSON endpoint only for a caller that is not a page of this site.
+No JSON endpoint of our own is built. `POST /api/orders/quote` (price a hamper without placing it, for a live budget bar) was planned in the first draft; it is not needed, because the builder's live bar and search fetch the same HTML page and swap the parts that changed (`Scripts/builder.ts`, `Scripts/lib/page.ts`). Add a JSON endpoint only for a caller that is not a page of this site.
 
 ## What is fixed, and what is not
 
 Fixed: PostgreSQL, the conventions above, and the rules in `tests/vectors/pricing.json`.
-Open: the JSON field-name style (no JSON endpoint exists to decide it) and the ZaloPay production application (staging and the first production use the sandbox).
+Open: a ZaloPay application of Peekbox's own (staging and production use the sandbox).

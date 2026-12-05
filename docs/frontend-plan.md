@@ -21,7 +21,7 @@ Install these (you use Linux):
 
 1. **Git.**
 2. **The .NET 10 SDK and the ASP.NET Core runtime.** On Arch Linux: `sudo pacman -S dotnet-sdk-10.0 aspnet-runtime-10.0`. On Fedora: `sudo dnf install dotnet-sdk-10.0 aspnetcore-runtime-10.0`. (These are the package names in the official repositories; the exact set is confirmed when M0 is merged, so tell us if a build complains about something missing).
-3. **Node 22 or newer** (it builds the TypeScript).
+3. **Node 22.22.2 or newer** (24.15 or newer on the 24 line; GitHub uses 26). It builds the TypeScript and runs the script tests.
 4. **PostgreSQL**. The deployed site and the tests on GitHub use version 19. Your distribution's default package may be older (on 2026-12-05 Arch and Fedora 45's `postgresql-server` were 18); the Docker command below gives 19 without installing it.
 
 Then clone the project: `git clone https://github.com/quaint666/peekbox.git`.
@@ -61,7 +61,8 @@ docker run -d --name peekbox-pg -p 127.0.0.1:5434:5432 -e POSTGRES_USER=peekbox 
 Now you can run the checks and the site:
 
 ```
-dotnet test                                            # builds everything, then runs the checks
+dotnet test                                            # builds the C# and runs its tests
+(cd src/Peekbox.Web && npm run check && npm test)      # type-checks and tests the browser scripts
 dotnet run --project src/Peekbox.Web                   # starts the site; the address is printed
 ```
 
@@ -89,7 +90,7 @@ Each rule exists because breaking it cost us time in an earlier project (Bloomy)
 6. **Data only through controllers and services.** A view never reads the database; it only draws the view model it was given.
 7. **To hide something, use the `hidden` attribute.** The rule in `base.css` makes it really hide. Do not remove that rule.
 8. **Colours, text sizes and layers come from `tokens.css` variables**, for example `var(--color-text)`, `var(--text-xs)`, `var(--z-bar)`. No hex or `rgba` colours, no typed `font-size` and no z-index number in other files (`SeamsTests` checks). Small grey notes take the `.meta` class and coloured notes the `.alert` class (`components.css`); a page's own class keeps only what differs.
-9. **Vietnamese only.** Text is written in the views and shared partials, except a page that has a content file in `content/data/` (the home page: `home.json`): its text lives only in that file, and the view prints it from the view model. Text used in more than one place lives in one shared place.
+9. **Vietnamese only.** Text is written in the views and shared partials, except a page that has a content file in `content/` (the home page: `data/home.json`; also the blog, About and the legal texts): its text lives only in that file, and the view prints it from the view model. Text used in more than one place lives in one shared place.
 10. **Check every page at 1440 px and 390 px wide, in light and dark.**
 11. **Do not animate from invisible.** Start at 40% opacity or more, never 0.
 12. **Orders: once placed, clear the hamper and disable the button.** The Back button must never place a second order; the server checks this too.
@@ -121,7 +122,7 @@ One milestone is several small pull requests. "Mockup" paths are inside `design/
 | **M2** | Item page; Packaging and review; Cart | F26–F28, F33–F37, F39, F40 | `customer/03`, `04`, `05` |
 | **M3** | Checkout, Confirmation and order tracking. The order is real: saved in the database. Payment was a stand-in here; ZaloPay came in wave 2 | F41, F42 (the time window), F44, F46–F48, F50, F51, F60 | `customer/06`, `07`, `12`, `states/02`, `07`, `19`, `22` |
 | **M4** | About, Blog, Blog post, Legal, 404 | F09, F52–F55 | `customer/08` to `11`, `states/05` |
-| **M5** | Extras: campaign banner, contact button, share, toast, back-to-top, resume banner, coupon, time windows, hide prices, loading skeletons, payment-failed page | F05–F08, F10, F13, F29–F32, F38, F42 (the "day is full" message), F43, F45, F49, F61 | `states/`, `dark/` |
+| **M5** | Extras: campaign banner, contact button, share, toast, back-to-top, resume banner, coupon, time windows, hide prices, loading state, payment-failed page | F05–F08, F10, F13, F29–F32, F38, F42 (the "day is full" message), F43, F45, F49, F61 | `states/`, `dark/` |
 | **M6** | Admin. **Not in the first report.** Built in waves 1 to 4: orders, delivery sheet, items and CSV, delivery limits, campaigns, coupons, reviews, stats, users, settings, audit log, 2-step code | F56–F59, F68–F70 | `admin/`, `states/14` to `18` |
 | **M7** | The report: screenshots and code excerpts of the pages | — | — |
 

@@ -63,27 +63,27 @@ Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews a
 ## States (empty and error)
 - Errors say what is wrong and how to fix it, in words, with an icon: never colour alone. Fields get a 2 px red border `#A32A1E`; a summary at the top links to each error.
 - The budget is a hard cap: an item that would exceed what is left shows a disabled "Vượt X" button. Sold-out and expired-for-the-delivery-date items are greyed with a badge and a disabled button.
-- A failed ZaloPay payment keeps the order and the box; the customer can retry or switch to cash on delivery. How long items are held is a bracketed placeholder, [30 phút].
+- A failed ZaloPay payment keeps the order and the box; the customer can retry or switch to cash on delivery. How long items are held is the setting `Payment__UnpaidHoldMinutes`, 30 by default.
 
 ## More states
 - Locked builder steps are not drawn at all: only a lock note shows where they start. Before the budget and date are saved, the note says to press "Lưu" and nothing is below it (02); before the box holds an item, the packaging note says "Chọn ít nhất 1 món" and nothing is below it (26). (They used to be drawn faded to 65 %.)
 - Coupon error: the field gets the red border and a message under it; the customer can continue with the field empty.
 - An item that sells out during checkout is removed from the box with a notice and nothing is charged; the customer picks a replacement or continues with fewer items.
-- Admin login is locked after repeated wrong attempts: [5] attempts and [15 phút] are placeholders for the team to set.
+- Admin login is locked after 5 wrong attempts, for 15 minutes.
 - Dark mode: unchosen payment options and status chips use the page colour `#121513`; unchosen packaging cards use the card colour `#1B201C`, as drawn in the dark mockup 27 (corrected 2026-11-16: this line used to say packaging too). The chosen one keeps the sage tint.
 
 ## Quality-of-life features (added after comparing Bloomy and live shops)
 - **Search on the builder.** A search box above the category chips with suggestions grouped as items and categories. Search must ignore accents and case: typing "mut" finds "Mứt". Pressing Enter shows all results. A sort menu (default, price low to high, price high to low, expiry latest first, name A to Z) sits beside it.
 - **"Only items in date for the delivery date"** is a checkbox, on by default. The page says how many items it hides and offers to show them.
 - **Added-to-hamper toast** at the bottom: what was added, what is left of the budget, and a link to the hamper.
-- **Share** on the item page: copy link, Facebook, and the phone's share sheet. No Zalo button, because it needs a third-party script.
+- **Share** on the item page: copy link and the phone's share sheet. No Zalo button, because it needs a third-party script.
 - **Floating contact button** (Zalo, phone, email, support hours) and a **back-to-top button** that appears after scrolling (state 11). The numbers and hours come from the `Shop` settings. Both sit 20 px from the bottom right of every page: a 56 px green contact circle and, 12 px above it, a 44 px white back-to-top circle, shown once the page is scrolled 600 px. The contact button opens a card (300 px wide, 260 px on a phone) above both buttons: a title and three lines, each a label with its value (Chat qua Zalo, Gọi điện, Gửi email), then the support hours. On a phone, a bar that stays at the bottom of the screen (builder, review, cart, checkout, item, ready hamper) pushes the buttons up by its height while it is stuck there.
-- **Loading skeletons** on the builder instead of a spinner.
+- **Loading:** a slow reload dims the part (no skeletons, decision 2026-11-22).
 - **Resume banner**: a hamper that was left unfinished is remembered by the site (a cookie and a database row; there are no accounts), and the start page offers to continue or start over.
 - **Hide prices inside the hamper** is a checkbox at checkout: the slip in the box lists names only; the confirmation email to the buyer still shows prices.
 - **Ingredients, allergens and storage** on the item page, with a "last reviewed" date. Contents are placeholders; whether Vietnamese rules require specific wording was not checked.
 - **Recently viewed** strip on the item page.
-- **Admin:** search and a status filter on the items and coupons lists.
+- **Admin:** search and a status filter on the items list.
 
 ## Header and footer on every page
 Every customer page and every state starts with the same header (logo, Trang chủ, Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng, light/dark button, cart) and ends with the same footer. The page you are on is bold and green in the header. A page shorter than the screen keeps the footer at the bottom of the screen. The only drawn exception is the phone share sheet, which shows the screen with the sheet open. On a phone the header links are in the menu (state 21) and the footer is the same footer, stacked.
@@ -122,13 +122,13 @@ Drawn 2026-11-17 (Builder boards; a `view` value draws each moment; states 33 to
 ## Item page
 Redrawn 2026-11-16 for the first build (M1, A3). Left: one square photo (each item has one photo). Right: a category chip, the name and brand, the price with "Đã gồm thuế", three fact chips (expiry, origin, weight), the in-date notice, the budget card (budget, bar, what is left, then the add control of the builder: "Thêm vào hộp", which becomes the −/+ pill once the item is in the box) and three small promises (expiry checked, delivery on the chosen date, ZaloPay or cash). Under it: one "Mô tả" card with the description and a "Thông tin chi tiết" table (category, brand, weight, origin, expiry; no production date, which the data does not have). On a phone the add bar (budget, bar, what is left, the add control) stays at the bottom of the screen; the desktop image shows the item before it is added, the phone image after (1 in the box).
 
-Left out until their slices, and drawn earlier (the old images are in the git history before 2026-11-16): the thumbnails, the rating and reviews, the share button, the amber allergen line and the ingredients, allergens and storage box (F29, until there is real text), the tabs, "Hay đi cùng món này" and "Món bạn vừa xem". States 24 (Thông tin chi tiết tab: category, packaging and producer) and 25 (Giao hàng và đổi trả tab: delivery, fee shown before paying, payment, the expiry rule and the return period; the fee rule and the number of days are placeholders) still show the tabbed page; they are the design for when the tabs come back.
+Built since (F29, F31, F32, F63, F65, F66): the rating and reviews, the share button, the allergen and storage box, the tabs of states 24 and 25, "Hay đi cùng món này" and "Món bạn vừa xem". Still left out: the thumbnails (F62), which wait for real photos.
 
 ## Review page
 "Thêm vào giỏ hàng" works as drawn in 04 and 29 and opens the cart; with an out-of-date item it is disabled with "Bỏ món hết hạn hoặc đổi ngày giao để tiếp tục." under it, as in 30. The line "Giá là giá mẫu cho bản thiết kế." is a note for the design, not page text, and is left out.
 
 ## Cart
-Redrawn 2026-11-16 for the first build (M2). The cart is the visitor's one hamper once it holds an item, so every header shows "Giỏ hàng (1)" from the first item on, and "Giỏ hàng (0)" before (screen readers hear "Giỏ hàng, 1 hộp" or "Giỏ hàng, trống"); on /cart the link is marked as the current page (green text and border), on the empty cart too. Left out until their slices: the coupon field (F38; state 06 still shows it, as the design for then) and "Xem hộp gợi ý cho Tết" on the empty cart (F15). "Tiếp tục thanh toán" is drawn disabled with "Thanh toán sẽ có trong bản sau." until checkout (M3). Not drawn: "Xóa hộp" asks first, in a small box in the middle of the screen over a dimmed page ("Xóa cả hộp quà?", the text "Các món và kiểu đóng gói sẽ bị bỏ khỏi hộp. Ngân sách và ngày giao vẫn được giữ.", a red "Xóa" and an outlined "Giữ lại", which has the focus). An item that expires before the delivery date shows the review page's red block and "Bỏ món này" in the cart too.
+Redrawn 2026-11-16 for the first build (M2). The cart is the visitor's one hamper once it holds an item, so every header shows "Giỏ hàng (1)" from the first item on, and "Giỏ hàng (0)" before (screen readers hear "Giỏ hàng, 1 hộp" or "Giỏ hàng, trống"); on /cart the link is marked as the current page (green text and border), on the empty cart too. The coupon field (F38) and the checkout are built since. Still not on the empty cart: "Xem hộp gợi ý cho Tết" (F15). Not drawn: "Xóa hộp" asks first, in a small box in the middle of the screen over a dimmed page ("Xóa cả hộp quà?", the text "Các món và kiểu đóng gói sẽ bị bỏ khỏi hộp. Ngân sách và ngày giao vẫn được giữ.", a red "Xóa" and an outlined "Giữ lại", which has the focus). An item that expires before the delivery date shows the review page's red block and "Bỏ món này" in the cart too.
 
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
