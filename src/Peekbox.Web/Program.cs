@@ -145,12 +145,18 @@ if (proxyHops > 0)
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("The connection string 'Default' is missing. See docs/frontend-plan.md, section 2.");
 
-// The anti-forgery and TempData keys live in the database, not in the container (a deploy would throw them away and a
-// form opened before it would fail). The fixed name keeps the keys if the folder changes. Not encrypted: whoever can
-// read this database already controls the shop.
-builder.Services.AddDataProtection()
+// The keys that make the sign-in cookie, the anti-forgery token and TempData live in the database, not in the container (a deploy
+// would throw them away and a form opened before it would fail). The fixed name keeps the keys if the folder changes. They are
+// encrypted when a certificate is set (Security/DataProtectionCertificate.cs).
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("Peekbox")
     .PersistKeysToDbContext<PeekboxDbContext>();
+var keyCertificate = DataProtectionCertificate.FromConfiguration(builder.Configuration);
+if (keyCertificate is not null)
+{
+    // It also registers the certificate for reading the keys again, though it is in no certificate store.
+    dataProtection.ProtectKeysWithCertificate(keyCertificate);
+}
 
 // UseSeeding runs on database update (dotnet ef, the migration bundle); the tools call only this synchronous version.
 builder.Services.AddDbContext<PeekboxDbContext>(options => options
@@ -184,6 +190,7 @@ builder.Services.AddAdminSignIn(builder.Configuration);
 var app = builder.Build();
 
 app.Logger.LogInformation("{Build}", BuildInfo.Describe(app.Configuration));
+app.Logger.LogInformation("{DataProtection}", DataProtectionCertificate.Describe(keyCertificate));
 foreach (var warning in StartupWarnings.Find(app.Configuration, app.Environment))
 {
     app.Logger.LogWarning("Start-up check: {Warning}", warning);
