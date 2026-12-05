@@ -22,7 +22,7 @@ Install these (you use Linux):
 1. **Git.**
 2. **The .NET 10 SDK and the ASP.NET Core runtime.** On Arch Linux: `sudo pacman -S dotnet-sdk-10.0 aspnet-runtime-10.0`. On Fedora: `sudo dnf install dotnet-sdk-10.0 aspnetcore-runtime-10.0`. (These are the package names in the official repositories; the exact set is confirmed when M0 is merged, so tell us if a build complains about something missing).
 3. **Node 22 or newer** (it builds the TypeScript).
-4. **PostgreSQL**, from your distribution's packages (Arch and Fedora 45 currently ship version 18). We use the same major version when we deploy. Docker is only for the final deployment, not for working.
+4. **PostgreSQL**. The deployed site and the tests on GitHub use version 19. Your distribution's default package may be older (on 2026-12-05 Arch and Fedora 45's `postgresql-server` were 18); the Docker command below gives 19 without installing it.
 
 Then clone the project: `git clone https://github.com/quaint666/peekbox.git`.
 
@@ -55,7 +55,7 @@ dotnet ef database update --project src/Peekbox.Web         # creates the tables
 The password stays on your computer (user secrets) and never goes into a file of the project. With Docker you can replace the first two lines with one command that starts a ready server (use `Port=5434;Password=dev` in the connection string):
 
 ```
-docker run -d --name peekbox-pg -p 127.0.0.1:5434:5432 -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=peekbox postgres:18
+docker run -d --name peekbox-pg -p 127.0.0.1:5434:5432 -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=peekbox postgres:19
 ```
 
 Now you can run the checks and the site:

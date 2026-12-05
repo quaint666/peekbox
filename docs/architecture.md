@@ -58,7 +58,7 @@ flowchart TB
     end
     subgraph host ["The host"]
         app["<b>Peekbox app</b><br/>[Container: ASP.NET Core 10 MVC, Razor]<br/>Pages, rules, admin, payment, email,<br/>two background timers"]:::container
-        db[("<b>Database</b><br/>[Container: PostgreSQL 18]<br/>Catalogue, hampers, orders, admin users,<br/>settings, audit log, data-protection keys")]:::container
+        db[("<b>Database</b><br/>[Container: PostgreSQL 19]<br/>Catalogue, hampers, orders, admin users,<br/>settings, audit log, data-protection keys")]:::container
         bundle["<b>Migration bundle</b><br/>[Container: /app/efbundle, same image]<br/>Run before each start, the app does not migrate itself"]:::container
     end
     zalo["<b>ZaloPay</b><br/>[External system]"]:::ext
@@ -446,7 +446,7 @@ flowchart LR
         subgraph stack ["Compose project peekbox-staging"]
             app["<b>peekbox_staging_app</b><br/>[the Peekbox image, 127.0.0.1:3003]"]:::container
             mig["<b>peekbox_staging_migrate</b><br/>[one-shot: /app/efbundle]"]:::container
-            pg[("<b>peekbox_staging_db</b><br/>[PostgreSQL 18]")]:::container
+            pg[("<b>peekbox_staging_db</b><br/>[PostgreSQL 19]")]:::container
         end
     end
     gh["<b>GitHub</b><br/>[CI builds the image, the registry holds it by digest]"]:::ext

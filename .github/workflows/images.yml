@@ -56,7 +56,7 @@ jobs:
           docker run -d --name "$CI_NAME-pg" --network "$CI_NAME" \
             --memory=512m --memory-swap=512m \
             -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=peekbox \
-            postgres:18
+            postgres:19
           for i in $(seq 1 60); do
             docker exec "$CI_NAME-pg" pg_isready -h 127.0.0.1 -U peekbox -d peekbox && break
             sleep 1
