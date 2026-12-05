@@ -18,7 +18,7 @@ public sealed record UserSaveResult(UserSave Outcome, IReadOnlyList<string> Prob
 // or be switched off: "count the other owners, then write" is guarded by a database lock held until the transaction ends, so two
 // owners removing each other at the same moment cannot both win. A new password, role or switch-off counts at once because
 // the role and the flag are read from the database on every request (AdminCookieEvents).
-public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users)
+public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users, TimeProvider clock)
 {
     // One number for pg_advisory_xact_lock; its own prefix keeps it clear of the others (delivery days, first owner).
     private const long LockKey = 7_100_000_002;
@@ -85,7 +85,7 @@ public sealed class AdminUsers(PeekboxDbContext db, UserManager<AdminUser> users
 
         if (id == 0)
         {
-            var user = new AdminUser { UserName = userName, DisplayName = displayName, IsActive = active!.Value, CreatedAt = DateTimeOffset.UtcNow };
+            var user = new AdminUser { UserName = userName, DisplayName = displayName, IsActive = active!.Value, CreatedAt = clock.GetUtcNow() };
             var created = await users.CreateAsync(user, form.Password!);
             if (!created.Succeeded)
             {

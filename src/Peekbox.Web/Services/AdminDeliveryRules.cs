@@ -83,7 +83,7 @@ public sealed class AdminDeliveryRules(PeekboxDbContext db, SettingsStore store,
             }
         }
 
-        store.Replace(await db.DeliveryRules.AsNoTracking().SingleAsync(r => r.Id == DeliveryRule.SingleId, cancellationToken));
+        await store.RefreshAsync(ct => db.DeliveryRules.AsNoTracking().SingleAsync(r => r.Id == DeliveryRule.SingleId, ct), store.Replace, cancellationToken);
         var summary = $"đặt trước {was.MinDaysAhead} → {minDays} ngày; giờ chốt {Clock(was.Cutoff)} → {Clock(cutoff)}";
         return new DeliveryRulesSaveResult(true, [], summary);
     }

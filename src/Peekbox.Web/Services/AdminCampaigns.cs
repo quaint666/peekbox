@@ -146,6 +146,6 @@ public sealed class AdminCampaigns(PeekboxDbContext db, SettingsStore store, Bui
         return name;
     }
 
-    private async Task RefreshAsync(CancellationToken cancellationToken) =>
-        store.Replace(await db.Campaigns.AsNoTracking().ToListAsync(cancellationToken));
+    private Task RefreshAsync(CancellationToken cancellationToken) =>
+        store.RefreshAsync(ct => db.Campaigns.AsNoTracking().ToListAsync(ct), store.Replace, cancellationToken);
 }

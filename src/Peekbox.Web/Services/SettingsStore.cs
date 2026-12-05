@@ -32,7 +32,24 @@ public sealed class SettingsStore(IConfiguration configuration)
         DeliveryRuleInfo.Default,
         []);
 
+    private readonly SemaphoreSlim _refreshing = new(1, 1);
+
     public EffectiveSettings Current => _current;
+
+    // After a save: reads the saved rows again and puts them in (one of the Replace methods). One at a time, or two saves at the
+    // same moment could write over each other's part, or put an older reading in after a newer one.
+    public async Task RefreshAsync<T>(Func<CancellationToken, Task<T>> read, Action<T> apply, CancellationToken cancellationToken = default)
+    {
+        await _refreshing.WaitAsync(cancellationToken);
+        try
+        {
+            apply(await read(cancellationToken));
+        }
+        finally
+        {
+            _refreshing.Release();
+        }
+    }
 
     // The tests put back what they found.
     public void Replace(EffectiveSettings settings) => _current = settings;

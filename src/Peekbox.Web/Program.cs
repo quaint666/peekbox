@@ -148,7 +148,7 @@ builder.Services.AddDataProtection()
 
 // UseSeeding runs on database update (dotnet ef, the migration bundle); the tools call only this synchronous version.
 builder.Services.AddDbContext<PeekboxDbContext>(options => options
-    .UseNpgsql(connectionString)
+    .UseNpgsql(ConnectionSettings.For(connectionString))
     .UseSeeding((context, _) => SeedData.Run(context)));
 
 // The two other cookies the framework sets (the anti-forgery token and TempData) get the "__Host-" names and Secure too, see
