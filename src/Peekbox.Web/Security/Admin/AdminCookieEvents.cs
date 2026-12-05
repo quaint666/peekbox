@@ -14,7 +14,7 @@ namespace Peekbox.Web.Security.Admin;
 // with the roles the database holds right now. So a changed role or a switched-off person counts at once, not when the cookie
 // ends. The framework's own validator only checks the stamp every 30 minutes by default, which is too slow for that.
 // One small query per admin request; the shop's pages never run it (they carry no admin cookie).
-public sealed class AdminCookieEvents(PeekboxDbContext db, IOptions<IdentityOptions> identityOptions, TimeProvider clock) : CookieAuthenticationEvents
+public sealed class AdminCookieEvents(PeekboxDbContext db, IOptions<IdentityOptions> identityOptions) : CookieAuthenticationEvents
 {
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
@@ -32,15 +32,14 @@ public sealed class AdminCookieEvents(PeekboxDbContext db, IOptions<IdentityOpti
             {
                 u.IsActive,
                 u.SecurityStamp,
-                u.LockoutEnd,
                 u.DisplayName,
                 Roles = db.UserRoles.Where(ur => ur.UserId == u.Id).Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.Name!).ToList(),
             })
             .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
-        // A locked account (too many wrong passwords, here or in "change password") is signed out too: the lockout is also the
-        // way to stop someone who holds a stolen cookie from guessing the current password.
-        if (row is null || !row.IsActive || row.LockoutEnd > clock.GetUtcNow() || row.SecurityStamp != principal.FindFirstValue(options.SecurityStampClaimType))
+        // A lock (too many wrong passwords) does not end a session: anyone who knows a user name can cause one at the sign-in page.
+        // Wrong passwords typed inside a session change the stamp when they lock (AdminLockout.EndSessionsAsync).
+        if (row is null || !row.IsActive || row.SecurityStamp != principal.FindFirstValue(options.SecurityStampClaimType))
         {
             await Reject(context);
             return;

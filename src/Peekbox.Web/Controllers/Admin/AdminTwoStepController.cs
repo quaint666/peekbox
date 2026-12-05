@@ -67,9 +67,15 @@ public class AdminTwoStepController(AdminTotp totp, UserManager<AdminUser> users
     public async Task<IActionResult> Disable(string? password, string? code, CancellationToken cancellationToken)
     {
         var me = await users.GetUserAsync(User);
-        if (me is null || AdminLockout.LockedUntil(me, clock.GetUtcNow()) is not null)
+        if (me is null)
         {
             return LocalRedirect(SiteLinks.AdminLoginPath);
+        }
+
+        if (AdminLockout.LockedUntil(me, clock.GetUtcNow()) is { } lockedUntil)
+        {
+            TempData[ErrorKey] = AdminLockout.LockedText(lockedUntil);
+            return LocalRedirect(SiteLinks.AdminAccountPath);
         }
 
         if (string.IsNullOrEmpty(password) || password.Length > AdminSignInExtensions.PasswordMaxLength
@@ -77,6 +83,7 @@ public class AdminTwoStepController(AdminTotp totp, UserManager<AdminUser> users
         {
             if (await lockout.RecordFailureAsync(me.Id, cancellationToken) is not null)
             {
+                await lockout.EndSessionsAsync(me.Id, cancellationToken);
                 return LocalRedirect(SiteLinks.AdminLoginPath);
             }
 

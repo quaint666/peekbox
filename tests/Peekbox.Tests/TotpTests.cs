@@ -361,6 +361,42 @@ public class TotpTests(PeekboxFixture fixture)
         _ = secret;
     }
 
+    [Fact]
+    public async Task Five_wrong_tries_to_turn_it_off_lock_the_account_and_end_that_session_for_good()
+    {
+        await using var factory = WithKey();
+        var owner = await NewOwnerAsync();
+        var (_, _, session) = await EnableAsync(factory, owner);
+        await session.PageAsync("/admin/account");
+
+        for (var n = 0; n < 5; n++)
+        {
+            await session.PostAsync("/admin/account/2fa/disable", new() { ["password"] = "not-the-password", ["code"] = "000000" });
+        }
+
+        var user = await fixture.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == owner.Id));
+        Assert.True(user.LockoutEnd > DateTimeOffset.UtcNow);
+        Assert.NotNull(user.TotpEnabledAt);
+        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null)));
+        Assert.StartsWith("/admin/login", AdminTestKit.Where(await session.GetAsync("/admin/account")));
+    }
+
+    [Fact]
+    public async Task While_the_account_is_locked_turning_it_off_says_so_and_the_session_stays()
+    {
+        await using var factory = WithKey();
+        var owner = await NewOwnerAsync();
+        var (secret, _, session) = await EnableAsync(factory, owner);
+        await AllowAnotherCodeAsync(owner);
+        await session.PageAsync("/admin/account");
+        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddMinutes(10))));
+
+        await session.PostAsync("/admin/account/2fa/disable", new() { ["password"] = AdminTestKit.Password, ["code"] = NextCode(secret) });
+
+        Assert.Contains("Tài khoản đang bị khóa tạm thời", WebUtility.HtmlDecode(await session.PageAsync("/admin/account")));
+        Assert.NotNull((await fixture.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == owner.Id))).TotpEnabledAt);
+    }
+
     private async Task<string> PasswordStepAsyncLocked(WebApplicationFactory<Program> factory, Owner owner)
     {
         var visitor = new Visitor(fixture.Client(factory));
