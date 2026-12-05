@@ -18,6 +18,19 @@ public sealed class RateLimits : IDisposable
     private readonly PartitionedRateLimiter<string> _adminLoginFailures;
     private readonly PartitionedRateLimiter<string> _coupons;
 
+    // How many sign-in tries are worked on at once, and how many more may wait for their turn. Checking a password is slow on purpose,
+    // so without a cap a burst of sign-ins would take every core.
+    public const int PasswordSlots = 2;
+
+    public const int PasswordQueue = 10;
+
+    private readonly ConcurrencyLimiter _passwordSlots = new(new ConcurrencyLimiterOptions
+    {
+        PermitLimit = PasswordSlots,
+        QueueLimit = PasswordQueue,
+        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+    });
+
     public RateLimits(IConfiguration configuration)
     {
         _orders = Create(Required(configuration, "RateLimits:OrdersPer15Minutes"));
@@ -40,9 +53,13 @@ public sealed class RateLimits : IDisposable
     // True when this visitor may try another discount code now (F38); each call uses one. Without it a script could guess codes.
     public bool TryCoupon(HttpContext context) => Try(_coupons, context);
 
+    // A turn to check a password or a 2-step code at the sign-in; waits for one. IsAcquired is false when the queue is full too.
+    // The caller keeps it until the try is recorded.
+    public ValueTask<RateLimitLease> PasswordSlotAsync(CancellationToken cancellationToken) => _passwordSlots.AcquireAsync(1, cancellationToken);
+
     // The admin's sign-in counts only the tries that fail (a good sign-in never uses one up). AdminLoginBlocked asks without
-    // using a try; RecordAdminLoginFailure uses one. Two requests at the same moment can both pass the ask, so the limit may
-    // be passed by a few; the person's own lockout (5 wrong passwords, 15 minutes) is the stricter guard.
+    // using a try; RecordAdminLoginFailure uses one. Requests at the same moment can all pass the ask, so the sign-in asks again
+    // once it has its turn (PasswordSlotAsync); then the limit, and the account's lockout, are passed by one try at most.
     public bool AdminLoginBlocked(HttpContext context) =>
         _adminLoginFailures.GetStatistics(AddressOf(context))?.CurrentAvailablePermits <= 0;
 
@@ -58,6 +75,7 @@ public sealed class RateLimits : IDisposable
         _newHampers.Dispose();
         _adminLoginFailures.Dispose();
         _coupons.Dispose();
+        _passwordSlots.Dispose();
     }
 
     private static bool Try(PartitionedRateLimiter<string> limiter, HttpContext context)

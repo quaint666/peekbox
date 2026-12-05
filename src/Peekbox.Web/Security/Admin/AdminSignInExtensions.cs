@@ -18,12 +18,18 @@ public static class AdminSignInExtensions
     // A password longer than this is refused before it is hashed: hashing a megabyte would cost real time for nothing.
     public const int PasswordMaxLength = 128;
 
+    // PBKDF2 rounds for a password (the framework's default is 100,000): OWASP's figure for HMAC-SHA512, the function the framework
+    // uses (Password Storage Cheat Sheet, read 2026-12-05). An older hash is stored again with this many at the next sign-in.
+    public const int PasswordIterations = 220_000;
+
     public static IServiceCollection AddAdminSignIn(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(AdminOwnerSettings.FromConfiguration(configuration));
         services.AddHostedService<AdminBootstrap>();
         services.AddScoped<AdminCookieEvents>();
         services.AddScoped<AdminLockout>();
+        services.Configure<PasswordHasherOptions>(options => options.IterationCount = PasswordIterations);
+        services.AddSingleton<DummyPasswordHash>();
         services
             .AddIdentityCore<AdminUser>(options =>
             {
