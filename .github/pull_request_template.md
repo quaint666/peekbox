@@ -4,6 +4,8 @@
 ## How to check it
 <!-- What should the reviewer open or click, and what should they see? -->
 
+Checked: <!-- What you ran and saw, and what you did not check. -->
+
 ## Screenshots
 <!-- Only if you changed how a page looks: the page at 1440 px and 390 px wide. -->
 

@@ -1,0 +1,3 @@
+# The mockup boards in design/source are not served by the app, so they are not scanned.
+paths-ignore:
+  - design/source
