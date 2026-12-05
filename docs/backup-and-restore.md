@@ -18,6 +18,9 @@ Not in the database: the application image (pinned by digest in the homelab repo
 - With `DataProtection__CertificatePfx` and `DataProtection__CertificatePassword` set, a restore needs the same certificate. Without it, or with another, the site still starts and serves, but logs errors about the key it cannot read, makes a new one, and refuses what the old one signed: admins sign in again and open forms fail once `[verified 2026-12-05 in local containers]`.
 - Keys stored before the certificate was set stay unencrypted and in use until their rows are removed. A dump or a machine image from before that removal brings them back, so remove them again before opening a site restored from one (the homelab repository has the script).
 
+## After any restore
+A backup taken before an order was anonymised brings the data back: run `docs/anonymise-order.md` again for the orders written down since, before opening the site.
+
 ## Restore a production dump
 The scheduled dumps are plain SQL, gzipped (`peekbox-<UTC time>.sql.gz`), not the format of the commands below `[stated]`. Restore one into an empty database: `gzip -dc <dump> | docker exec -i <db container> psql -U quaint -d <empty database> -v ON_ERROR_STOP=1 --single-transaction` `[inferred: not run]`. The homelab's `scripts/peekbox_restore_test.sh` proves the newest dump; it passed on `peekbox-20261205T003003Z`, with no migration to apply, and again on `peekbox-20261205T092353Z`, taken after production's unencrypted key was removed `[stated: the homelab session, from the owner's output, 2026-12-05]`.
 
