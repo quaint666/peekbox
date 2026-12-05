@@ -53,6 +53,25 @@ public class AdminUsersTests(PeekboxFixture fixture)
         }
     }
 
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public async Task A_new_person_is_dated_by_the_apps_clock()
+    {
+        var then = new DateTimeOffset(2030, 5, 6, 7, 8, 9, TimeSpan.Zero);
+        var name = NewName();
+        using var scope = fixture.Factory.Services.CreateScope();
+        var adminUsers = ActivatorUtilities.CreateInstance<AdminUsers>(scope.ServiceProvider, new FixedClock(then));
+
+        var result = await adminUsers.SaveAsync(0, new(name, "Người mới", AdminRoles.Staff, "yes", NewPassword), TestContext.Current.CancellationToken);
+
+        Assert.Equal(UserSave.Saved, result.Outcome);
+        Assert.Equal(then, await fixture.WithDbAsync(db => db.Users.Where(u => u.UserName == name).Select(u => u.CreatedAt).SingleAsync()));
+    }
+
     [Fact]
     public async Task Only_an_owner_opens_the_users_screen_or_posts_its_forms()
     {

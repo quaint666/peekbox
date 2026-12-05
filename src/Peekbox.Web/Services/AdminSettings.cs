@@ -82,7 +82,7 @@ public sealed class AdminSettings(PeekboxDbContext db, SettingsStore store, Time
             }
         }
 
-        store.Replace(await db.ShopSettings.AsNoTracking().SingleAsync(s => s.Id == ShopSettings.SingleId, cancellationToken));
+        await store.RefreshAsync(ct => db.ShopSettings.AsNoTracking().SingleAsync(s => s.Id == ShopSettings.SingleId, ct), store.Replace, cancellationToken);
         return new SettingsSaveResult(true, [], changed.Count == 0 ? "không đổi" : string.Join("; ", changed));
     }
 }
