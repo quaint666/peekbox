@@ -22,12 +22,9 @@ namespace Peekbox.Web.Controllers.Admin;
 [AllowAnonymous]
 public class AdminSignInController(
     SignInManager<AdminUser> signIn, UserManager<AdminUser> users, IPasswordHasher<AdminUser> hasher, AdminLockout lockout, RateLimits rateLimits,
-    IOptions<IdentityOptions> identityOptions, TimeProvider clock, AdminTotp totp) : Controller
+    IOptions<IdentityOptions> identityOptions, TimeProvider clock, AdminTotp totp, DummyPasswordHash dummyHash) : Controller
 {
     private const string NoticeKey = "adminNotice";
-
-    // A hash to check a password against when there is no such user, so that answering takes as long as for a real one.
-    private static readonly string DummyHash = new PasswordHasher<AdminUser>().HashPassword(new AdminUser { DisplayName = "-" }, Guid.NewGuid().ToString("N"));
 
     [HttpGet(SiteLinks.AdminLoginPath)]
     [HttpHead(SiteLinks.AdminLoginPath)]
@@ -59,14 +56,20 @@ public class AdminSignInController(
 
         if (rateLimits.AdminLoginBlocked(HttpContext))
         {
-            Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            return View(new AdminLoginViewModel(userName, "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.", back, false));
+            return TooMany(userName, back);
+        }
+
+        // Only a few tries are worked on at once, and the address's limit is asked again after the wait (RateLimits).
+        using var slot = await rateLimits.PasswordSlotAsync(cancellationToken);
+        if (!slot.IsAcquired || rateLimits.AdminLoginBlocked(HttpContext))
+        {
+            return TooMany(userName, back);
         }
 
         var user = await users.FindByNameAsync(userName);
         if (user is null || !user.IsActive)
         {
-            hasher.VerifyHashedPassword(user ?? new AdminUser { DisplayName = "-" }, DummyHash, password);
+            hasher.VerifyHashedPassword(user ?? new AdminUser { DisplayName = "-" }, dummyHash.Value, password);
             return Refused(userName, back);
         }
 
@@ -108,8 +111,14 @@ public class AdminSignInController(
     {
         if (rateLimits.AdminLoginBlocked(HttpContext))
         {
-            Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            return View("Code", new AdminCodeViewModel(pending ?? "", "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.", false));
+            return TooManyCodes(pending);
+        }
+
+        // As for passwords: codes sent at the same moment would otherwise all be checked before the lockout counted any.
+        using var slot = await rateLimits.PasswordSlotAsync(cancellationToken);
+        if (!slot.IsAcquired || rateLimits.AdminLoginBlocked(HttpContext))
+        {
+            return TooManyCodes(pending);
         }
 
         if (code is { Length: > 64 } || await totp.ReadPendingAsync(pending, cancellationToken) is not { } found)
@@ -144,6 +153,20 @@ public class AdminSignInController(
         await signIn.SignOutAsync();
         TempData[NoticeKey] = "Bạn đã đăng xuất.";
         return LocalRedirect(SiteLinks.AdminLoginPath);
+    }
+
+    private const string TooManyText = "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.";
+
+    private ViewResult TooMany(string userName, string back)
+    {
+        Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        return View("Login", new AdminLoginViewModel(userName, TooManyText, back, false));
+    }
+
+    private ViewResult TooManyCodes(string? pending)
+    {
+        Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        return View("Code", new AdminCodeViewModel(pending ?? "", TooManyText, false));
     }
 
     private ViewResult Refused(string userName, string back, bool record = true)
