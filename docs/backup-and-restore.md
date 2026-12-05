@@ -32,4 +32,4 @@ Then check before switching anything over: the row counts of `Orders`, `Products
 ## What this does not cover
 - The dump holds personal data (names, phones, addresses). Keep it off shared drives, and delete the copy once the check is done.
 - Nothing here is scheduled. Whether production needs its own scheduled dump in addition to the VM backup, and how long copies are kept, is an open decision (the homelab session's side, and the retention decision in `docs/decisions.md`).
-- A restore on the real host has not been run `[unverified]`; only the commands were run, on a local container of the same major version (PostgreSQL 18).
+- A restore on the real host has not been run `[unverified]`; only the commands were run, on a local container of PostgreSQL 18; the deployed major is now 19, and they were not run again on it.
