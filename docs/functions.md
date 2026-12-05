@@ -18,13 +18,13 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F67 | Hover, keyboard-focus, pressed and disabled looks for buttons, links, fields, cards and table rows; hover only where a mouse exists; movement is dropped for "reduce motion" (see the Interaction states board) | all | M |
 | F08 | Toast messages ("added to hamper", "link copied") | all | S |
 | F09 | Not-found page with links home and to the builder, and support hours | 404 | S |
-| F10 | Loading skeletons while data loads | Builder, Item | C |
+| F10 | A part that is being reloaded and is slow is dimmed (no skeletons, decision 2026-11-22) | Builder, Cart, Checkout | C |
 | **Home** | | | |
 | F11 | Hero with the promise and a button to start a hamper | Home | M |
 | F12 | "How it works" steps and the six occasion cards | Home | M |
 | F13 | Banner "you have an unfinished hamper": continue or start over. Built on the home page only: the builder already is the unfinished hamper, and its box has its own "Xóa hộp" | Home | S |
 | **Builder** | | | |
-| F14 | Set the budget (typed, or quick amounts 300.000 / 500.000 / 800.000 / 1.000.000đ) and the delivery date | Builder | M |
+| F14 | Set the budget (typed, or the seven quick amounts, 300.000đ to 10.000.000đ) and the delivery date | Builder | M |
 | F15 | Starter hampers per occasion; "use this hamper" fills the box, still checked for shelf life | Occasion pages, Builder | S |
 | F16 | Item cards: photo, name, brand, weight, origin, expiry badge, price | Builder | M |
 | F17 | Search items, ignoring accents and case, with suggestions grouped as items and categories | Builder | S |
@@ -32,7 +32,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F19 | Sort: default, price up, price down, expiry latest, name A to Z | Builder | S |
 | F20 | Add an item, change its quantity, remove it | Builder | M |
 | F21 | Budget bar: goods total and what is left. An item that would exceed what is left is disabled and shows "Vượt X". Delivery is not counted | Builder | M |
-| F22 | Shelf-life check: expiry must be later than the delivery date plus the margin (7 days, a setting). Amber badge on cards | Builder | M |
+| F22 | Shelf-life check: expiry must be later than the delivery date plus the margin (7 days, fixed in `BuilderLimits.ShelfMarginDays`). Amber badge on cards | Builder | M |
 | F23 | Sold-out items disabled | Builder | M |
 | F24 | "Continue" to packaging | Builder | M |
 | F25 | The hamper in progress is saved on the server and found again by a cookie | Builder | M |

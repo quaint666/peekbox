@@ -3,7 +3,8 @@
 # Every pull request and every push to main builds both images (the web site and the migration bundle, see the
 # Dockerfile) and checks them against a throwaway Postgres. Only a push to main also publishes them to GitHub's registry
 # (GHCR), tagged with the first 12 characters of the commit. There is deliberately no `latest` tag: deployment pins an
-# exact tag and digest, and deploying is a manual step. CI never deploys and holds no secrets of its own: it pushes with
+# exact tag and digest. This workflow never deploys (the homelab deploys staging from main; production is promoted by
+# hand) and holds no secrets of its own: it pushes with
 # the run's built-in GITHUB_TOKEN. On main the last step writes the tag and both digests into the run summary.
 #
 # The tests are in test.yml (the required check); this workflow is about the images.
@@ -91,7 +92,7 @@ jobs:
           [ "$CODE" -ne 0 ]
           echo "$OUT" | grep -q "connection string 'Default' is missing"
 
-      # The settings are the ones staging will use (docs/architecture.md, section 10). The health check calls
+      # Settings like a deployed site's (docs/architecture.md, section 10), with demo mode on to check the demo checkout. The health check calls
       # localhost, because AllowedHosts names the site and localhost only.
       - name: Smoke test, health check, a page, the host check, the demo checkout, HEAD, gzip and a 405
         run: |

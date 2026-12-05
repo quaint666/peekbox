@@ -1,6 +1,6 @@
 # How we build a project
 
-A working pipeline for the next project (Peekbox), based on what Bloomy taught us. Written 2026-11-10, before the build. **How it went (2026-12-01):** use cases, the riskiest unknown (the shelf-life rule, proved in the pricing vectors and tests), a thin architecture, a skeleton on staging and then slices all happened in this order; staging runs on the homelab; step 7 (production) is waiting for the last review and the first deployment. The sections below are left as written.
+A working pipeline for the next project (Peekbox), based on what Bloomy taught us. Written 2026-11-10, before the build. **How it went (2026-12-01):** use cases, the riskiest unknown (the shelf-life rule, proved in the pricing vectors and tests), a thin architecture, a skeleton on staging and then slices all happened in this order; staging runs on the homelab, and production was running by 2026-12-05. The sections below are left as written.
 
 ## The pipeline
 
@@ -47,7 +47,7 @@ Bloomy took 199 commits from 2026-09-04 to 2026-11-10, after three weeks of fram
 ## Defaults
 
 - Slices: 1-3 days.
-- Staging and prod share one VM for now: good for behaviour and config, not for load or isolation. No load tests on staging until separate VMs exist.
+- Staging and prod share one VM for now: good for behaviour and config, not for load or isolation. No load tests on staging until separate VMs exist. (For Peekbox they are two VMs on one physical machine: still not isolated for load.)
 - Keep a decision log, one line per decision.
 
 ## What this does not give

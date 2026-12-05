@@ -22,7 +22,7 @@ public sealed record EffectiveSettings(ShopInfo Shop, SeasonBanner? Banner, int 
 // The one copy of the settings the Owner edits in the admin (F59). It starts from appsettings.json and the environment (checked at
 // start, so a wrong value stops the site as before); the row in ShopSettings, when the Owner has saved one, replaces them. The
 // pages ask for the values per request (ShopInfo, CurrentBanner and DeliveryLimit are made from Current), so a save shows at
-// once. One copy of the app is assumed (staging runs one): a second copy would show the new values after its next start.
+// once. One copy of the app is assumed (each stack runs one): a second copy would show the new values after its next start.
 public sealed class SettingsStore(IConfiguration configuration)
 {
     private volatile EffectiveSettings _current = new(

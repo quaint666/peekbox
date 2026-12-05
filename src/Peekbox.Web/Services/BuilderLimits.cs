@@ -61,7 +61,7 @@ public sealed class BuilderLimits
     public bool ItemsOpen(DateOnly? deliveryDate) => deliveryDate is { } date && date >= Earliest;
 
     // The safety margin of F22. An item is in date only when it expires AFTER the delivery date plus this many days:
-    // an item that expires on the last day of the margin is out (decision 2026-11-16). A setting once the admin exists (M6).
+    // an item that expires on the last day of the margin is out (decision 2026-11-16).
     public const int ShelfMarginDays = 7;
 
     public static bool IsInDate(DateOnly expiry, DateOnly deliveryDate) => IsInDate(expiry, deliveryDate, ShelfMarginDays);

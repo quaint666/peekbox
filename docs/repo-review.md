@@ -7,8 +7,7 @@ Paste everything below the line to the assistant, in a session started in this r
 
 **Covered since the first run:** the admin (sign-in, roles, the 2-step code), payment (the ZaloPay callback and its signature),
 email, orders and stock, and the deployment items below. **Not built, so not covered:** the gallery (F62, it waits for real
-photos), real photos and prices, and the production deployment itself (when it exists, add its own area before the review that
-includes it).
+photos), real photos and prices. Production runs since December 2026: area 12 covers it.
 
 ---
 
@@ -63,8 +62,8 @@ CSS with tokens; there is no React, no bundler and no Tailwind)
 7. **Repository, docs and mockups.** README, `docs/*`, `content/README.md`, `design/README.md` and
    `design/design-notes.md` against what is built; the sitemap against the real routes; `docs/frontend-plan.md` milestone
    rows against the F-numbers actually built.
-8. **Security scanning and dependencies.** Open code-scanning alerts (CodeQL runs as the repository's *default setup*, not
-   as a workflow: an advanced workflow cannot upload while it is on), vulnerable NuGet or npm packages, workflow actions
+8. **Security scanning and dependencies.** Open code-scanning alerts (CodeQL runs from `.github/workflows/codeql.yml`; the
+   repository's default setup is off), vulnerable NuGet or npm packages, workflow actions
    pinned by commit. Dependabot covers every package system in use (Actions, NuGet, npm, Docker); its ignore rules match
    `docs/decisions.md`; digest pins still update.
 9. **The browser floor.** The oldest supported browser is in `docs/decisions.md` (2026-11-21, iOS raised 2026-11-30); check every feature in use
@@ -75,7 +74,7 @@ CSS with tokens; there is no React, no bundler and no Tailwind)
 11. **Test runner and warnings.** The tests run on the current runner without suppressed warnings; each test that passes
     without the code it tests is a finding (break the code on purpose).
 12. **What runs where.** `docs/backup-and-restore.md` against the homelab's runbook (`~/ansible-homelab/docs/peekbox_operations_runbook.md`,
-    read-only): staging's settings, the start-up warnings the log prints, what a restore brings back. A doc that disagrees
+    read-only): staging's and production's settings (production is public; its dumps and a restore), the start-up warnings the log prints, what a restore brings back. A doc that disagrees
     with the homelab is reported, not silently edited.
 
 13. **Orders, stock and payment races.** From the published build, with 8 to 30 requests at once (a 429 spoils a race: raise the
@@ -203,7 +202,7 @@ in brackets. Score 8/10: the base was sound, and the defects were in what a hand
   and a gzip'd stylesheet that inflates to the real file).
 - Done after batch 7: the occasion "8/3 và 20/10" has one name and one chip on the home page, the header and its own page
   (`HomeContentTests` compares `home.json` and `hampers.json`); the workflow actions are pinned to a commit with the tag in
-  a comment (`WorkflowTests`; an update is now a deliberate edit of the SHA, there is no Dependabot).
+  a comment (`WorkflowTests`; an update is now a deliberate edit of the SHA; there was no Dependabot then, there is since 2026-11-30).
 - Browser scripts now have tests (`src/Peekbox.Web/ScriptTests`, vitest 5 with jsdom 31, `npm test`, a step in `test.yml`):
   the builder's live search (the 250 ms wait, Enter, composing, a newer search cancelling an older one, a failed fetch), the
   background add (one at a time, the plain fallback), the checkout fee swap (a stale answer, a redirect), the header (theme,
@@ -217,7 +216,7 @@ in brackets. Score 8/10: the base was sound, and the defects were in what a hand
   came in #74, About and legal in #77); on a phone the sticky header, the builder's steps and the bottom bar leave about 60 % of the screen for the list.
 - Browser floor (decision 2026-11-21): the Popover API is Baseline "newly available" since 2025-01-27 and "widely
   available" about 2027-07 (web-features 3.47.0), and the confirm popovers, panels and the toast depend on it with no
-  fallback. The floor is Chrome 116, Firefox 125 and Safari 17. `:has()`, `color-mix()`, `text-wrap: balance`,
+  fallback. The floor was Chrome 116, Firefox 125 and Safari 17 (iOS raised to 18.3 on 2026-11-30). `:has()`, `color-mix()`, `text-wrap: balance`,
   `AbortSignal.any` and `AbortSignal.timeout` are widely available; `position-area` and `scroll-marker-group` are behind
   `@supports`; cross-document view transitions are not in Firefox and are not used.
 - Checked clean: no sideways overflow, one `h1` per page, no duplicate ids, no broken images and no console, CSP or network

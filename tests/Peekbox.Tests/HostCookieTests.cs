@@ -75,7 +75,7 @@ public class HostCookieTests(PeekboxFixture fixture)
     public async Task A_form_page_on_plain_http_in_Production_stops_with_a_500_not_with_a_cookie_the_browser_would_drop()
     {
         // The proxy's X-Forwarded-Proto makes the request https (ForwardedHeaders:Hops); without it the framework refuses.
-        // This pins that behaviour so a deploy that forgets the setting is seen at once (the startup warning comes later).
+        // This pins that behaviour so a deploy that forgets the setting is seen at once.
         await using var production = Production();
         var visitor = new Visitor(production.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }));
 

@@ -53,7 +53,7 @@ For search engines (not pages): `/robots.txt` allows everything and names the si
 
 ## Breadcrumbs
 
-Every page but the home page and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
+Every customer page but the home page and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
 
 | Page | Trail |
 |---|---|
@@ -63,7 +63,7 @@ Every page but the home page and the error pages shows one trail under the heade
 | `/builder/review` | Trang chủ › Tạo hộp quà › Xem lại hộp quà |
 | `/cart` | Trang chủ › Giỏ hàng |
 | `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
-| `/orders/{token}`, `/orders/{token}/payment` and the file `/orders/{token}/delivery.ics` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
+| `/orders/{token}`, `/orders/{token}/payment` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |
 | `/legal` | Trang chủ › Điều khoản và bảo mật |

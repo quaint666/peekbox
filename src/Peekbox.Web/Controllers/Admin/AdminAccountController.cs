@@ -8,7 +8,7 @@ using Peekbox.Web.Security.Admin;
 namespace Peekbox.Web.Controllers.Admin;
 
 // The signed-in person's own account (F68 and the account screen of F59): change the password, and sign out of every device.
-// /admin leads to the orders. The 2-step code card of the mockup comes with its own change.
+// /admin leads to the orders. The Owner's 2-step code is AdminTwoStepController's.
 public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager<AdminUser> users, AdminLockout lockout, TimeProvider clock, AdminTotp totp) : AdminControllerBase
 {
     private const string NoticeKey = "adminNotice";

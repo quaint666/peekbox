@@ -69,7 +69,7 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
         switch (result.Outcome)
         {
             case PlaceOutcome.Placed:
-                // F61: the confirmation email (a stand-in that writes to the log), once, for a new order only: a second click
+                // F61: the confirmation email (Services/Email), once, for a new order only: a second click
                 // (AlreadyPlaced) opens the order without another email. It runs before the redirect, and a failure is logged.
                 await mailer.SendConfirmationAsync(result.OrderToken!, site.Origin(Request), cancellationToken);
                 // ZaloPay mode: the order is saved first and the payment is started now (Bloomy's order). Started: the order page shows
