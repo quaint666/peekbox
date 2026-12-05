@@ -15,6 +15,10 @@ using Peekbox.Web.Services.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// For the calls to other services (ZaloPay, Resend): each has one fixed address and authorizes its own requests, so no redirect is
+// followed and no cookie is kept.
+static HttpMessageHandler OutboundHandler() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };
+
 // Every POST, PUT, PATCH and DELETE without the anti-forgery token is a 400. A payment callback opts out with
 // [IgnoreAntiforgeryToken].
 builder.Services.AddControllersWithViews(options =>
@@ -57,7 +61,8 @@ if (paymentSettings.ZaloPay is { } zaloPay)
 {
     builder.Services.AddSingleton(zaloPay);
     builder.Services.AddHttpClient<IZaloPayGateway, ZaloPayClient>((http, services) =>
-        new ZaloPayClient(http, zaloPay, services.GetRequiredService<TimeProvider>()));
+        new ZaloPayClient(http, zaloPay, services.GetRequiredService<TimeProvider>()))
+        .ConfigurePrimaryHttpMessageHandler(OutboundHandler);
 }
 
 builder.Services.AddScoped<OrderService>();
@@ -83,7 +88,8 @@ var emailSettings = EmailSettings.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(emailSettings);
 if (emailSettings.Send)
 {
-    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>((http, _) => new ResendEmailSender(http, emailSettings));
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>((http, _) => new ResendEmailSender(http, emailSettings))
+        .ConfigurePrimaryHttpMessageHandler(OutboundHandler);
 }
 else
 {
