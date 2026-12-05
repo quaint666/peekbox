@@ -5,7 +5,7 @@ note: Bản mẫu, không phải tư vấn pháp lý. Hai điều là quyết đ
 
 # Điều khoản sử dụng
 
-Cập nhật lần cuối: 01/12/2026
+Cập nhật lần cuối: 05/12/2026
 
 ## 1. Phạm vi áp dụng
 Các điều khoản này áp dụng khi bạn truy cập website Peekbox và khi bạn đặt hàng trên website. Khi bấm đặt hàng, bạn xác nhận đã đọc và đồng ý với các điều khoản này cùng Chính sách bảo mật ở bên dưới. Tên, địa chỉ và thông tin liên hệ của đơn vị vận hành website được công bố ở phần Liên hệ cuối mỗi trang.
@@ -14,7 +14,7 @@ Các điều khoản này áp dụng khi bạn truy cập website Peekbox và kh
 Mỗi món trong hộp có thương hiệu, trọng lượng, xuất xứ và hạn sử dụng được ghi trên trang của món và trong đơn hàng của bạn. Thông tin này lấy theo nhãn trên bao bì của nhà sản xuất. Hình ảnh trên website mang tính minh họa, bao bì thực tế có thể khác đôi chút. Nếu bạn hoặc người nhận bị dị ứng hoặc kiêng một số thành phần, hãy đọc thành phần ghi trên bao bì của từng món.
 
 ## 3. Giá và thanh toán
-Giá hiển thị bằng đồng Việt Nam và đã gồm thuế. Phí giao hàng được tính theo khu vực giao và hiển thị trước khi bạn đặt hàng. Bạn thanh toán bằng ZaloPay hoặc trả tiền mặt khi nhận hàng. Đơn thanh toán trực tuyến được xác nhận khi thanh toán thành công. Đơn thanh toán khi nhận hàng được xác nhận khi chúng tôi chấp nhận đơn. Chúng tôi không nhận và không lưu thông tin thẻ thanh toán của bạn.
+Giá hiển thị bằng đồng Việt Nam và đã gồm thuế. Phí giao hàng được tính theo khu vực giao và hiển thị trước khi bạn đặt hàng. Bạn thanh toán bằng ZaloPay hoặc trả tiền mặt khi nhận hàng. Hiện thanh toán ZaloPay đang chạy ở chế độ thử nghiệm: không có tiền thật bị trừ. Đơn thanh toán trực tuyến được xác nhận khi thanh toán thành công. Đơn thanh toán khi nhận hàng được xác nhận khi chúng tôi chấp nhận đơn. Chúng tôi không nhận và không lưu thông tin thẻ thanh toán của bạn.
 
 Hóa đơn công ty: khi đặt hàng, bạn có thể chọn “Tôi muốn xuất hóa đơn công ty” và nhập tên công ty hoặc đơn vị, mã số thuế và địa chỉ xuất hóa đơn. Bạn chịu trách nhiệm về tính chính xác của thông tin đã nhập. Chúng tôi ghi nhận yêu cầu cùng với đơn hàng; việc xuất và điều chỉnh hóa đơn thực hiện theo quy định của pháp luật về hóa đơn, chứng từ.
 

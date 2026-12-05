@@ -515,5 +515,5 @@ Seen on both hosts on 2026-12-05 (output pasted by the owner); the wiring around
 - **Real content.** The 125 items, their prices, stock and photos are samples; the 25 brands are invented (`content/README.md`).
 - **A load test.** Query counts are tested (`QueryCountTests`: the builder runs 17 queries, the busiest page); no test has measured throughput.
 - **An index for accent-free search.** `unaccent` is not immutable, so the search scans; fine for 125 items (section 11).
-- **A proven recovery.** Production has a scheduled dump with a second copy and staging only its VM backup; no restore of a dump from a real host is recorded (`docs/backup-and-restore.md`).
+- **A full recovery drill.** A production dump has passed the homelab's restore test (2026-12-05), but putting a restored database back into service has not been tried; staging has only its VM backup (`docs/backup-and-restore.md`).
 

@@ -19,7 +19,7 @@ Not in the database: the application image (pinned by digest in the homelab repo
 - Keys stored before the certificate was set stay unencrypted and in use until their rows are removed. A dump or a machine image from before that removal brings them back, so remove them again before opening a site restored from one (the homelab repository has the script).
 
 ## Restore a production dump
-The scheduled dumps are plain SQL, gzipped (`peekbox-<UTC time>.sql.gz`), not the format of the commands below `[stated]`. Restore one into an empty database: `gzip -dc <dump> | docker exec -i <db container> psql -U quaint -d <empty database> -v ON_ERROR_STOP=1 --single-transaction` `[inferred: not run]`. The homelab's `scripts/peekbox_restore_test.sh` is made to prove the newest dump; no run of it is recorded here.
+The scheduled dumps are plain SQL, gzipped (`peekbox-<UTC time>.sql.gz`), not the format of the commands below `[stated]`. Restore one into an empty database: `gzip -dc <dump> | docker exec -i <db container> psql -U quaint -d <empty database> -v ON_ERROR_STOP=1 --single-transaction` `[inferred: not run]`. The homelab's `scripts/peekbox_restore_test.sh` proves the newest dump; it passed on `peekbox-20261205T003003Z`, with no migration to apply `[stated: the homelab session, from the owner's output, 2026-12-05]`.
 
 ## Take a dump by hand and restore it (staging)
 Run from the host with the names of the staging stack (`peekbox_staging_db`, user `quaint`, database `peekbox`) `[stated]`; the same two commands were run against a local container, `peekbox-pg`, and the row counts matched `[verified]`.
@@ -39,4 +39,4 @@ Then check before switching anything over: the row counts of `Orders`, `Products
 ## What this does not cover
 - The dump holds personal data (names, phones, addresses). Keep it off shared drives, and delete the copy once the check is done.
 - Staging has no scheduled dump. How long order data is kept is the retention decision in `docs/decisions.md`; the dumps age out on their own schedule.
-- A restore on the real host has not been run `[unverified]`; only the commands were run, on a local container of PostgreSQL 18; the deployed major is now 19, and they were not run again on it.
+- Putting a restored database back into service on a real host has not been done `[unverified]`. The by-hand commands above were run only on a local container of PostgreSQL 18, not again on 19.
