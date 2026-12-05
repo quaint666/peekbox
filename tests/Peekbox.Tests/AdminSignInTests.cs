@@ -316,15 +316,36 @@ public class AdminSignInTests(PeekboxFixture fixture)
         Assert.StartsWith("/admin/denied", AdminTestKit.Where(response));
     }
 
+    // Anyone who knows a user name can lock it at the sign-in page; that must not throw the person out of what they are doing.
     [Fact]
-    public async Task A_locked_account_with_an_open_session_is_signed_out()
+    public async Task Wrong_passwords_from_someone_else_leave_an_open_session_signed_in()
     {
         var name = await AdminTestKit.CreateUserAsync(fixture);
         var visitor = await AdminTestKit.SignedInAsync(fixture, name);
 
-        await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(10); return await db.SaveChangesAsync(); });
+        for (var i = 0; i < 5; i++)
+        {
+            await AttemptAsync(name, "wrong-" + i);
+        }
 
-        Assert.StartsWith("/admin/login", AdminTestKit.Where(await visitor.GetAsync("/admin/account")));
+        Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > DateTimeOffset.UtcNow);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync("/admin/account")).StatusCode);
+    }
+
+    [Fact]
+    public async Task While_the_account_is_locked_the_change_form_says_so_and_changes_nothing()
+    {
+        var name = await AdminTestKit.CreateUserAsync(fixture);
+        var visitor = await AdminTestKit.SignedInAsync(fixture, name);
+        await visitor.PageAsync("/admin/account");
+        await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(10); return await db.SaveChangesAsync(); });
+        var hash = await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.PasswordHash));
+
+        var response = await visitor.PostAsync("/admin/account/password", new() { ["currentPassword"] = AdminTestKit.Password, ["newPassword"] = "a-brand-new-passphrase", ["confirmPassword"] = "a-brand-new-passphrase" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Tài khoản đang bị khóa tạm thời", WebUtility.HtmlDecode(await visitor.TextAsync(response)));
+        Assert.Equal(hash, await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.PasswordHash)));
     }
 
     // ---- the password ----
@@ -384,6 +405,8 @@ public class AdminSignInTests(PeekboxFixture fixture)
 
         Assert.Equal("/admin/login", last.Headers.Location?.OriginalString);   // the fifth wrong one signs the person out
         Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > DateTimeOffset.UtcNow);
+        // The session is over for good, not only while the lock lasts: someone with a stolen cookie gets no second round of guesses.
+        await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = null; return await db.SaveChangesAsync(); });
         Assert.StartsWith("/admin/login", AdminTestKit.Where(await visitor.GetAsync("/admin/account")));
     }
 

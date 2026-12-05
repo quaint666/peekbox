@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Peekbox.Web.Data;
+using Peekbox.Web.Formatting;
 
 namespace Peekbox.Web.Security.Admin;
 
@@ -32,6 +33,18 @@ public sealed class AdminLockout(PeekboxDbContext db, IOptions<IdentityOptions> 
         var lockedUntil = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.LockoutEnd).SingleOrDefaultAsync(cancellationToken);
         return lockedUntil > now ? lockedUntil : null;
     }
+
+    // Ends every session of the account (a new security stamp), for a lock caused from inside a session: whoever holds a stolen
+    // cookie gets no second round of guesses when the lock passes. One UPDATE, so it cannot write over the lock just set.
+    public Task EndSessionsAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var stamp = Guid.NewGuid().ToString();
+        return db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SecurityStamp, stamp), cancellationToken);
+    }
+
+    // What a signed-in person is told when a screen that asks for the password finds the account locked.
+    public static string LockedText(DateTimeOffset until) =>
+        $"Tài khoản đang bị khóa tạm thời vì nhập sai quá nhiều lần. Thử lại sau {VnDate.Clock(until)}.";
 
     // A good password: the count of wrong ones starts again.
     public Task ResetAsync(int userId, CancellationToken cancellationToken = default) =>

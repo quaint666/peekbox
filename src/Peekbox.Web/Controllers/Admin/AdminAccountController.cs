@@ -59,16 +59,20 @@ public class AdminAccountController(SignInManager<AdminUser> signIn, UserManager
 
         // The current password is checked here and counted (5 wrong in a row lock the account, as at sign-in, one UPDATE each),
         // so the form cannot be used to guess the password from a stolen cookie.
-        if (AdminLockout.LockedUntil(user, clock.GetUtcNow()) is not null)
+        if (AdminLockout.LockedUntil(user, clock.GetUtcNow()) is { } lockedUntil)
         {
-            return LocalRedirect(SiteLinks.AdminLoginPath);   // the cookie check signs this person out as well
+            return View("Account", await PageAsync(AdminLockout.LockedText(lockedUntil)));
         }
 
         if (!await users.CheckPasswordAsync(user, currentPassword))
         {
-            return await lockout.RecordFailureAsync(user.Id) is not null
-                ? LocalRedirect(SiteLinks.AdminLoginPath)
-                : View("Account", await PageAsync("Mật khẩu hiện tại không đúng."));
+            if (await lockout.RecordFailureAsync(user.Id) is null)
+            {
+                return View("Account", await PageAsync("Mật khẩu hiện tại không đúng."));
+            }
+
+            await lockout.EndSessionsAsync(user.Id);
+            return LocalRedirect(SiteLinks.AdminLoginPath);
         }
 
         await lockout.ResetAsync(user.Id);
