@@ -9,10 +9,14 @@ What is kept, what a restore must bring back, and the two commands to take and r
 ## What a restore must bring back
 Everything is in the one PostgreSQL database `[verified: the tables below, on a local copy]`:
 - the orders (buyer's name, phone, email, address, the items, the status), the shop's catalogue and the admin accounts;
-- the **data-protection keys** (`DataProtectionKeys`): they sign the anti-forgery tokens and the TempData cookie. They are in the database on purpose (`Program.cs`), so a restored database brings them back and open forms keep working;
+- the **data-protection keys** (`DataProtectionKeys`): they make the admin's sign-in cookie, the anti-forgery tokens and the TempData cookie. They are in the database on purpose (`Program.cs`), so a restored database brings them back and open forms keep working. With a certificate set they are encrypted, and the certificate is needed to read them (below);
 - `__EFMigrationsHistory`: the migration bundle reads it. After a restore it must say "No migrations were applied" `[verified]`.
 
-Not in the database: the application image (pinned by digest in the homelab repo) and the settings (`ConnectionStrings__Default`, `Shop__*`, `Site__BaseUrl`, the admin owner's `Admin__Owner*`), which are environment variables in the homelab's compose file and vault. A restore of the data alone does not bring those back.
+Not in the database: the application image (pinned by digest in the homelab repo) and the settings (`ConnectionStrings__Default`, `Shop__*`, `Site__BaseUrl`, the admin owner's `Admin__Owner*`, the keys' certificate `DataProtection__Certificate*`), which are environment variables in the homelab's compose file and vault. A restore of the data alone does not bring those back.
+
+## The certificate of the data-protection keys
+- With `DataProtection__CertificatePfx` and `DataProtection__CertificatePassword` set, a restore needs the same certificate. Without it, or with another, the site still starts and serves, but logs errors about the key it cannot read, makes a new one, and refuses what the old one signed: admins sign in again and open forms fail once `[verified 2026-12-05 in local containers]`.
+- Keys stored before the certificate was set stay unencrypted and in use until their rows are removed. A dump or a machine image from before that removal brings them back, so remove them again before opening a site restored from one.
 
 ## Take a dump and restore it
 Run from the host with the names of the staging stack (`peekbox_staging_db`, user `quaint`, database `peekbox`) `[stated]`; the same two commands were run against a local container, `peekbox-pg`, and the row counts matched `[verified]`.
