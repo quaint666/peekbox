@@ -14,7 +14,7 @@
 #
 # Every base image is pinned by tag and digest (checked on 2026-11-20). Bump them on purpose, together: the runtime must
 # not be older than the EF packages in the csproj (10.0.15).
-FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS assets
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS assets
 
 WORKDIR /build
 COPY src/Peekbox.Web/package.json src/Peekbox.Web/package-lock.json ./
@@ -24,7 +24,7 @@ COPY src/Peekbox.Web/Scripts ./Scripts
 # Output goes to wwwroot/js (tsconfig); the check fails the build if nothing came out.
 RUN npm run build && [ -n "$(find wwwroot/js -name '*.js' | head -n 1)" ]
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-alpine3.24@sha256:0294f285d062afacc8b5f6d7febb0cd4ee879320e5585fa15f2f4ebf1feb9ba7 AS restore
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-alpine3.24@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e AS restore
 
 WORKDIR /src
 # Restore first: this layer is reused until a package changes.
@@ -73,7 +73,7 @@ RUN ConnectionStrings__Default="Host=placeholder;Database=placeholder" \
 # krb5-libs: without it the database driver prints "Cannot load library libgssapi_krb5.so.2" when it connects.
 # The bundle starts the app's own host to find the DbContext, so the image holds what the app reads at start
 # (appsettings.json, Content/) and the sample content the seed reads (Seed/); they are all in /out/web.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-alpine3.24@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930 AS web
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-alpine3.24@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a AS web
 RUN apk add --no-cache icu-libs icu-data-full tzdata krb5-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 WORKDIR /app
