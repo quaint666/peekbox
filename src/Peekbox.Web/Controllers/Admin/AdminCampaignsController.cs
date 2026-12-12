@@ -7,8 +7,8 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers.Admin;
 
-// The season campaigns (wave 4a; mockup 04, reduced): Manager and Owner. A campaign has an occasion, dates, a banner line, an accent and
-// optionally the last delivery day; the banner shows by itself inside the dates. /admin/campaigns/0/save makes a new one.
+// The season campaigns (wave 4a; mockup 04, reduced): Manager and Owner. A campaign has an occasion, dates, a banner line and an
+// accent; the banner shows by itself inside the dates. /admin/campaigns/0/save makes a new one.
 [Authorize(Policy = AdminPolicies.ManagerUp)]
 public class AdminCampaignsController(AdminCampaigns campaigns, BuilderLimits limits) : AdminControllerBase
 {
@@ -21,9 +21,9 @@ public class AdminCampaignsController(AdminCampaigns campaigns, BuilderLimits li
 
     [HttpPost(SiteLinks.AdminCampaignsPath + "/{id:int}/save")]
     public async Task<IActionResult> Save(
-        int id, string? occasion, string? name, string? banner, string? start, string? end, string? deliverUntil, string? accent, CancellationToken cancellationToken)
+        int id, string? occasion, string? name, string? banner, string? start, string? end, string? accent, CancellationToken cancellationToken)
     {
-        var form = new AdminCampaignForm(occasion, name, banner, start, end, deliverUntil, accent);
+        var form = new AdminCampaignForm(occasion, name, banner, start, end, accent);
         var result = await campaigns.SaveAsync(id, form, cancellationToken);
         switch (result.Outcome)
         {

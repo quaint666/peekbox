@@ -43,7 +43,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/cutoffs/day` | `POST` | Makes or changes a special day: closed, limited to a number of orders, or open with a note (wave 4a) |
 | `/admin/cutoffs/day/delete` | `POST` | Removes a special day's own rule (wave 4a) |
 | `/admin/campaigns` | `GET,HEAD` | The season campaigns, and the open one (`campaign`) or the empty form (`create=true`) (wave 4a). Manager and Owner |
-| `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, last delivery day, accent |
+| `/admin/campaigns/{id:int}/save` | `POST` | Makes a campaign (id 0) or edits one: occasion, name, banner line, dates, accent |
 | `/admin/campaigns/{id:int}/delete` | `POST` | Deletes a campaign |
 | `/admin/reviews` | `GET,HEAD` | The reviews as tabs (`status`: `pending` (default), `approved`, `hidden`) with their counts (F30, wave 4b). Manager and Owner |
 | `/admin/reviews/{id:int}/decide` | `POST` | Approves or hides a review (`to`: `approved` or `hidden`), one conditional update (F30) |
