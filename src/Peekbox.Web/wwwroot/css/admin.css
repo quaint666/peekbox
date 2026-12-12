@@ -221,7 +221,9 @@
         position: relative; display: grid; grid-template-columns: minmax(0, auto) auto 1fr; gap: var(--space-2) 0;
         padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card);
     }
-    .admin-row--open { background: var(--color-tint); }
+    /* The mark of the open one sits at the card's edge: on the first cell, as in the table, it would touch the text. */
+    .admin-row--open { background: var(--color-tint); box-shadow: inset 3px 0 0 var(--color-primary), var(--shadow-card); }
+    .admin-row--open > :first-child { box-shadow: none; }
     .admin-table th, .admin-table td { padding: 0; }
     /* "Name · 3 món" in one flow of text (the mockup), then the payment and the total. The count is a span inside the name cell:
        two grid cells cannot flow as one line, and a name that wraps would leave a gap before a cell of its own. */
