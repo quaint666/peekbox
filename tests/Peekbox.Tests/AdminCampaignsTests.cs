@@ -9,8 +9,8 @@ using Peekbox.Web.Services;
 namespace Peekbox.Tests;
 
 // The season campaigns (wave 4a, reduced from mockup 04): a campaign shows its banner line by itself inside its dates (no switch to turn),
-// the campaigns decide the banner once any exists (before that, the configuration's banner goes on), and the last delivery day caps the
-// date a customer can pick while it runs. Every test removes its campaigns and puts the store back.
+// the campaigns decide the banner once any exists (before that, the configuration's banner goes on), and a campaign never
+// changes which delivery dates a customer can pick. Every test removes its campaigns and puts the store back.
 [Collection(DatabaseCollection.Name)]
 public class AdminCampaignsTests(PeekboxFixture fixture)
 {
@@ -45,10 +45,10 @@ public class AdminCampaignsTests(PeekboxFixture fixture)
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd");
 
     private static Dictionary<string, string> Form(
-        string occasion = "tet", string name = "Tết 2027", string banner = "", DateOnly? start = null, DateOnly? end = null, DateOnly? until = null, string accent = "") => new()
+        string occasion = "tet", string name = "Tết 2027", string banner = "", DateOnly? start = null, DateOnly? end = null, string accent = "") => new()
     {
         ["occasion"] = occasion, ["name"] = name, ["banner"] = banner, ["start"] = Iso(start ?? Today.AddDays(-1)), ["end"] = Iso(end ?? Today.AddDays(30)),
-        ["deliverUntil"] = until is { } u ? Iso(u) : "", ["accent"] = accent,
+        ["accent"] = accent,
     };
 
     private static async Task<HttpResponseMessage> SaveAsync(Visitor visitor, int id, Dictionary<string, string> form)
@@ -158,50 +158,50 @@ public class AdminCampaignsTests(PeekboxFixture fixture)
         });
     }
 
-    // ---- the last delivery day ----
+    // ---- the delivery date ----
 
-    private BuilderLimits LimitsWith(string utc, params Campaign[] campaigns)
-    {
-        var store = new SettingsStore(fixture.Factory.Services.GetRequiredService<IConfiguration>());
-        store.Replace(campaigns);
-        return new BuilderLimits(new FixedClock(DateTimeOffset.Parse(utc)), store);
-    }
-
-    private static Campaign Camp(DateOnly start, DateOnly end, DateOnly? until) =>
-        new() { Id = 1, OccasionId = "tet", Name = "x", BannerText = "x", StartDate = start, EndDate = end, DeliverUntil = until, Accent = "tet" };
-
+    // Seen on the live site 2026-12-11: "Noel 2026" (1 to 26 December, last delivery day 27/12) refused every later date, Tết included.
+    // A day saved before 2026-12-13 is still in the column, so it is put there by hand here; nothing reads it.
     [Fact]
-    public void The_last_delivery_day_is_capped_while_the_campaign_runs_and_never_before_the_first_day()
-    {
-        var today = new DateOnly(2027, 3, 10);
-        var running = LimitsWith("2027-03-10T03:00:00Z", Camp(today.AddDays(-1), today.AddDays(5), today.AddDays(20)));
-        Assert.Equal(today.AddDays(20), running.Latest);
-
-        var over = LimitsWith("2027-03-10T03:00:00Z", Camp(today.AddDays(-9), today.AddDays(-1), today.AddDays(20)));
-        Assert.Equal(today.AddYears(1), over.Latest);
-
-        var noCap = LimitsWith("2027-03-10T03:00:00Z", Camp(today.AddDays(-1), today.AddDays(5), null));
-        Assert.Equal(today.AddYears(1), noCap.Latest);
-
-        var tooEarly = LimitsWith("2027-03-10T03:00:00Z", Camp(today.AddDays(-1), today.AddDays(5), today));   // before tomorrow: ignored
-        Assert.Equal(today.AddYears(1), tooEarly.Latest);
-
-        var farther = LimitsWith("2027-03-10T03:00:00Z", Camp(today.AddDays(-1), today.AddDays(5), today.AddYears(3)));
-        Assert.Equal(today.AddYears(1), farther.Latest);
-    }
-
-    [Fact]
-    public async Task A_date_after_the_last_delivery_day_is_too_late_in_the_builder()
+    public async Task A_running_campaign_never_shortens_the_delivery_dates_not_even_with_an_old_last_day_saved()
     {
         await RestoringAsync(async () =>
         {
-            await SaveAsync(await SignedInAsync(), 0, Form(start: Today.AddDays(-1), end: Today.AddDays(30), until: Today.AddDays(20)));
-            using var scope = fixture.Factory.Services.CreateScope();
-            var limits = scope.ServiceProvider.GetRequiredService<BuilderLimits>();
+            var campaign = new Campaign
+            {
+                OccasionId = "giang-sinh", Name = "Noel 2026", BannerText = "x", StartDate = new DateOnly(2026, 12, 1), EndDate = new DateOnly(2026, 12, 26),
+                DeliverUntil = new DateOnly(2026, 12, 27), Accent = "christmas", UpdatedAt = DateTimeOffset.UtcNow,
+            };
+            await fixture.WithDbAsync(async db => { db.Campaigns.Add(campaign); return await db.SaveChangesAsync(); });
+            var store = new SettingsStore(fixture.Factory.Services.GetRequiredService<IConfiguration>());
+            store.Replace(await fixture.WithDbAsync(db => db.Campaigns.AsNoTracking().ToListAsync()));
+            var limits = new BuilderLimits(new FixedClock(DateTimeOffset.Parse("2026-12-13T03:00:00Z")), store);
 
-            Assert.Equal(Today.AddDays(20), limits.Latest);
-            Assert.Equal(DateProblem.None, limits.ParseDate(Iso(Today.AddDays(20)), out _));
-            Assert.Equal(DateProblem.TooLate, limits.ParseDate(Iso(Today.AddDays(21)), out _));
+            Assert.NotNull(store.RunningOn(limits.Today));
+            Assert.Equal(new DateOnly(2027, 12, 13), limits.Latest);
+            foreach (var day in new[] { "2026-12-27", "2026-12-28", "2027-01-15", "2027-02-03", "2027-12-13" })
+            {
+                Assert.Equal(DateProblem.None, limits.ParseDate(day, out _));
+            }
+
+            Assert.Equal(DateProblem.TooLate, limits.ParseDate("2027-12-14", out _));
+        });
+    }
+
+    [Fact]
+    public async Task The_form_has_no_last_delivery_day()
+    {
+        await RestoringAsync(async () =>
+        {
+            var owner = await SignedInAsync();
+            await SaveAsync(owner, 0, Form(name: "Không hạn giao"));
+            var id = (await FindAsync("Không hạn giao")).Id;
+
+            var page = await owner.PageAsync($"/admin/campaigns?campaign={id}");
+
+            Assert.Contains("camp-end", page);
+            Assert.DoesNotContain("deliverUntil", page);
+            Assert.DoesNotContain("Giao hàng đến", page);
         });
     }
 
@@ -255,14 +255,13 @@ public class AdminCampaignsTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task An_end_before_the_start_and_a_last_delivery_day_before_the_start_are_refused_and_a_long_line_too()
+    public async Task An_end_before_the_start_is_refused_and_a_long_line_too()
     {
         await RestoringAsync(async () =>
         {
             var visitor = await SignedInAsync();
 
             Assert.Contains("không được trước ngày bắt đầu", await visitor.TextAsync(await SaveAsync(visitor, 0, Form(start: Today.AddDays(5), end: Today.AddDays(2)))));
-            Assert.Contains("không được trước ngày bắt đầu", await visitor.TextAsync(await SaveAsync(visitor, 0, Form(start: Today.AddDays(5), end: Today.AddDays(9), until: Today.AddDays(1)))));
             Assert.Contains("tối đa 200", await visitor.TextAsync(await SaveAsync(visitor, 0, Form(banner: new string('x', 201)))));
             Assert.False(await fixture.WithDbAsync(db => db.Campaigns.AnyAsync()));
         });
@@ -292,14 +291,14 @@ public class AdminCampaignsTests(PeekboxFixture fixture)
     {
         await RestoringAsync(async () =>
         {
-            await SaveAsync(await SignedInAsync(), 0, Form(name: "Sau khi khởi động lại", until: Today.AddDays(40)));
+            await SaveAsync(await SignedInAsync(), 0, Form(name: "Sau khi khởi động lại", end: Today.AddDays(40)));
 
             var fresh = new SettingsStore(fixture.Factory.Services.GetRequiredService<IConfiguration>());
             await new SettingsLoader(fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>(), fresh,
                 fixture.Factory.Services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SettingsLoader>>()).StartAsync(CancellationToken.None);
 
             var campaign = Assert.Single(fresh.Current.Campaigns);
-            Assert.Equal(("Sau khi khởi động lại", Today.AddDays(40)), (campaign.Name, campaign.DeliverUntil));
+            Assert.Equal(("Sau khi khởi động lại", Today.AddDays(40)), (campaign.Name, campaign.End));
         });
     }
 }

@@ -64,7 +64,7 @@ public class SettingsStoreTests(PeekboxFixture fixture)
                 new("0901 234 567", "shop@peekbox.vn", "1 Lê Lợi", "8–17h", "https://zalo.me/0901234567", "7"), cancel),
             "rule" => new AdminDeliveryRules(db, store, limits, TimeProvider.System).SaveRuleAsync(new("3", "17:00"), cancel),
             _ => new AdminCampaigns(db, store, limits, TimeProvider.System).SaveAsync(
-                0, new("tet", "Tết", "", TestDates.TodayInVietnam.ToString("yyyy-MM-dd"), TestDates.TodayInVietnam.AddDays(9).ToString("yyyy-MM-dd"), "", ""), cancel),
+                0, new("tet", "Tết", "", TestDates.TodayInVietnam.ToString("yyyy-MM-dd"), TestDates.TodayInVietnam.AddDays(9).ToString("yyyy-MM-dd"), ""), cancel),
         };
         await Task.WhenAny(save, Task.Delay(TimeSpan.FromSeconds(2), cancel));
         var finishedEarly = save.IsCompleted;

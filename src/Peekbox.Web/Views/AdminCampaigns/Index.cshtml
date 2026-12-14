@@ -17,7 +17,7 @@
     <div class="admin-orders__head">
         <div>
             <h1 class="admin-title">Chiến dịch theo dịp</h1>
-            <p class="admin-lead">Mỗi dịp có thời gian hoạt động, dải thông báo và hạn nhận đơn giao. Dải thông báo tự hiện trong thời gian chạy.</p>
+            <p class="admin-lead">Mỗi dịp có thời gian hoạt động và dải thông báo. Dải thông báo tự hiện trong thời gian chạy.</p>
         </div>
         <a class="btn btn--primary" href="@(SiteLinks.AdminCampaignsPath + "?create=true")">Tạo chiến dịch</a>
     </div>
@@ -36,14 +36,13 @@
         else
         {
             <div class="card admin-list">
-                <table class="admin-table">
+                <table class="admin-table admin-table--campaigns">
                     <caption class="visually-hidden">Danh sách chiến dịch</caption>
                     <thead>
                         <tr>
                             <th scope="col">Chiến dịch</th>
                             <th scope="col">Dịp</th>
                             <th scope="col">Thời gian hoạt động</th>
-                            <th scope="col" class="admin-table__num">Giao hàng đến</th>
                             <th scope="col">Tình trạng</th>
                         </tr>
                     </thead>
@@ -55,7 +54,6 @@
                                 <th scope="row" class="admin-row__code"><a href="@Model.Link(campaign.Id)" aria-current="@(campaign.Id == selectedId ? "true" : null)">@campaign.Name</a></th>
                                 <td class="admin-row__name">@(SettingsStore.Occasions.Value.GetValueOrDefault(campaign.OccasionId)?.Name ?? campaign.OccasionId)</td>
                                 <td class="admin-row__pay">@VnDate.Day(campaign.StartDate) – @VnDate.Day(campaign.EndDate)</td>
-                                <td class="admin-table__num admin-row__total">@(campaign.DeliverUntil is { } until ? VnDate.Day(until) : "Không giới hạn")</td>
                                 <td class="admin-row__status"><span class="badge admin-status @(row.State == CampaignState.Running ? "admin-status--preparing" : row.State == CampaignState.Upcoming ? "admin-status--delivering" : "admin-status--delivered")">@AdminCampaigns.StateLabel(row.State)</span></td>
                             </tr>
                         }
