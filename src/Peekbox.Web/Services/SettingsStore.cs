@@ -10,8 +10,8 @@ public sealed record DeliveryRuleInfo(int MinDaysAhead, TimeOnly? Cutoff)
     public static readonly DeliveryRuleInfo Default = new(1, null);
 }
 
-// A campaign as the site uses it (wave 4a): the line to show, its accent, its dates and the last delivery day it allows.
-public sealed record CampaignInfo(int Id, string OccasionId, string Name, string BannerText, DateOnly Start, DateOnly End, DateOnly? DeliverUntil, string Accent)
+// A campaign as the site uses it (wave 4a): the line to show, its accent and its dates.
+public sealed record CampaignInfo(int Id, string OccasionId, string Name, string BannerText, DateOnly Start, DateOnly End, string Accent)
 {
     public bool RunsOn(DateOnly day) => Start <= day && day <= End;
 }
@@ -83,7 +83,7 @@ public sealed class SettingsStore(IConfiguration configuration)
     }
 
     public void Replace(IReadOnlyList<Campaign> rows) =>
-        _current = _current with { Campaigns = rows.Select(c => new CampaignInfo(c.Id, c.OccasionId, c.Name, c.BannerText, c.StartDate, c.EndDate, c.DeliverUntil, c.Accent)).ToList() };
+        _current = _current with { Campaigns = rows.Select(c => new CampaignInfo(c.Id, c.OccasionId, c.Name, c.BannerText, c.StartDate, c.EndDate, c.Accent)).ToList() };
 
     // The occasions of the content file, read once (the file does not change while the site runs).
     public static readonly Lazy<IReadOnlyDictionary<string, SeedOccasion>> Occasions =

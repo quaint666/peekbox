@@ -143,6 +143,11 @@
 .admin-table th, .admin-table td { padding: var(--space-3) 14px; text-align: left; vertical-align: top; }
 .admin-table thead th { background: var(--color-table-head); color: var(--color-muted); font-weight: 600; }
 .admin-table__num { text-align: right; }
+/* The campaigns: set widths, or the dates column takes most of the spare room and leaves a hole before the state. */
+.admin-table--campaigns thead th:nth-child(1), .admin-table--campaigns thead th:nth-child(4) { width: 24%; }
+.admin-table--campaigns thead th:nth-child(2) { width: 22%; }
+.admin-table--campaigns thead th:nth-child(3) { width: 30%; }
+.admin-table--campaigns .admin-row__pay { white-space: nowrap; }
 .admin-row { position: relative; cursor: pointer; border-top: 1px solid var(--color-border-soft); }
 .admin-row--open { background: var(--color-tint); }
 .admin-row--open > :first-child { box-shadow: inset 3px 0 0 var(--color-primary); }   /* the open one is marked at its left edge */
@@ -216,7 +221,9 @@
         position: relative; display: grid; grid-template-columns: minmax(0, auto) auto 1fr; gap: var(--space-2) 0;
         padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card);
     }
-    .admin-row--open { background: var(--color-tint); }
+    /* The mark of the open one sits at the card's edge: on the first cell, as in the table, it would touch the text. */
+    .admin-row--open { background: var(--color-tint); box-shadow: inset 3px 0 0 var(--color-primary), var(--shadow-card); }
+    .admin-row--open > :first-child { box-shadow: none; }
     .admin-table th, .admin-table td { padding: 0; }
     /* "Name · 3 món" in one flow of text (the mockup), then the payment and the total. The count is a span inside the name cell:
        two grid cells cannot flow as one line, and a name that wraps would leave a gap before a cell of its own. */
