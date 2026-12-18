@@ -1,6 +1,6 @@
 // Rows of cards that scroll sideways and snap to each card (the occasion pages; the builder's category rows later).
 // The row works without this script by swipe, wheel, keyboard and scrollbar. This shows the ← → buttons, moves the row
-// one card per press, greys a button at either end, and tells the caller where the row stopped.
+// one card per press (a whole screenful when the row has data-row-page), greys a button at either end, and tells the caller where the row stopped.
 //
 // Markup: an element with data-row holding a hidden [data-row-prev]/[data-row-next] pair (in a parent with the hidden
 // attribute) and the scroller, [data-row-track], whose children are the cards.
@@ -64,7 +64,9 @@ export function wireRows(root: ParentNode, onSettle?: (row: HTMLElement, positio
     const go = (step: 1 | -1): void => {
       const all = cards();
       const from = pending ?? position().first - 1;
-      const to = Math.max(0, Math.min(all.length - 1, from + step));
+      const shown = position();
+      const cardsPerPress = row.hasAttribute('data-row-page') ? Math.max(1, shown.last - shown.first + 1) : 1;
+      const to = Math.max(0, Math.min(all.length - 1, from + step * cardsPerPress));
       const target = all[to];
       if (!target) {
         return;

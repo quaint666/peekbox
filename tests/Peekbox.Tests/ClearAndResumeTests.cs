@@ -31,10 +31,10 @@ public class ClearAndResumeTests(PeekboxFixture fixture)
 
         var banner = Banner(await visitor.PageAsync("/"));
 
-        Assert.Contains("Bạn đang có một hộp quà dở dang.", banner);
+        Assert.Contains("Hộp quà bạn đang chọn:", banner);
         Assert.Matches(@"1 món · [\d.]+đ", banner);
-        Assert.Contains("<a class=\"btn btn--primary\" href=\"/builder\">Tiếp tục</a>", banner);
-        Assert.Contains("popovertarget=\"lam-lai\">Làm lại</button>", banner);
+        Assert.Contains("<a class=\"btn btn--primary\" href=\"/builder\">Chọn tiếp</a>", banner);
+        Assert.Contains("popovertarget=\"lam-lai\">Bỏ hộp này</button>", banner);
         Assert.Contains("<input type=\"hidden\" name=\"from\" value=\"builder\">", banner);   // "Xóa" goes on building
     }
 

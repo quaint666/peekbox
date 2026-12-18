@@ -502,3 +502,31 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
 @media (hover: hover) {
     .date-vi__pick:hover:not(:disabled) { background: var(--color-tint); }
 }
+
+/* The redesigned pages are wider (decision 2026-12-18). The header and footer are too, on every page; a page that has not
+   been redesigned yet keeps --container-max. 1384px: 1320 of content plus the padding. */
+.site-header__inner, .site-footer .container, .container.wide { max-width: 1384px; }
+
+/* The slip: a paper receipt with a hole at the top and a torn zigzag edge at the bottom. The shadow is on a wrapper,
+   because the clip-path would cut it off. */
+.slip-shadow { filter: drop-shadow(var(--shadow-slip)); }
+.slip { background: var(--color-surface); padding: 22px var(--space-5) 34px; clip-path: polygon(0 0, 100% 0, 100% 100%, 97.727% calc(100% - 8px), 95.455% 100%, 93.182% calc(100% - 8px), 90.909% 100%, 88.636% calc(100% - 8px), 86.364% 100%, 84.091% calc(100% - 8px), 81.818% 100%, 79.545% calc(100% - 8px), 77.273% 100%, 75% calc(100% - 8px), 72.727% 100%, 70.455% calc(100% - 8px), 68.182% 100%, 65.909% calc(100% - 8px), 63.636% 100%, 61.364% calc(100% - 8px), 59.091% 100%, 56.818% calc(100% - 8px), 54.545% 100%, 52.273% calc(100% - 8px), 50% 100%, 47.727% calc(100% - 8px), 45.455% 100%, 43.182% calc(100% - 8px), 40.909% 100%, 38.636% calc(100% - 8px), 36.364% 100%, 34.091% calc(100% - 8px), 31.818% 100%, 29.545% calc(100% - 8px), 27.273% 100%, 25% calc(100% - 8px), 22.727% 100%, 20.455% calc(100% - 8px), 18.182% 100%, 15.909% calc(100% - 8px), 13.636% 100%, 11.364% calc(100% - 8px), 9.091% 100%, 6.818% calc(100% - 8px), 4.545% 100%, 2.273% calc(100% - 8px), 0% 100%); }
+.slip::before { content: ''; display: block; width: 14px; height: 14px; margin: 0 auto var(--space-3); border-radius: 50%; background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-kraft); }
+.slip__title { font-size: var(--text-xl); }
+.slip__total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; padding-top: 14px; font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* The round arrows of a row of cards, lying over its edges. A page sets --arrow-top to the middle of its photos. Narrow
+   screens swipe instead. */
+.round-arrow { position: absolute; z-index: var(--z-bar); top: var(--arrow-top, 0); display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--occasion-solid, var(--color-band)); color: var(--color-on-primary); box-shadow: var(--shadow-fab); cursor: pointer; }
+.round-arrow .icon { width: 24px; height: 24px; }
+.round-arrow--previous { left: -12px; }
+.round-arrow--previous .icon { transform: scaleX(-1); }
+.round-arrow--next { right: -12px; }
+.round-arrow:disabled { background: var(--color-border-soft); color: var(--color-muted); box-shadow: none; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .round-arrow:active:not(:disabled) { transform: translateY(1px); } }
+@media (hover: hover) { .round-arrow:hover:not(:disabled) { filter: brightness(1.15); } }
+@media (min-width: 1400px) {
+  .round-arrow--previous { left: -26px; }
+  .round-arrow--next { right: -26px; }
+}
+@media (max-width: 899px) { .round-arrow { display: none; } }

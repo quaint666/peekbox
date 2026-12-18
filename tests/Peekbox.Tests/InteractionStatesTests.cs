@@ -101,7 +101,6 @@ public class InteractionStatesTests
     [InlineData(".icon-btn", true, true)]
     [InlineData(".cart-link", true, true)]
     [InlineData(".site-nav a", true, false)]
-    [InlineData(".cta__button", true, true)]
     [InlineData(".picker-tile", true, true)]
     [InlineData(".category-control", true, true)]
     public void Each_control_has_its_hover_and_pressed_look(string control, bool hover, bool pressed)

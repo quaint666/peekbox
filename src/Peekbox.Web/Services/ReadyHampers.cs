@@ -46,6 +46,14 @@ public sealed class ReadyHampers(PeekboxDbContext db)
         (await CardsAsync(db.ReadyHampers.Where(h => labels.Contains(h.ForWhom)), cancellationToken))
             .GroupBy(c => c.BudgetVnd).SelectMany(g => g.Take(perBudget)).ToList();
 
+    // What the home page draws, in one read: the season's hampers (cheapest first) and the one hamper shown open, which
+    // need not be of that season. Featured is null if there is no such hamper.
+    public async Task<HomeHampers> ForHomeAsync(string occasionId, string featuredSlug, CancellationToken cancellationToken = default)
+    {
+        var cards = await CardsAsync(db.ReadyHampers.Where(h => h.Slug == featuredSlug || h.Occasions.Any(o => o.Id == occasionId)), cancellationToken);
+        return new HomeHampers(cards.FirstOrDefault(c => c.Slug == featuredSlug), cards.Where(c => c.OccasionIds.Contains(occasionId)).ToList());
+    }
+
     // One hamper by its slug, or null.
     public async Task<ReadyHamperCard?> FindAsync(string slug, CancellationToken cancellationToken = default) =>
         (await CardsAsync(db.ReadyHampers.Where(h => h.Slug == slug), cancellationToken)).SingleOrDefault();
@@ -77,6 +85,8 @@ public sealed class ReadyHampers(PeekboxDbContext db)
             lines, quote, h.Occasions.OrderBy(o => o.SortOrder).Select(o => o.Id).ToList());
     }
 }
+
+public sealed record HomeHampers(ReadyHamperCard? Featured, IReadOnlyList<ReadyHamperCard> Season);
 
 // An occasion as the links between the pages and the builder's chips need it.
 public sealed record OccasionLink(string Id, string Name, string Accent);

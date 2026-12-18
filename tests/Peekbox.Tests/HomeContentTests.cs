@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Peekbox.Web.Content;
-using Peekbox.Web.Navigation;
 
 namespace Peekbox.Tests;
 
@@ -13,15 +12,30 @@ public class HomeContentTests
     [Fact]
     public void The_home_text_has_the_blocks_the_design_shows()
     {
-        Assert.Equal(3, Content.Promises.Count);
-        Assert.Equal(4, Content.Steps.Count);
+        Assert.Equal(3, Content.TitleLines.Count);
+        Assert.Equal(3, Content.Commitments.Count);
         Assert.Equal(6, Content.Occasions.Count);
+        Assert.Contains(Content.Occasions, o => o.Id == Content.SeasonOccasion);
+    }
+
+    // The dots sit on the featured hamper's own items, each once, inside its photo.
+    [Fact]
+    public void The_featured_hamper_exists_and_its_dots_name_its_items()
+    {
+        var hampers = JsonNode.Parse(File.ReadAllText(Path.Combine(RepoRoot.Path, "content", "data", "hampers.json")))!["hampers"]!.AsArray();
+        var hamper = hampers.Single(h => h!["slug"]!.GetValue<string>() == Content.Featured.Hamper)!;
+        var items = hamper["items"]!.AsArray().Select(i => i!["item"]!.GetValue<string>()).Order();
+        Assert.Equal(items, Content.Featured.Dots.Select(d => d.Item).Order());
+        Assert.All(Content.Featured.Dots, d => { Assert.InRange(d.X, 0, 100); Assert.InRange(d.Y, 0, 100); });
     }
 
     [Fact]
-    public void Every_promise_names_an_icon_that_exists()
+    public void Every_commitment_picture_exists_in_the_images_folder()
     {
-        Assert.All(Content.Promises, promise => Assert.True(Icons.Exists(promise.Icon), $"no icon named \"{promise.Icon}\""));
+        var folder = Path.Combine(RepoRoot.WebProject, "wwwroot", "images", "home");
+
+        Assert.All(Content.Commitments.SelectMany(c => new[] { c.Image, c.PhoneImage }), name =>
+            Assert.True(File.Exists(Path.Combine(folder, name)), $"home.json names the picture \"{name}\" but {folder} has no such file"));
     }
 
     [Fact]
@@ -68,12 +82,14 @@ public class HomeContentTests
     {
         var texts = new List<string>
         {
-            Content.Pill, Content.Title, Content.Lead, Content.PrimaryButton, Content.SecondaryButton, Content.ImageAlt,
-            Content.PromisesLabel, Content.StepsTitle, Content.StepLabel, Content.OccasionsTitle, Content.OccasionsSubtitle, Content.ClosingText, Content.ClosingButton,
+            Content.Lead, Content.PrimaryButton, Content.HampersLink, Content.Featured.Hamper, Content.Featured.ImageAlt, Content.TotalLabel,
+            Content.SeasonOccasion, Content.HampersTitle, Content.HampersText, Content.HampersAll, Content.PreviousLabel, Content.NextLabel,
+            Content.OccasionsTitle, Content.OccasionCount, Content.ReviewsTitle,
         };
-        texts.AddRange(Content.Promises.SelectMany(c => new[] { c.Icon, c.Title, c.Text }));
-        texts.AddRange(Content.Steps.SelectMany(c => new[] { c.Title, c.Text }));
-        texts.AddRange(Content.Occasions.SelectMany(o => new[] { o.Name, o.Accent, o.Chip, o.Image, o.Text }));
+        texts.AddRange(Content.TitleLines);
+        texts.AddRange(Content.CommitmentsTitleLines);
+        texts.AddRange(Content.Commitments.SelectMany(c => new[] { c.Title, c.Text, c.Image, c.PhoneImage, c.Alt }));
+        texts.AddRange(Content.Occasions.SelectMany(o => new[] { o.Name, o.Accent, o.Chip, o.Image }));
 
         Assert.All(texts, text =>
         {
@@ -98,8 +114,7 @@ public class HomeContentTests
     }
 
     [Theory]
-    [InlineData("promises")]
-    [InlineData("steps")]
+    [InlineData("commitments")]
     [InlineData("occasions")]
     public void A_missing_key_inside_a_card_stops_the_load(string list)
     {
@@ -116,12 +131,10 @@ public class HomeContentTests
     }
 
     [Fact]
-    public void The_carousel_dots_and_the_stand_alone_links_are_named_and_big_enough()
+    public void The_stand_alone_links_are_big_enough()
     {
-        // The dots are ::scroll-marker boxes the browser exposes as buttons; with no text after the slash they have no name
-        // (found in the second review). The links must be 24 px tall (WCAG 2.5.8).
+        // The links must be 24 px tall (WCAG 2.5.8).
         var css = Path.Combine(RepoRoot.WebProject, "wwwroot", "css");
-        Assert.Matches(@"\.occasions__item::scroll-marker\s*\{[^}]*content:\s*''\s*/\s*attr\(data-name\)", File.ReadAllText(Path.Combine(css, "home.css")));
         Assert.Matches(@"\.item-card__link\s*\{[^}]*min-height:\s*24px", File.ReadAllText(Path.Combine(css, "builder.css")));
         Assert.Matches(@"\.hamper__link\s*\{[^}]*min-height:\s*24px", File.ReadAllText(Path.Combine(css, "occasion.css")));
     }

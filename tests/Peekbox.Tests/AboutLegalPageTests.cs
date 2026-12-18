@@ -48,15 +48,6 @@ public class AboutLegalPageTests(PeekboxFixture fixture)
         Assert.Equal(1, menu.Split("aria-current").Length - 1);
     }
 
-    // The home page's button "Xem cam kết" still leads to the commitments on the About page.
-    [Fact]
-    public async Task The_home_page_button_still_leads_to_the_commitments()
-    {
-        var (_, html) = await GetAsync("/");
-
-        Assert.Contains("href=\"/about#cam-ket\"", html);
-    }
-
     [Fact]
     public async Task The_legal_page_has_both_texts_one_after_the_other_and_no_box_of_links()
     {
@@ -76,7 +67,6 @@ public class AboutLegalPageTests(PeekboxFixture fixture)
 
     // The links in the footer and the menu (SiteLinks) point at ids this page really has.
     [Theory]
-    [InlineData("/about", "cam-ket")]
     [InlineData("/legal", "dieu-khoan")]
     [InlineData("/legal", "bao-mat")]
     public async Task Every_link_to_a_place_on_these_pages_has_its_target(string path, string id)

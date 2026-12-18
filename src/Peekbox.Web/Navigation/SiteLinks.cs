@@ -41,7 +41,6 @@ public static class SiteLinks
     public static readonly SiteLink Occasions = new("occasions", HomePath + Anchors.Link(Anchors.Occasions), "Dịp");
     public static readonly SiteLink About = new("about", AboutPath, "Giới thiệu");
     // Not in the menu or the footer (the commitments are a part of the About page, owner 2026-11-21); the home page's "Xem cam kết" button uses it.
-    public static readonly SiteLink Commitments = new("commitments", AboutPath + "#" + CommitmentsAnchor, "Cam kết");
     public static readonly SiteLink Blog = new("blog", BlogPath, "Blog");
     public static readonly SiteLink Terms = new("terms", LegalPath + "#" + TermsAnchor, "Điều khoản");
     public static readonly SiteLink Privacy = new("privacy", LegalPath + "#" + PrivacyAnchor, "Chính sách bảo mật");

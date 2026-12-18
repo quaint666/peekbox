@@ -1,7 +1,18 @@
+@using Peekbox.Web.Formatting
 @model HomeViewModel
 @{
     ViewData["Nav"] = SiteLinks.Home.Key;
     ViewData["FullWidth"] = true;
+    var content = Model.Content;
+    var season = Model.Season;
+    var featured = Model.Featured;
+    // The dots are numbered in the order of the list in home.json; a dot whose item the hamper no longer has is left out.
+    var dots = content.Featured.Dots
+        .Select(d => (Dot: d, Line: featured?.Lines.FirstOrDefault(l => l.Slug == d.Item)))
+        .Where(d => d.Line is not null)
+        .Select((d, i) => (d.Dot, Line: d.Line!, Number: i + 1))
+        .ToList();
+    const string sectionHampers = "hop-co-san";
 }
 
 @section Styles {
@@ -12,91 +23,143 @@
     @await Component.InvokeAsync("SeasonBanner")
 }
 
+@section Scripts {
+    <script type="module" src="~/js/home.js" asp-append-version="true"></script>
+}
+
 @await Component.InvokeAsync("ResumeBanner")
 
 <section class="hero">
-    @* The photo is the section's background, so it is first and out of the text's way; home.css fades it into the page colour. *@
-    <img class="hero__image" src="~/images/hero.webp" asp-append-version="true"
-         width="1200" height="896"
-         alt="@Model.Content.ImageAlt">
-    <div class="container hero__inner">
+    <div class="container wide hero__inner">
         <div class="hero__copy">
-            <p class="badge hero__badge">
-                @* One dot per occasion in the occasion's colour. A phone has room for the count ("6 dịp lễ trong năm"), a wide screen for the names (home.css). *@
-                @foreach (var occasion in Model.Content.Occasions)
+            <h1 class="hero__title">
+                @foreach (var line in content.TitleLines)
                 {
-                    <span class="hero__dot hero__dot--@occasion.Accent" aria-hidden="true"></span>
+                    <span>@line </span>
                 }
-                <span class="hero__pill-short">@Model.Content.Occasions.Count @Model.Content.Pill</span>
-                <span class="hero__pill-long">@string.Join(" · ", Model.Content.Occasions.Select(o => o.Name))</span>
-            </p>
-            <h1 class="hero__title">@Model.Content.Title</h1>
-            <p class="hero__lead">@Model.Content.Lead</p>
+            </h1>
+            <p class="hero__lead">@content.Lead</p>
             <div class="hero__actions">
-                <a class="btn btn--lg btn--primary" href="@SiteLinks.Builder.Href">@Model.Content.PrimaryButton</a>
-                <a class="btn btn--lg btn--outline" href="@SiteLinks.Commitments.Href">@Model.Content.SecondaryButton</a>
+                <a class="btn btn--lg btn--primary" href="@SiteLinks.Builder.Href">@content.PrimaryButton</a>
+                <a class="hero__link" href="#@sectionHampers">@string.Format(content.HampersLink, season.Name)</a>
             </div>
         </div>
-    </div>
-</section>
-
-<section class="promises" aria-label="@Model.Content.PromisesLabel">
-    <div class="container promises__inner">
-        @foreach (var promise in Model.Content.Promises)
+        @if (featured is not null)
         {
-            <div class="promise">
-                <span class="promise__icon"><partial name="_Icon" model="promise.Icon" /></span>
-                <div>
-                    <h2 class="promise__title">@promise.Title</h2>
-                    <p class="promise__text">@promise.Text</p>
+            <div class="stage" data-stage>
+                <div class="stage__photo">
+                    <img src="@featured.ImagePath" alt="@content.Featured.ImageAlt" width="570" height="380">
+                    <svg class="stage__dots" aria-hidden="true">
+                        @foreach (var d in dots)
+                        {
+                            <svg x="@(d.Dot.X)%" y="@(d.Dot.Y)%" overflow="visible">
+                                <g class="stage__dot" data-hot="@d.Number"><circle r="14" /><text dy=".35em">@d.Number</text></g>
+                            </svg>
+                        }
+                    </svg>
+                </div>
+                <div class="slip-shadow">
+                    <div class="slip">
+                        <h2 class="slip__title">@featured.Name</h2>
+                        <ol class="stage__lines">
+                            @foreach (var d in dots)
+                            {
+                                <li class="stage__line" data-hot="@d.Number">
+                                    <span class="stage__number">@d.Number</span>
+                                    <strong class="stage__name">@d.Line.Name</strong>
+                                    <span class="stage__price">@Vnd.Format(d.Line.LineVnd)</span>
+                                    <span class="stage__facts">@d.Line.Origin, @VnDate.Expiry(d.Line.ExpiryDate)</span>
+                                </li>
+                            }
+                        </ol>
+                        <p class="slip__total"><span>@content.TotalLabel</span><span>@Vnd.Format(featured.Quote.TotalVnd)</span></p>
+                    </div>
                 </div>
             </div>
         }
     </div>
 </section>
 
-<section class="steps">
-    <div class="container steps__inner">
-        <h2 class="steps__title">@Model.Content.StepsTitle</h2>
-        <ol class="steps__list">
-            @for (var i = 0; i < Model.Content.Steps.Count; i++)
+@if (Model.SeasonHampers.Count > 0)
+{
+    <section class="home-section occasion--@season.Accent" id="@sectionHampers" aria-labelledby="hop-co-san-title">
+        <div class="container wide">
+            <div class="home-head">
+                <div>
+                    <h2 id="hop-co-san-title">@string.Format(content.HampersTitle, season.Name)</h2>
+                    <p class="home-head__text">@content.HampersText</p>
+                </div>
+                <a class="btn btn--outline home-head__all" href="@SiteLinks.Occasion(season.Id)">@string.Format(content.HampersAll, Model.SeasonHampers.Count)</a>
+            </div>
+            <div class="home-row" data-row data-row-page>
+                <div class="home-row__buttons" hidden>
+                    <button type="button" class="round-arrow round-arrow--previous" data-row-prev aria-label="@content.PreviousLabel"><partial name="_Icon" model='"arrow"' /></button>
+                    <button type="button" class="round-arrow round-arrow--next" data-row-next aria-label="@content.NextLabel"><partial name="_Icon" model='"arrow"' /></button>
+                </div>
+                <ul class="home-row__track" data-row-track tabindex="0" aria-labelledby="hop-co-san-title">
+                    @foreach (var hamper in Model.SeasonHampers)
+                    {
+                        <li class="home-hamper">
+                            <a class="home-hamper__link" href="@SiteLinks.Hamper(hamper.Slug, season.Id)">
+                                <span class="home-hamper__frame"><img class="home-hamper__photo" src="@hamper.ImagePath" alt="" width="570" height="380" loading="lazy"></span>
+                                <span class="home-hamper__row"><h3>@hamper.Name</h3><strong>@Vnd.Format(hamper.Quote.TotalVnd)</strong></span>
+                                <span class="home-hamper__items">@string.Join(", ", hamper.Lines.Select(l => l.Name))</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="home-section commitments" aria-labelledby="commitments-title">
+    <div class="container wide commitments__inner">
+        <div class="commitments__shots">
+            @for (var i = 0; i < content.Commitments.Count; i++)
             {
-                var step = Model.Content.Steps[i];
-                <li class="step">
-                    <span class="step__label">@Model.Content.StepLabel @(i + 1)</span>
-                    <strong class="step__title">@step.Title</strong>
-                    <span class="step__text">@step.Text</span>
-                </li>
+                var c = content.Commitments[i];
+                <img class="commitments__shot@(i == 0 ? " is-on" : "")" data-shot="@i" src="~/images/home/@c.Image" asp-append-version="true" alt="@c.Alt" width="1152" height="864" loading="lazy">
             }
-        </ol>
+        </div>
+        <div>
+            <h2 id="commitments-title" class="commitments__title">
+                @foreach (var line in content.CommitmentsTitleLines)
+                {
+                    <span>@line </span>
+                }
+            </h2>
+            @for (var i = 0; i < content.Commitments.Count; i++)
+            {
+                var c = content.Commitments[i];
+                <button type="button" class="commitment@(i == 0 ? " is-on" : "")" data-point="@i" aria-pressed="@(i == 0 ? "true" : "false")">
+                    <img class="commitment__photo" src="~/images/home/@c.PhoneImage" asp-append-version="true" alt="@c.Alt" loading="lazy">
+                    <strong class="commitment__title">@c.Title</strong>
+                    <span class="commitment__text">@c.Text</span>
+                </button>
+            }
+        </div>
     </div>
 </section>
 
-<section class="occasions" id="@Anchors.Occasions">
-    <div class="container occasions__inner">
-        <div>
-            <h2 class="occasions__title">@Model.Content.OccasionsTitle</h2>
-            <p class="occasions__subtitle">@Model.Content.OccasionsSubtitle</p>
-        </div>
+<section class="home-section" id="@Anchors.Occasions" aria-labelledby="occasions-title">
+    <div class="container wide">
+        <div class="home-head"><h2 id="occasions-title">@content.OccasionsTitle</h2></div>
         <ul class="occasions__list">
-            @foreach (var occasion in Model.Content.Occasions)
+            @foreach (var occasion in content.Occasions.Where(o => o.Id != season.Id))
             {
                 @* The whole card is one link; what is inside it is text and decoration, never another link. *@
-                <li class="occasions__item" data-name="@occasion.Name">
+                <li class="occasions__item">
                     <a class="occasion occasion--@occasion.Accent" href="@SiteLinks.Occasion(occasion.Id)">
-                        <div class="occasion__photo">
-                            <img class="occasion__img" src="~/images/occasions/@occasion.Image" alt="" width="1264" height="848" loading="lazy">
+                        <span class="occasion__photo">
+                            <img class="occasion__img" src="~/images/occasions/@occasion.Image" asp-append-version="true" alt="" width="1264" height="848" loading="lazy">
                             <span class="occasion__chip">@occasion.Chip</span>
                             <span class="occasion__go" aria-hidden="true"><partial name="_Icon" model='"arrow"' /></span>
-                        </div>
+                        </span>
                         <h3 class="occasion__name"><span class="occasion__dot" aria-hidden="true"></span>@occasion.Name</h3>
-                        <p class="occasion__text">@occasion.Text</p>
                         @if (Model.Summaries.TryGetValue(occasion.Id, out var summary))
                         {
-                            <ul class="occasion__meta">
-                                <li><partial name="_Icon" model='"wallet"' /><strong>@summary.BudgetRange</strong></li>
-                                <li><partial name="_Icon" model='"box"' />@summary.HamperCount hộp gợi ý</li>
-                            </ul>
+                            <span class="occasion__count">@string.Format(content.OccasionCount, summary.HamperCount)</span>
                         }
                     </a>
                 </li>
@@ -108,27 +171,23 @@
 @if (Model.Reviews.Count > 0)
 {
     @* F30 (wave 4b): the latest approved reviews; no section at all until there is one. *@
-    <section class="home-reviews" aria-labelledby="home-reviews-title">
-        <div class="container">
-            <h2 class="home-reviews__title" id="home-reviews-title">Khách nói gì về hộp quà</h2>
+    <section class="home-section" aria-labelledby="home-reviews-title">
+        <div class="container wide">
+            <div class="home-head"><h2 id="home-reviews-title">@content.ReviewsTitle</h2></div>
             <ul class="home-reviews__list">
                 @foreach (var review in Model.Reviews)
                 {
-                    <li class="card home-reviews__item">
-                        <p class="home-reviews__stars" aria-hidden="true">@(new string('★', review.Rating) + new string('☆', 5 - review.Rating))</p>
-                        <p class="visually-hidden">@review.Rating trên 5 sao</p>
+                    <li class="home-reviews__item">
+                        <span class="home-reviews__stars" aria-hidden="true">@(new string('★', review.Rating))<span class="home-reviews__empty">@(new string('★', 5 - review.Rating))</span></span>
+                        <span class="visually-hidden">@review.Rating trên 5 sao</span>
                         <p class="home-reviews__text">@review.Text</p>
-                        <p class="home-reviews__who meta"><strong>@review.AuthorName</strong> về <a href="@SiteLinks.Item(review.ItemSlug)#danh-gia">@review.ItemName</a></p>
+                        <div class="home-reviews__foot">
+                            <img class="home-reviews__photo" src="@review.ItemImage" alt="" width="508" height="508" loading="lazy">
+                            <p class="home-reviews__who"><strong>@review.AuthorName</strong> về <a href="@SiteLinks.Item(review.ItemSlug)#danh-gia">@review.ItemName</a></p>
+                        </div>
                     </li>
                 }
             </ul>
         </div>
     </section>
 }
-
-<section class="cta">
-    <div class="container cta__inner">
-        <p class="cta__text">@Model.Content.ClosingText</p>
-        <a class="btn btn--lg cta__button" href="@SiteLinks.Builder.Href">@Model.Content.ClosingButton</a>
-    </div>
-</section>

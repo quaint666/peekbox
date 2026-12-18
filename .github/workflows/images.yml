@@ -108,7 +108,7 @@ jobs:
           done
           echo
           [ "$(docker exec "$CI_NAME-web" wget -qO- http://localhost:8080/healthz)" = ok ]
-          get peekbox-staging.example / | grep -q '300.000'
+          get peekbox-staging.example / | grep -q '275.000'
           get peekbox-staging.example /checkout | grep -q 'Đây là bản xem thử'
           CODE=0; get evil.example / >/dev/null 2>&1 || CODE=$?
           echo "a host that is not allowed: wget exit code $CODE"

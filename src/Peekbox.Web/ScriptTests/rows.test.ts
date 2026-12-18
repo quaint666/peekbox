@@ -54,6 +54,14 @@ describe('wireRows', () => {
     expect(scrollBy).toHaveBeenLastCalledWith({ left: 440 });
   });
 
+  it('with data-row-page, → moves by the number of cards fully in view', () => {
+    const { next, scrollBy } = build({ scrollLeft: 0, scrollWidth: 1000, clientWidth: 600, lefts: [0, 220, 440, 660] });
+    document.querySelector('[data-row]')?.setAttribute('data-row-page', '');
+    wireRows(document);
+    next.click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: 440 });   // two cards (0–200, 220–420) are fully in view
+  });
+
   it('a row missing its buttons is left alone', () => {
     document.body.innerHTML = '<div data-row><ul data-row-track><li></li></ul></div>';
     expect(() => wireRows(document)).not.toThrow();

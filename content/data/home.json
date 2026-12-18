@@ -1,35 +1,118 @@
 {
-  "_note": "The Vietnamese text of the home page, one copy. The season banner is not here: its line is in hampers.json, one per occasion, and the setting Banner:Occasion picks which shows (F05).",
-  "pill": "dịp lễ trong năm",
-  "title": "Hộp quà mà bạn nhìn thấy từng món bên trong",
-  "lead": "Đặt ngân sách, chọn món, xem thương hiệu, trọng lượng, xuất xứ và hạn sử dụng của từng món. Hệ thống tự tính tổng tiền và kiểm tra hạn dùng so với ngày giao.",
-  "primary_button": "Tạo hộp quà của bạn",
-  "secondary_button": "Xem cam kết",
-  "image_alt": "Hộp giấy kraft mở nắp, bên trong có túi hạt điều, hũ thủy tinh, hộp nhỏ và hộp trụ",
-  "promises_label": "Ba cam kết của Peekbox",
-  "promises": [
-    { "icon": "eye", "title": "Thấy rõ từng món", "text": "Mỗi món có thương hiệu, trọng lượng, xuất xứ và hạn sử dụng. Giỏ hàng, đơn hàng và email đều ghi đủ." },
-    { "icon": "wallet", "title": "Ngân sách trong tay", "text": "Bạn đặt số tiền trước. Thanh ngân sách cho biết còn lại bao nhiêu, bạn không phải tự cộng." },
-    { "icon": "shield", "title": "Hạn dùng an toàn", "text": "Món nào hết hạn trước ngày giao (cộng thêm một khoảng dự phòng) sẽ không đặt được." }
+  "_note": "The Vietnamese text of the home page, one copy. The season banner is not here: its line is in hampers.json, one per occasion, and the setting Banner:Occasion picks which shows (F05). season_occasion is the occasion whose hampers the page shows while no banner is on. The dots sit on the featured hamper's photo, x and y in percent.",
+  "title_lines": [
+    "Bạn chọn từng món,",
+    "Peekbox gói thành",
+    "hộp quà"
   ],
-  "steps_title": "Cách hoạt động",
-  "step_label": "Bước",
-  "steps": [
-    { "title": "Đặt ngân sách", "text": "Nhập số tiền và ngày giao." },
-    { "title": "Chọn món", "text": "Xem thông tin từng món rồi thêm vào hộp." },
-    { "title": "Chọn đóng gói", "text": "Hộp giấy, hộp cứng hoặc giỏ mây." },
-    { "title": "Đặt hàng", "text": "Thanh toán bằng ZaloPay hoặc khi nhận hàng." }
+  "lead": "Đặt ngân sách trước, rồi chọn món. Món nào cũng ghi rõ trọng lượng, xuất xứ và hạn dùng.",
+  "primary_button": "Tạo hộp quà",
+  "hampers_link": "Xem hộp {0} có sẵn",
+  "featured": {
+    "hamper": "am-ap",
+    "image_alt": "Hộp Ấm Áp mở nắp, mỗi món được đánh số",
+    "dots": [
+      {
+        "item": "cacao-nong",
+        "x": 30,
+        "y": 55
+      },
+      {
+        "item": "banh-quy-gung-giang-sinh",
+        "x": 73,
+        "y": 57
+      },
+      {
+        "item": "keo-gay",
+        "x": 51,
+        "y": 60
+      },
+      {
+        "item": "thiep",
+        "x": 61,
+        "y": 22
+      }
+    ]
+  },
+  "total_label": "Tổng",
+  "season_occasion": "giang-sinh",
+  "hampers_title": "Hộp {0} có sẵn",
+  "hampers_text": "Giữ nguyên cả hộp, hoặc đổi món tùy ý.",
+  "hampers_all": "Xem tất cả {0} hộp",
+  "previous_label": "Các hộp trước",
+  "next_label": "Các hộp tiếp theo",
+  "commitments_title_lines": [
+    "Bạn biết rõ mình tặng gì,",
+    "trước khi đặt hàng"
   ],
-  "occasions_title": "Cho từng dịp",
-  "occasions_subtitle": "Chọn một dịp để bắt đầu. Bạn vẫn tự chọn từng món và ngân sách.",
+  "commitments": [
+    {
+      "title": "Đặt ngân sách trước, chọn món sau",
+      "text": "Thêm món nào, bạn thấy ngay còn lại bao nhiêu.",
+      "image": "commit-1.webp",
+      "phone_image": "commit-1.webp",
+      "alt": "Hộp quà đang chọn món, có giá từng món; ngân sách 800.000đ, còn 475.000đ"
+    },
+    {
+      "title": "Món nào cũng ghi rõ ràng",
+      "text": "Bạn thấy trọng lượng, xuất xứ và hạn dùng ngay khi chọn món, và xem lại được trong đơn hàng.",
+      "image": "commit-2.webp",
+      "phone_image": "commit-2.webp",
+      "alt": "Gói bánh quy gừng có nhãn ghi trọng lượng, nơi làm, hạn dùng và giá"
+    },
+    {
+      "title": "Món hết hạn trước ngày giao không được đưa vào hộp",
+      "text": "Bạn chọn ngày giao, Peekbox kiểm tra hạn dùng của từng món.",
+      "image": "commit-3.webp",
+      "phone_image": "commit-3-phone.webp",
+      "alt": "Danh sách món trong hộp, bánh quy bơ bị gạch vì hết hạn trước ngày giao"
+    }
+  ],
+  "occasions_title": "Quà cho những dịp khác trong năm",
+  "occasion_count": "{0} hộp có sẵn",
+  "reviews_title": "Khách nói gì về hộp quà",
   "occasions": [
-    { "id": "tet", "name": "Tết", "accent": "tet", "chip": "Mùa Tết 2027", "image": "tet.webp", "text": "Hộp quà biếu gia đình, đối tác và đồng nghiệp dịp đầu năm." },
-    { "id": "valentine", "name": "Valentine", "accent": "valentine", "chip": "Ngày Valentine", "image": "valentine.webp", "text": "Hộp quà ngọt ngào cho người thương, gọn và có hạn dùng rõ ràng." },
-    { "id": "phu-nu", "name": "8/3 và 20/10", "accent": "women", "chip": "Ngày Phụ nữ", "image": "8-3.webp", "text": "Hộp quà cho mẹ, vợ, bạn gái và đồng nghiệp nữ." },
-    { "id": "trung-thu", "name": "Trung thu", "accent": "midautumn", "chip": "Tết Trung thu", "image": "trung-thu.webp", "text": "Hộp quà đoàn viên: bánh, trà và món nhâm nhi cho cả nhà." },
-    { "id": "20-11", "name": "20/11", "accent": "teachers", "chip": "Ngày Nhà giáo Việt Nam", "image": "20-11.webp", "text": "Hộp quà tri ân thầy cô, gọn và dễ chia theo ngân sách lớp." },
-    { "id": "giang-sinh", "name": "Giáng sinh", "accent": "christmas", "chip": "Mùa Giáng sinh", "image": "giang-sinh.webp", "text": "Hộp quà ấm áp cho gia đình, bạn bè và đồng nghiệp cuối năm." }
-  ],
-  "closing_text": "Biết rõ hộp quà chứa gì trước khi bạn trả tiền",
-  "closing_button": "Bắt đầu tạo hộp"
+    {
+      "id": "tet",
+      "name": "Tết",
+      "accent": "tet",
+      "chip": "Mùa Tết 2027",
+      "image": "tet.webp"
+    },
+    {
+      "id": "valentine",
+      "name": "Valentine",
+      "accent": "valentine",
+      "chip": "Ngày Valentine",
+      "image": "valentine.webp"
+    },
+    {
+      "id": "phu-nu",
+      "name": "8/3 và 20/10",
+      "accent": "women",
+      "chip": "Ngày Phụ nữ",
+      "image": "8-3.webp"
+    },
+    {
+      "id": "trung-thu",
+      "name": "Trung thu",
+      "accent": "midautumn",
+      "chip": "Tết Trung thu",
+      "image": "trung-thu.webp"
+    },
+    {
+      "id": "20-11",
+      "name": "20/11",
+      "accent": "teachers",
+      "chip": "Ngày Nhà giáo Việt Nam",
+      "image": "20-11.webp"
+    },
+    {
+      "id": "giang-sinh",
+      "name": "Giáng sinh",
+      "accent": "christmas",
+      "chip": "Mùa Giáng sinh",
+      "image": "giang-sinh.webp"
+    }
+  ]
 }
