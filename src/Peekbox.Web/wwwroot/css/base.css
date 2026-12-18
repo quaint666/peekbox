@@ -56,7 +56,7 @@ img:not([src$='.svg']) { filter: var(--photo-filter); }   /* photos only: the lo
 a { color: var(--color-primary-text); }
 
 /* A clear ring when you move around with the keyboard. */
-:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2.5px; }
 
 .container {
   width: 100%;

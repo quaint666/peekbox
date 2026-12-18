@@ -7,12 +7,24 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers;
 
-public class HomeController(HomeContent content, ReadyHampers hampers, Reviews reviews) : Controller
+public class HomeController(HomeContent content, ReadyHampers hampers, Reviews reviews, CurrentBanner banner) : Controller
 {
     [HttpGet(SiteLinks.HomePath)]
     [HttpHead(SiteLinks.HomePath)]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        View(new HomeViewModel(content, await hampers.SummariesAsync(cancellationToken), await reviews.LatestAsync(3, cancellationToken)));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        // The occasion whose hampers the page shows: the banner's while one is on, else the one named in home.json.
+        var season = content.Occasions.FirstOrDefault(o => o.Id == banner.Active?.OccasionId)
+            ?? content.Occasions.Single(o => o.Id == content.SeasonOccasion);
+        var shown = await hampers.ForHomeAsync(season.Id, content.Featured.Hamper, cancellationToken);
+        return View(new HomeViewModel(
+            content,
+            shown.Featured,
+            season,
+            shown.Season,
+            await hampers.SummariesAsync(cancellationToken),
+            await reviews.LatestAsync(3, cancellationToken)));
+    }
 
     // The page for an answer with no body, which the status-code middleware runs again with the answer's own status.
     // 404 (an unknown address): "page not found" (F09). 400 (a form whose token expired, for instance after a deploy, or a

@@ -49,6 +49,7 @@
   --color-status-prep-bg: #E1EAF6;
   --color-status-prep-text: #1E3D66;
   --color-band: #3F6B57;           /* the wide green band near the end of the home page */
+  --color-kraft: #C9A77C;          /* the ring of the hole at the top of a slip (both themes) */
   --photo-filter: none;            /* photos (not the logo or icons) */
 
   /* Site footer: dark in light mode so it stands out from the cream page */
@@ -58,6 +59,7 @@
   --footer-label: #9DA19B;
   --footer-line: #3C463F;
   --footer-top-width: 0px;
+  --shadow-slip: 0 5px 14px rgba(31, 42, 36, 0.16);   /* under the slip */
   --shadow-card: 0 1px 3px rgba(31, 42, 36, 0.07);
   --shadow-pop: 0 8px 24px rgba(31, 42, 36, 0.16);
   --shadow-bar: 0 -4px 12px rgba(31, 42, 36, 0.08);   /* a bar fixed to the bottom of the screen (builder, phone) */

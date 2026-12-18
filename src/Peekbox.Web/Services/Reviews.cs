@@ -12,7 +12,7 @@ public enum ReviewSubmit { Created, NotFound, Already, Invalid }
 public sealed record ReviewSubmitResult(ReviewSubmit Outcome, IReadOnlyList<string> Problems);
 
 // One approved review as the item page and the home page show it.
-public sealed record PublicReview(int Rating, string AuthorName, string Text, DateTimeOffset CreatedAt, string ItemName, string ItemSlug);
+public sealed record PublicReview(int Rating, string AuthorName, string Text, DateTimeOffset CreatedAt, string ItemName, string ItemSlug, string ItemImage);
 
 // What the reviews box of an item shows: how many approved reviews, their average and how many of each star (Stars[0] is one star).
 public sealed record ReviewStats(int Count, double Average, IReadOnlyList<int> Stars)
@@ -88,11 +88,11 @@ public sealed class Reviews(PeekboxDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<PublicReview>> ForItemAsync(string slug, CancellationToken cancellationToken = default) =>
         await db.Reviews.AsNoTracking().Where(r => r.Status == ReviewStatus.Approved && r.Product!.Slug == slug)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(PerPage)
-            .Select(r => new PublicReview(r.Rating, r.AuthorName, r.Text, r.CreatedAt, r.Product!.Name, r.Product.Slug)).ToListAsync(cancellationToken);
+            .Select(r => new PublicReview(r.Rating, r.AuthorName, r.Text, r.CreatedAt, r.Product!.Name, r.Product.Slug, r.Product.ImagePath)).ToListAsync(cancellationToken);
 
     // The latest approved reviews of any item, for the home page strip.
     public async Task<IReadOnlyList<PublicReview>> LatestAsync(int take, CancellationToken cancellationToken = default) =>
         await db.Reviews.AsNoTracking().Where(r => r.Status == ReviewStatus.Approved)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(take)
-            .Select(r => new PublicReview(r.Rating, r.AuthorName, r.Text, r.CreatedAt, r.Product!.Name, r.Product.Slug)).ToListAsync(cancellationToken);
+            .Select(r => new PublicReview(r.Rating, r.AuthorName, r.Text, r.CreatedAt, r.Product!.Name, r.Product.Slug, r.Product.ImagePath)).ToListAsync(cancellationToken);
 }

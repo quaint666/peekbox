@@ -78,7 +78,7 @@ public class QueryCountTests(PeekboxFixture fixture, ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("/", false, 4)]
+    [InlineData("/", false, 5)]
     [InlineData("/builder", true, 20)]
     [InlineData("/builder/review", true, 6)]
     [InlineData("/items/tra-sen", true, 10)]

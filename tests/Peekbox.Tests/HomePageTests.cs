@@ -24,24 +24,60 @@ public class HomePageTests(PeekboxFixture fixture)
         Assert.Contains("<header class=\"site-header\">", html);
         Assert.Contains("<footer class=\"site-footer\">", html);
         var content = HomeContent.Load(HomeContent.FilePath);
-        Assert.Contains($"<h1 class=\"hero__title\">{content.Title}</h1>", html);
+        var title = Regex.Match(html, @"<h1 class=""hero__title"">([\s\S]*?)</h1>").Groups[1].Value;
+        Assert.Equal(content.TitleLines, Regex.Matches(title, @"<span>([^<]*?)\s*</span>").Select(m => m.Groups[1].Value));
         Assert.Contains(content.Lead, html);
+        Assert.DoesNotContain("style=", Regex.Match(html, @"<main[\s\S]*</main>").Value);   // the CSP forbids inline styles
     }
 
-    // Written out here on purpose: a test that read home.json or the database would agree with a typo in either.
-    // The count and the budget range are worked out from the hampers in the database (ReadyHampers.SummariesAsync).
-    private static readonly (string Accent, string Href, string Chip, string Name, string Photo, string Range, string Count)[] Cards =
+    // Written out on purpose: a test that read home.json would agree with a typo in it.
+    [Fact]
+    public async Task The_top_shows_one_hamper_open_with_a_numbered_line_and_dot_for_each_item()
+    {
+        var html = await GetHomeAsync();
+
+        var hero = Regex.Match(html, @"<section class=""hero"">[\s\S]*?</section>").Value;
+        Assert.Contains("<h2 class=\"slip__title\">Hộp Ấm Áp</h2>", hero);
+        Assert.Equal(["1", "2", "3", "4"], Regex.Matches(hero, @"<span class=""stage__number"">(\d)</span>").Select(m => m.Groups[1].Value));
+        Assert.Equal(["1", "2", "3", "4"], Regex.Matches(hero, @"<g class=""stage__dot"" data-hot=""(\d)"">").Select(m => m.Groups[1].Value));
+        Assert.Matches(@"<svg x=""30%"" y=""55%""", hero);
+        Assert.Contains("href=\"#hop-co-san\">Xem hộp Giáng sinh có sẵn</a>", hero);
+    }
+
+    // With no banner on, the season is the one named in home.json (Giáng sinh).
+    [Fact]
+    public async Task The_season_row_lists_the_seasons_hampers_and_links_to_their_page()
+    {
+        var html = await GetHomeAsync();
+
+        var section = Regex.Match(html, @"<section class=""home-section occasion--christmas"" id=""hop-co-san""[\s\S]*?</section>").Value;
+        Assert.Contains("Hộp Giáng sinh có sẵn</h2>", section);
+        Assert.Contains("href=\"/dip/giang-sinh\">Xem tất cả 15 hộp</a>", section);
+        Assert.Equal(15, Regex.Matches(section, @"<a class=""home-hamper__link"" href=""/hop/[^""]+").Count);
+    }
+
+    [Fact]
+    public async Task The_three_commitments_are_buttons_and_the_first_is_chosen()
+    {
+        var html = await GetHomeAsync();
+
+        Assert.Equal(["true", "false", "false"], Regex.Matches(html, @"data-point=""\d"" aria-pressed=""(\w+)""").Select(m => m.Groups[1].Value));
+        Assert.Equal(3, Regex.Matches(html, @"<img class=""commitments__shot[ \w-]*"" data-shot=""\d""").Count);
+    }
+
+    // Written out here on purpose (see above). The season's own occasion has its own row, so it has no card. The count is
+    // worked out from the hampers in the database (ReadyHampers.SummariesAsync).
+    private static readonly (string Accent, string Href, string Chip, string Name, string Photo, string Count)[] Cards =
     [
-        ("tet", "/dip/tet", "Mùa Tết 2027", "Tết", "/images/occasions/tet.webp", "300.000đ – 10 triệu", "25 hộp gợi ý"),
-        ("valentine", "/dip/valentine", "Ngày Valentine", "Valentine", "/images/occasions/valentine.webp", "300.000đ – 2 triệu", "15 hộp gợi ý"),
-        ("women", "/dip/phu-nu", "Ngày Phụ nữ", "8/3 và 20/10", "/images/occasions/8-3.webp", "300.000đ – 2 triệu", "15 hộp gợi ý"),
-        ("midautumn", "/dip/trung-thu", "Tết Trung thu", "Trung thu", "/images/occasions/trung-thu.webp", "300.000đ – 2 triệu", "15 hộp gợi ý"),
-        ("teachers", "/dip/20-11", "Ngày Nhà giáo Việt Nam", "20/11", "/images/occasions/20-11.webp", "300.000đ – 2 triệu", "15 hộp gợi ý"),
-        ("christmas", "/dip/giang-sinh", "Mùa Giáng sinh", "Giáng sinh", "/images/occasions/giang-sinh.webp", "300.000đ – 2 triệu", "15 hộp gợi ý"),
+        ("tet", "/dip/tet", "Mùa Tết 2027", "Tết", "/images/occasions/tet.webp", "25 hộp có sẵn"),
+        ("valentine", "/dip/valentine", "Ngày Valentine", "Valentine", "/images/occasions/valentine.webp", "15 hộp có sẵn"),
+        ("women", "/dip/phu-nu", "Ngày Phụ nữ", "8/3 và 20/10", "/images/occasions/8-3.webp", "15 hộp có sẵn"),
+        ("midautumn", "/dip/trung-thu", "Tết Trung thu", "Trung thu", "/images/occasions/trung-thu.webp", "15 hộp có sẵn"),
+        ("teachers", "/dip/20-11", "Ngày Nhà giáo Việt Nam", "20/11", "/images/occasions/20-11.webp", "15 hộp có sẵn"),
     ];
 
     [Fact]
-    public async Task Each_occasion_card_is_one_link_to_its_page_with_a_decorative_photo_the_chip_the_name_and_the_two_facts()
+    public async Task Each_occasion_card_is_one_link_to_its_page_with_a_decorative_photo_the_chip_the_name_and_the_count()
     {
         var html = await GetHomeAsync();
 
@@ -56,47 +92,9 @@ public class HomePageTests(PeekboxFixture fixture)
             Assert.Contains($"<span class=\"occasion__chip\">{Cards[i].Chip}</span>", card);
             Assert.Matches($@"<h3 class=""occasion__name""><span class=""occasion__dot"" aria-hidden=""true""></span>{Regex.Escape(Cards[i].Name)}</h3>", card);
             Assert.Matches($@"<span class=""occasion__go"" aria-hidden=""true"">\s*<svg", card);   // the arrow is decoration: the link's name is its text
-            Assert.Contains($"<strong>{Cards[i].Range}</strong>", card);
-            Assert.Contains($"{Cards[i].Count}</li>", card);
+            Assert.Contains($"<span class=\"occasion__count\">{Cards[i].Count}</span>", card);
             Assert.DoesNotContain("<a ", card);   // a link inside a link is not allowed
         }
-    }
-
-    // Written out on purpose (see the card test): the six accents in the order of the cards, the count for a phone and
-    // the names for a wide screen. The pill is not a list of three any more.
-    [Fact]
-    public async Task The_pill_has_one_dot_per_occasion_the_count_for_a_phone_and_the_names_for_a_wide_screen()
-    {
-        var html = await GetHomeAsync();
-
-        var pill = Regex.Match(html, @"<p class=""badge hero__badge"">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value;
-        var dots = Regex.Matches(pill, @"hero__dot hero__dot--(\w+)""").Select(m => m.Groups[1].Value);
-        Assert.Equal(["tet", "valentine", "women", "midautumn", "teachers", "christmas"], dots);
-        Assert.Contains("<span class=\"hero__pill-short\">6 dịp lễ trong năm</span>", pill);
-        Assert.Contains("<span class=\"hero__pill-long\">Tết · Valentine · 8/3 và 20/10 · Trung thu · 20/11 · Giáng sinh</span>", pill);
-    }
-
-    [Fact]
-    public async Task The_hero_is_a_photo_with_its_text_over_it_and_no_inline_style()
-    {
-        var html = await GetHomeAsync();
-        var content = HomeContent.Load(HomeContent.FilePath);
-
-        var hero = Regex.Match(html, @"<section class=""hero"">[\s\S]*?</section>").Value;
-        var photo = Regex.Match(hero, @"<img class=""hero__image"" src=""([^""]+)""[^>]*\salt=""([^""]*)""");
-        Assert.Equal("/images/hero.webp", BuilderItemsTests.Unfingerprinted(photo.Groups[1].Value));
-        Assert.Equal(content.ImageAlt, photo.Groups[2].Value);
-        Assert.Contains("<div class=\"container hero__inner\"><div class=\"hero__copy\">", Regex.Replace(hero, @">\s+<", "><"));
-        Assert.DoesNotContain("style=", hero);   // the CSP forbids inline styles
-    }
-
-    [Fact]
-    public async Task The_third_promise_is_the_shield_with_a_check()
-    {
-        var html = await GetHomeAsync();
-
-        var promises = Regex.Matches(html, @"<span class=""promise__icon"">\s*<svg class=""icon icon--(\S+?)""").Select(m => m.Groups[1].Value).ToList();
-        Assert.Equal(["eye", "wallet", "shield"], promises);
     }
 
     // The expected links are written out here on purpose. A test that read SiteLinks would agree with a typo in SiteLinks.
@@ -182,7 +180,7 @@ public class HomePageTests(PeekboxFixture fixture)
     {
         var html = await GetHomeAsync();
 
-        Assert.Contains("<section class=\"occasions\" id=\"cho-tung-dip\">", html);
+        Assert.Contains("<section class=\"home-section\" id=\"cho-tung-dip\"", html);
     }
 
     [Fact]
