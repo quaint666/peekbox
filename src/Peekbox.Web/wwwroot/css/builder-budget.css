@@ -16,7 +16,8 @@
 /* The quick amounts and the days: a chip is pressed when it is the one in use. */
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .chips > * { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); text-decoration: none; cursor: pointer; }
-.chips > [aria-pressed='true'] { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-primary-text); }
+/* Not bold: bold text is wider, so the pills after a ticked one would slide 2-3 px on every tick (the mockup had this). */
+.chips > [aria-pressed='true'] { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); box-shadow: inset 0 0 0 1px var(--color-primary-text); }
 .chips > :disabled { border-color: var(--color-border); opacity: 0.5; cursor: default; }
 @media (hover: hover) { .chips > :not(:disabled):hover { border-color: var(--color-primary-text); } }
 
@@ -36,6 +37,9 @@
 .calendar__grid button:disabled { background: none; color: var(--color-muted); opacity: 0.45; cursor: default; }
 .calendar__grid button[aria-pressed='true'] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 @media (hover: hover) { .calendar__grid button:not(:disabled):not([aria-pressed='true']):hover { background: var(--color-tint); } }
+/* High-contrast mode drops the tint, the outline and the colours, which would leave the ticked pill and day looking like
+   the rest: fill them with the system's "selected" colours. */
+@media (forced-colors: active) { .chips > [aria-pressed='true'], .calendar__grid button[aria-pressed='true'] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; } }
 
 .start__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) 28px; }
 .start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
