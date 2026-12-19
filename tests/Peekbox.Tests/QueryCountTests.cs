@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Peekbox.Web.Data;
+using Peekbox.Web.Services;
 using System.Data.Common;
 
 namespace Peekbox.Tests;
@@ -48,6 +49,8 @@ public class QueryCountTests(PeekboxFixture fixture, ITestOutputHelper output)
     private async Task<string> BoxAsync(int items)
     {
         var token = Guid.NewGuid().ToString("N");
+        // In date only: the cart writes a count for each item that is not, which this test would read as a query per item.
+        var lastDayTooSoon = TestDates.Delivery.AddDays(BuilderLimits.ShelfMarginDays);
         await fixture.WithDbAsync(async db =>
         {
             var hamper = new Hamper
@@ -55,7 +58,7 @@ public class QueryCountTests(PeekboxFixture fixture, ITestOutputHelper output)
                 Token = token, BudgetVnd = 5_000_000, DeliveryDate = TestDates.Delivery, PackagingId = "hard-bow",
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             };
-            foreach (var id in await db.Products.AsNoTracking().Where(p => p.Stock > 0).OrderBy(p => p.CategoryId).ThenBy(p => p.Id).Select(p => p.Id).Take(items).ToListAsync())
+            foreach (var id in await db.Products.AsNoTracking().Where(p => p.Stock > 0 && (p.ExpiryDate == null || p.ExpiryDate > lastDayTooSoon)).OrderBy(p => p.CategoryId).ThenBy(p => p.Id).Select(p => p.Id).Take(items).ToListAsync())
             {
                 hamper.Items.Add(new HamperItem { ProductId = id, Quantity = 1 });
             }
