@@ -72,8 +72,9 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/admin/logout` | `POST` | Sign out. Anyone |
 | `/blog` | `GET,HEAD` | The blog list (F52) |
 | `/blog/{slug}` | `GET,HEAD` | One blog post (F53) |
-| `/builder` | `GET,HEAD` | The builder: budget, items, packaging (F13 to F20) |
-| `/builder` | `POST` | Save the budget and the delivery date |
+| `/builder` | `GET,HEAD` | Step 1 of the builder: budget and delivery date (2026-12-19 redesign) |
+| `/builder` | `POST` | Save the budget and the delivery date (both needed), then go on to `/builder/chon-mon` |
+| `/builder/chon-mon` | `GET,HEAD` | Step 2: the items and packaging (F16 to F20, F33); without a saved budget and a date that can still be delivered, back to `/builder` |
 | `/builder/packaging` | `POST` | Choose the packaging |
 | `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it). `from=item&on=<slug>`: come back to that item's page at "Hay đi cùng" (an unknown `on` is ignored) |
 | `/builder/review` | `GET,HEAD` | Review the box before checkout |

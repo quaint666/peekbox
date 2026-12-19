@@ -55,7 +55,7 @@ public class AdminDeliverySheetTests(PeekboxFixture fixture)
         var morning = await OrderAsync(fixture, day, window: DeliveryWindow.Morning, recipient: "Sáng Một");
         var evening = await OrderAsync(fixture, day, window: DeliveryWindow.Evening, recipient: "Tối Ba");
         await OrderAsync(fixture, day, status: OrderStatus.Cancelled, recipient: "Đã Huỷ");
-        await OrderAsync(fixture, day.AddDays(1), recipient: "Ngày Khác");
+        await OrderAsync(fixture, AdminOrdersKit.Day(), recipient: "Ngày Khác");   // a day of its own: day + 1 can be the next test's day
 
         var page = await (await SignedInAsync()).PageAsync(Sheet(day));
 

@@ -41,6 +41,7 @@ builder.Host.UseDefaultServiceProvider(options =>
 
 // Page text from content/data/, read once at start; a missing or broken file stops the app.
 builder.Services.AddSingleton(HomeContent.Load(HomeContent.FilePath));
+builder.Services.AddSingleton(BuilderContent.Load(BuilderContent.FilePath));
 builder.Services.AddSingleton(BlogPosts.Load(BlogPosts.FolderPath));
 builder.Services.AddSingleton(AboutContent.Load(AboutContent.FilePath));
 builder.Services.AddSingleton(LegalContent.Load(LegalContent.FolderPath));

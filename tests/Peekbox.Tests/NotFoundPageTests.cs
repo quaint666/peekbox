@@ -41,7 +41,7 @@ public class NotFoundPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_address_with_a_value_that_cannot_be_read_gets_the_same_page()
     {
-        var response = await fixture.Client().GetAsync("/builder?inDate=abc", TestContext.Current.CancellationToken);
+        var response = await fixture.Client().GetAsync("/builder/chon-mon?inDate=abc", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("Yêu cầu không hợp lệ", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

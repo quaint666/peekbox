@@ -1,0 +1,22 @@
+@inject Peekbox.Web.Content.BuilderContent Text
+@model int
+@* The three steps of the builder (2026-12-19 mockup): a step already done has a tick and is a link back to it; the
+   current one is marked; the next ones are plain. The model is the index of the current step: 0 budget, 1 items, 2 review. *@
+@{
+    var to = new[] { SiteLinks.Builder.Href, SiteLinks.BuilderItemsPath, SiteLinks.ReviewPath };
+}
+<nav class="steps" aria-label="@Text.StepsLabel">
+    <ol class="steps__list">
+        @for (var i = 0; i < Text.Steps.Count; i++)
+        {
+            if (i < Model)
+            {
+                <li class="steps__step is-done"><a href="@to[i]" aria-label="@string.Format(Text.StepDone, Text.Steps[i])"><i aria-hidden="true">✓</i>@Text.Steps[i]</a></li>
+            }
+            else
+            {
+                <li class="steps__step@(i == Model ? " is-current" : "")"><span aria-current="@(i == Model ? "step" : null)"><i>@(i + 1)</i>@Text.Steps[i]</span></li>
+            }
+        }
+    </ol>
+</nav>

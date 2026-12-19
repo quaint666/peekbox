@@ -47,7 +47,7 @@ public class CartTests(PeekboxFixture fixture)
         {
             if (_formToken.Length == 0)
             {
-                await PageAsync("/builder");
+                await PageAsync("/builder/chon-mon");
             }
 
             fields ??= [];
@@ -143,7 +143,7 @@ public class CartTests(PeekboxFixture fixture)
 
         Assert.Contains("aria-label=\"Giỏ hàng, 1 hộp\" aria-current=\"page\"", CartLink(html));
         Assert.Contains("<p class=\"cart-box__meta meta\">Giao ngày 15/01/2027 · Hộp cứng có nơ · Ngân sách 500.000đ</p>", html);
-        Assert.Contains("<a class=\"btn btn--outline\" href=\"/builder#chon-mon\">Sửa hộp</a>", html);
+        Assert.Contains("<a class=\"btn btn--outline\" href=\"/builder/chon-mon#chon-mon\">Sửa hộp</a>", html);
         Assert.Contains("<button type=\"button\" class=\"btn btn--outline cart-box__clear\" popovertarget=\"xoa-hop\">Xóa hộp</button>", html);
         Assert.Contains("<p class=\"review-line__name\">Trà sen</p>", html);
         Assert.Contains("<p class=\"review-line__name\">Mứt gừng</p>", html);
@@ -153,7 +153,7 @@ public class CartTests(PeekboxFixture fixture)
         Assert.Contains("<img class=\"review-packaging__img\" src=\"/images/packaging/", pack);
         Assert.Contains("<p class=\"review-packaging__name\">Hộp cứng có nơ</p>", pack);
         Assert.Contains("<p class=\"review-packaging__fee\">40.000đ</p>", pack);
-        Assert.Contains("href=\"/builder#dong-goi\"", pack);
+        Assert.Contains("href=\"/builder/chon-mon#dong-goi\"", pack);
         Assert.DoesNotContain("Bỏ món này", html);
 
         var summary = Summary(html);

@@ -30,6 +30,7 @@ public static class Icons
         ["search"] = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-3.5-3.5",
         ["lock"] = "M6 11h12v10H6z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11",
         // The item page (mockup 03): the fact chips, the in-date notice and the three promises.
+        ["calendar-plain"] = "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4",   // the builder's date box (2026-12-19 mockup)
         ["calendar"] = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M8 3v4 M16 3v4 M3 10h18",
         ["pin"] = "M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
         ["weight"] = "M6 8h12l2 12H4L6 8z M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",

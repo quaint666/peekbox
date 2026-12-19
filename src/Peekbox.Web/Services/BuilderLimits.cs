@@ -30,6 +30,9 @@ public sealed class BuilderLimits
 
     public const string DateFormat = "yyyy-MM-dd";   // what <input type="date"> sends and expects
 
+    // What a visitor types in the builder's date box (2026-12-19 redesign): day/month/year, one or two digits for the day and the month.
+    public const string TypedFormat = "d/M/yyyy";
+
     public DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(VietnamOffset).DateTime);
 
     // The first delivery day (wave 4a): the days ahead of the delivery rule, one more once the time of day of the rule has passed in
@@ -92,16 +95,17 @@ public sealed class BuilderLimits
             : BudgetProblem.Invalid;
     }
 
-    // An empty date is fine (it is optional until the visitor continues to packaging): date is null and there is no problem.
+    // Step 1 needs a date: an empty one is Invalid, the same as a wrong one (decision 2026-12-19, so the server and the
+    // browser check agree). A hamper can still have no date when "Dùng hộp này" made it; that path does not come here.
     public DateProblem ParseDate(string? text, out DateOnly? date)
     {
         date = null;
         if (string.IsNullOrWhiteSpace(text))
         {
-            return DateProblem.None;
+            return DateProblem.Invalid;
         }
 
-        if (!DateOnly.TryParseExact(text.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        if (!DateOnly.TryParseExact(text.Trim(), [DateFormat, TypedFormat], CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
         {
             return DateProblem.Invalid;
         }

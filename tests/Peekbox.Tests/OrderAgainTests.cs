@@ -32,9 +32,9 @@ public class OrderAgainTests(PeekboxFixture fixture)
             Assert.Equal("/builder", response.Headers.Location?.OriginalString);   // no delivery date yet: step 1, to pick one
 
             var builder = await visitor.PageAsync("/builder");
-            Assert.Matches(@"Đã thêm 2 món từ hộp “Đơn PEEK\d{6}”", builder);
+            Assert.Matches(@"Đã thêm 2 món từ Đơn PEEK\d{6}\. Chọn ngày giao để tiếp tục\.", builder);
             var box = await visitor.PageAsync("/builder");   // the note is shown once; the box itself stays
-            Assert.DoesNotContain("Đã thêm 2 món từ hộp", box);
+            Assert.DoesNotContain("Đã thêm 2 món từ", box);
             var hamper = await fixture.WithDbAsync(db => db.Hampers.AsNoTracking().Include(h => h.Items).ThenInclude(i => i.Product).SingleAsync(h => h.Token == TokenOf(visitor)));
             Assert.Equal("hard-bow", hamper.PackagingId);
             Assert.Equal([("tra-sen", 2)], hamper.Items.Select(i => (i.Product!.Slug, i.Quantity)).ToList());
@@ -64,11 +64,11 @@ public class OrderAgainTests(PeekboxFixture fixture)
 
             var response = await visitor.PostAsync(Again(token), []);   // without replace: back to the order page, nothing changed
             Assert.Equal(Order(token), response.Headers.Location?.OriginalString);
-            Assert.Contains("tra-lai", await visitor.PageAsync("/builder"));
-            Assert.DoesNotContain("Đã thêm 2 món", await visitor.PageAsync("/builder"));
+            Assert.Contains("tra-lai", await visitor.PageAsync("/builder/chon-mon"));
+            Assert.DoesNotContain("Đã thêm 2 món", await visitor.PageAsync("/builder/chon-mon"));
 
             response = await visitor.PostAsync(Again(token), new() { ["replace"] = "true" });
-            Assert.Equal("/builder#chon-mon", response.Headers.Location?.OriginalString);   // the date was kept, so the items are open
+            Assert.Equal("/builder/chon-mon#chon-mon", response.Headers.Location?.OriginalString);   // the date was kept, so the items are open
             var hamper = await fixture.WithDbAsync(db => db.Hampers.AsNoTracking().Include(h => h.Items).ThenInclude(i => i.Product).SingleAsync(h => h.Token == TokenOf(visitor)));
             Assert.Equal([("tra-sen", 2)], hamper.Items.Select(i => (i.Product!.Slug, i.Quantity)).ToList());
             Assert.Equal(Delivery, hamper.DeliveryDate);   // kept

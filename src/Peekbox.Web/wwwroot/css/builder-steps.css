@@ -1,0 +1,26 @@
+/* BUILDER, every step: the page frame and the strip of the three steps (2026-12-19 mockup). */
+
+/* The mockup leaves 88 px above the footer (56 px on a phone); the footer already brings --space-6. */
+.builder-page { padding-bottom: 56px; line-height: 1.5; }   /* the mockup sets 1.5 where the site sets 1.6 */
+/* The mockup's content is 1320 px wide with 20 px at each side on every screen (the site's container has 16 or 32). */
+.container.wide.builder-page { max-width: 1360px; padding-inline: 20px; }
+:where(.builder-page) :is(h1, h2, h3, p) { margin: 0; }
+:where(.builder-page) h1:focus { outline: none; }
+
+/* Done steps are links back with a tick, the current one is bold; each sits on a 3 px line. */
+.steps__list { display: flex; justify-content: center; gap: var(--space-3); margin: 0; padding: var(--space-5) 0 0; list-style: none; }
+.steps__step { flex: 0 1 240px; }
+.steps__step > * { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap-min); padding: 0 2px; border-bottom: 3px solid var(--color-border); color: var(--color-muted); text-align: left; text-decoration: none; }
+.steps__step i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--color-border-soft); font-size: var(--text-sm); font-style: normal; font-weight: 600; }
+.steps__step.is-done > *, .steps__step.is-current > * { border-color: var(--color-primary); color: var(--color-text); }
+.steps__step.is-current > * { font-weight: 600; }
+.steps__step.is-done i, .steps__step.is-current i { background: var(--color-primary); color: var(--color-on-primary); }
+@media (hover: hover) { .steps__step.is-done a:hover { color: var(--color-primary-text); } }
+
+@media (max-width: 860px) {
+  .builder-page { padding-bottom: 24px; }
+  .steps__list { gap: 6px; padding-top: var(--space-3); }
+  .steps__step { flex: 1; }
+  .steps__step > * { gap: 6px; font-size: var(--text-sm); }
+  .steps__step i { width: 22px; height: 22px; }
+}

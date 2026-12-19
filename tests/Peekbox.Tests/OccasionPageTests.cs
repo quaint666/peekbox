@@ -165,19 +165,19 @@ public class OccasionPageTests(PeekboxFixture fixture)
         await visitor.PageAsync("/dip/tet");
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/builder#chon-mon", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon#chon-mon", response.Headers.Location?.OriginalString);
 
         var count = (await HamperAsync(Token(response))).Items.Sum(l => l.Quantity);
-        var first = await visitor.PageAsync("/builder");
+        var first = await visitor.PageAsync("/builder/chon-mon");
         Assert.Contains($"Đã thêm {count} món từ hộp “Hộp Sum Vầy”.", first);
         Assert.Contains("Bạn có thể sửa tiếp bên dưới.", first);
         Assert.DoesNotContain("deliveryDate\" autofocus", first);
         // Shown once: a second visit to the builder does not repeat it.
-        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder"));
+        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder/chon-mon"));
     }
 
     [Fact]
-    public async Task With_no_delivery_date_saved_the_notice_names_the_budget_taken_and_asks_for_the_date()
+    public async Task With_no_delivery_date_saved_step_1_says_what_was_added_shows_the_budget_taken_and_asks_for_the_date()
     {
         var visitor = NewVisitor();
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
@@ -185,20 +185,21 @@ public class OccasionPageTests(PeekboxFixture fixture)
 
         var count = (await HamperAsync(Token(response))).Items.Sum(l => l.Quantity);
         var html = await visitor.PageAsync("/builder");
-        Assert.Contains($"Đã thêm {count} món từ hộp “Hộp Sum Vầy”.", html);
-        // The budget came from the hamper; the date is what is missing, and its field has the cursor.
-        Assert.Contains("Ngân sách lấy từ hộp: 500.000đ. Chọn ngày giao hàng rồi bấm Lưu để xem và sửa các món.", html);
-        Assert.Matches(@"<input class=""input"" id=""delivery-date"" name=""deliveryDate"" autofocus", html);
+        // Step 1 (builder.json used_note, decision 2026-12-19): what was added, and that the date is what is missing.
+        Assert.Contains($"<p class=\"ok-note\" role=\"status\">Đã thêm {count} món từ Hộp Sum Vầy. Chọn ngày giao để tiếp tục.</p>", html);
+        Assert.Contains("id=\"budget\" name=\"budget\" inputmode=\"numeric\" autocomplete=\"off\" aria-describedby=\"budget-error\" value=\"500.000đ\"", html);   // the budget came from the hamper
+        // The date is what is missing, so its box has the cursor (decision 2026-12-19, as main's builder did).
+        Assert.Contains("aria-describedby=\"date-error\" value=\"\" autofocus=\"autofocus\"", html);
     }
 
     [Fact]
     public async Task A_hamper_that_was_not_used_leaves_no_notice_on_the_builder()
     {
         var visitor = await VisitorWithBoxAsync("300000");
-        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder"));
+        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder/chon-mon"));
         // Left alone (the question is still to be answered), so nothing was added either.
         await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
-        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder"));
+        Assert.DoesNotContain("Đã thêm", await visitor.PageAsync("/builder/chon-mon"));
     }
 
     [Fact]
@@ -250,7 +251,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var visitor = await VisitorWithBoxAsync("300000");
         var token = Token(await visitor.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Iso(TestDates.Delivery) }));
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet", ["replace"] = "true" });
-        Assert.Equal("/builder#chon-mon", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon#chon-mon", response.Headers.Location?.OriginalString);
 
         var hamper = await HamperAsync(token);
         Assert.Equal(["hat-dieu-rang-muoi", "mut-gung", "tra-sen"], hamper.Items.Select(l => l.Product!.Slug).Order());
@@ -269,6 +270,18 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var hamper = await HamperAsync(token);
         Assert.Equal(20_000_000, hamper.BudgetVnd);
         Assert.Equal(2, hamper.Items.Single(l => l.Product!.Slug == "yen-sao-100g").Quantity);
+    }
+
+    // Decision 2026-12-19 (builder mockup app.js line 158): sum-vay costs 460.000đ in all (its tier is 500.000đ). A budget of
+    // 480.000đ already holds it, so it is kept as typed, not raised to the tier.
+    [Fact]
+    public async Task A_budget_the_hamper_fits_in_is_kept_even_under_the_hamper_tier()
+    {
+        var visitor = await VisitorWithBoxAsync("480000");
+        var token = Token(await visitor.PostAsync("/builder", new() { ["budget"] = "480000", ["deliveryDate"] = Iso(TestDates.Delivery) }));
+        await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet", ["replace"] = "true" });
+
+        Assert.Equal(480_000, (await HamperAsync(token)).BudgetVnd);
     }
 
     [Fact]

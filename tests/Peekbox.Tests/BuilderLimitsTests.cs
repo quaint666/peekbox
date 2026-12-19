@@ -79,8 +79,9 @@ public class BuilderLimitsTests
     [InlineData("2026-11-16", DateProblem.None)]       // tomorrow: the first allowed day
     [InlineData("2027-11-15", DateProblem.None)]       // exactly one year ahead: the last allowed day
     [InlineData("2027-11-16", DateProblem.TooLate)]
-    [InlineData("15/01/2027", DateProblem.Invalid)]    // not the format the date field sends
     [InlineData("2026-13-45", DateProblem.Invalid)]
+    [InlineData("31/02/2027", DateProblem.Invalid)]    // typed, but no such day
+    [InlineData("1/2027", DateProblem.Invalid)]
     [InlineData("tomorrow", DateProblem.Invalid)]
     public void The_date_must_be_between_tomorrow_and_one_year_from_today(string text, DateProblem expected)
     {
@@ -89,12 +90,23 @@ public class BuilderLimitsTests
     }
 
     [Theory]
+    [InlineData("16/11/2026", "2026-11-16")]   // typed in the builder's date box: day/month/year
+    [InlineData("5/1/2027", "2027-01-05")]
+    [InlineData("14/11/2026", null)]           // yesterday, typed
+    public void A_date_typed_as_day_month_year_is_read_by_the_same_rules(string text, string? expected)
+    {
+        var problem = LimitsAt("2026-11-15T03:00:00Z").ParseDate(text, out var date);
+        Assert.Equal(expected is null ? DateProblem.TooEarly : DateProblem.None, problem);
+        Assert.Equal(expected is null ? null : DateOnly.ParseExact(expected, "yyyy-MM-dd"), date);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void An_empty_date_is_allowed_and_means_no_date_yet(string? text)
+    public void An_empty_date_is_refused_because_step_1_needs_a_date(string? text)
     {
-        Assert.Equal(DateProblem.None, LimitsAt("2026-11-15T03:00:00Z").ParseDate(text, out var date));
+        Assert.Equal(DateProblem.Invalid, LimitsAt("2026-11-15T03:00:00Z").ParseDate(text, out var date));
         Assert.Null(date);
     }
 

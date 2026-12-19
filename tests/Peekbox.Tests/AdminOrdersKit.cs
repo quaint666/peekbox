@@ -10,8 +10,10 @@ internal static class AdminOrdersKit
 {
     private static int _next;
 
-    // A delivery day of its own for each test, far from the days other tests use, so lists do not meet.
-    public static DateOnly Day() => TestDates.TodayInVietnam.AddDays(200 + Interlocked.Increment(ref _next));
+    // A delivery day of its own for each test, far from the days other tests use (none goes past today + 100), so lists
+    // do not meet. It stays within the year the admin accepts (AdminDeliveryRules: "Ngày phải từ hôm nay đến một năm
+    // tới"): from 200, a full run went past it at the 166th day and the cutoff tests that came later failed (2026-12-19).
+    public static DateOnly Day() => TestDates.TodayInVietnam.AddDays(100 + Interlocked.Increment(ref _next));
 
     public static async Task<int> OrderAsync(
         PeekboxFixture fixture, DateOnly day, OrderStatus status = OrderStatus.New, PaymentMethod method = PaymentMethod.ZaloPay,

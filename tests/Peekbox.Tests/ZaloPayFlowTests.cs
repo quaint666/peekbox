@@ -733,6 +733,11 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
         Assert.Equal(OrderStatus.New, (await AdminOrdersKit.ReloadAsync(fixture, fortyFive)).Status);
         Assert.Equal(OrderStatus.Cancelled, (await AdminOrdersKit.ReloadAsync(fixture, seventy)).Status);
         Assert.Equal(3600, Assert.Single(new[] { app.Services.GetRequiredService<PaymentSettings>().UnpaidHold.TotalSeconds }));
+
+        // The 45-minute order is past the usual 30-minute hold: left open, the next app to start would cancel it and put
+        // its items back, and a test counting the stock then would see two more (found 2026-12-19, when the shuffled
+        // order ran the checkout test right after this one).
+        await fixture.WithDbAsync(db => db.Orders.Where(o => o.Id == fortyFive).ExecuteDeleteAsync());
     }
 
     [Fact]

@@ -6,7 +6,7 @@
     ViewData["Title"] = item.Name;
     ViewData["Nav"] = SiteLinks.Builder.Key;
     ViewData["Description"] = item.Description;
-    var categoryLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.Builder.Href, "category", item.CategoryId) + Anchors.Link(Anchors.Items);
+    var categoryLink = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.BuilderItemsPath, "category", item.CategoryId) + Anchors.Link(Anchors.Items);
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Builder), Crumbs.To(item.CategoryName, categoryLink), Crumbs.Here(item.Name));
     var origin = Context.RequestServices.GetRequiredService<Peekbox.Web.Services.SiteAddress>().Origin(Context.Request);
     var shareUrl = origin + SiteLinks.Item(item.Slug);

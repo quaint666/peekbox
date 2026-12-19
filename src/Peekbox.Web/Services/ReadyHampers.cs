@@ -40,12 +40,6 @@ public sealed class ReadyHampers(PeekboxDbContext db)
         return new OccasionPage(occasion, groups);
     }
 
-    // The hampers whose "for whom" label is one of these (a WhoForGroup), cheapest first, at most `perBudget` of each budget so that a group of
-    // twenty-five does not bury the higher budgets (the file's own order picks which).
-    public async Task<IReadOnlyList<ReadyHamperCard>> ForWhomAsync(IReadOnlyCollection<string> labels, int perBudget, CancellationToken cancellationToken = default) =>
-        (await CardsAsync(db.ReadyHampers.Where(h => labels.Contains(h.ForWhom)), cancellationToken))
-            .GroupBy(c => c.BudgetVnd).SelectMany(g => g.Take(perBudget)).ToList();
-
     // What the home page draws, in one read: the season's hampers (cheapest first) and the one hamper shown open, which
     // need not be of that season. Featured is null if there is no such hamper.
     public async Task<HomeHampers> ForHomeAsync(string occasionId, string featuredSlug, CancellationToken cancellationToken = default)
@@ -120,4 +114,10 @@ public sealed record ReadyHamperCard(
 
     // Items the shop has fewer of than the hamper needs: the card stays listed, its button off, with the reason.
     public IReadOnlyList<ReadyHamperLine> SoldOut => Lines.Where(l => l.Stock < l.Quantity).ToList();
+
+    // The budget after "Dùng hộp này" (decision 2026-12-19, as the builder mockup's app.js line 158): a budget the hamper's total
+    // (goods and packaging) fits in is kept as the visitor typed it; a lower one, or none yet (0), goes up to the first budget tier
+    // that holds the total. ReadyHamperTests keeps every total at or under the hamper's own tier, so the last fallback is not met.
+    public long BudgetAfterUse(long currentVnd) =>
+        Quote.TotalVnd <= currentVnd ? currentVnd : BudgetTiers.All.FirstOrDefault(t => t >= Quote.TotalVnd, BudgetVnd);
 }

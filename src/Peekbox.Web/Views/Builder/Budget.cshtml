@@ -1,0 +1,100 @@
+@using System.Globalization
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model BudgetPage
+@{
+    var t = Text.Budget;
+    ViewData["Title"] = SiteLinks.Builder.Label;
+    ViewData["Nav"] = SiteLinks.Builder.Key;
+    ViewData["FullWidth"] = true;
+
+    // The words come from builder.json; the controller only says which problem it found.
+    var budgetError = Model.BudgetProblem == BudgetProblem.Invalid ? t.BudgetError : "";
+    var dateError = Model.DateProblem switch
+    {
+        DateProblem.Invalid => t.DateInvalid,
+        DateProblem.TooEarly => t.DateTooEarly,
+        DateProblem.TooLate => t.DateTooLate,
+        _ => "",
+    };
+
+    // "Thứ Hai 21/12"; a day of another year keeps its year (21/12/2027).
+    string DayName(DateOnly d) => $"{t.Weekdays[(int)d.DayOfWeek]} {(d.Year == Model.Today.Year ? d.ToString("dd/MM", CultureInfo.InvariantCulture) : VnDate.Day(d))}";
+    string Iso(DateOnly d) => d.ToString(BuilderLimits.DateFormat, CultureInfo.InvariantCulture);
+
+    // The amount in the field and the day in the date box mark their chip (a value that is no chip marks none, and
+    // the date box then marks "Ngày khác").
+    var budgetShown = Model.ShownBudgetVnd;
+    var dateShown = Model.ShownDate;
+    var otherDay = dateError != "" || (dateShown is { } shownDay && !Model.Days.Any(d => d.Date == shownDay));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/builder-steps.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/builder-budget.css" asp-append-version="true">
+}
+
+@section Scripts {
+    <script type="module" src="~/js/builder-budget.js" asp-append-version="true"></script>
+}
+
+<div class="container wide builder-page">
+    <partial name="_Steps" model="0" />
+
+    <form class="start" id="budget-form" method="post" action="@SiteLinks.BuilderPath" asp-antiforgery="true" novalidate
+          data-earliest="@Iso(Model.Earliest)" data-latest="@Iso(Model.Latest)" data-today="@Iso(Model.Today)"
+          data-error-budget="@t.BudgetError" data-error-invalid="@t.DateInvalid" data-error-early="@t.DateTooEarly" data-error-late="@t.DateTooLate"
+          data-month="@t.CalendarMonth" data-weekdays="@string.Join(',', t.WeekdaysShort)" data-days="@string.Join(',', t.Weekdays)">
+        <h1 class="start__title" tabindex="-1">@t.Title</h1>
+        <p class="start__lead">@t.Lead</p>
+
+        @if (Model.UsedHamper is { } used)
+        {
+            <p class="ok-note" role="status">@string.Format(t.UsedNote, used.Count, used.Name)</p>
+        }
+
+        <div class="start__q">
+            <label class="start__label" for="budget">@t.BudgetLabel</label>
+            <input class="start__input" id="budget" name="budget" inputmode="numeric" autocomplete="off" aria-describedby="budget-error" value="@Model.BudgetText" aria-invalid="@(budgetError == "" ? null : "true")">
+            <p class="start__note">@t.BudgetNote</p>
+            <p class="start__error" id="budget-error" role="alert">@budgetError</p>
+            <div class="chips" id="amounts" role="group" aria-label="@t.AmountsLabel">
+                @foreach (var amount in BudgetTiers.All)
+                {
+                    <button type="button" data-amount="@amount" aria-pressed="@(amount == budgetShown ? "true" : "false")">@Vnd.Short(amount)</button>
+                }
+            </div>
+        </div>
+
+        <div class="start__q">
+            <label class="start__label" for="delivery-date">@t.DateLabel</label>
+            <div class="date-box" id="date-box">
+                <input class="start__input" id="delivery-date" name="deliveryDate" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="@t.DatePlaceholder" aria-describedby="date-error" value="@Model.DateText" aria-invalid="@(dateError == "" ? null : "true")" autofocus="@(Model.UsedHamper is not null && Model.DateText == "")">
+                <button type="button" class="icon-btn date-box__open" data-calendar aria-label="@t.CalendarOpen" aria-expanded="false" aria-controls="calendar"><partial name="_Icon" model='"calendar-plain"' /></button>
+                <div class="calendar" id="calendar" role="group" aria-label="@t.CalendarLabel" data-previous="@t.CalendarPrevious" data-next="@t.CalendarNext" hidden></div>
+            </div>
+            <p class="start__error" id="date-error" role="alert">@dateError</p>
+            <div class="chips" id="days" role="group" aria-label="@t.DaysLabel">
+                @foreach (var day in Model.Days)
+                {
+                    if (day.Free)
+                    {
+                        <button type="button" data-day="@Iso(day.Date)" aria-pressed="@(!otherDay && day.Date == dateShown ? "true" : "false")">@DayName(day.Date)</button>
+                    }
+                    else
+                    {
+                        <button type="button" disabled>@DayName(day.Date)@t.FullSuffix</button>
+                    }
+                }
+                <button type="button" data-day="other" aria-pressed="@(otherDay ? "true" : "false")">@t.OtherDay</button>
+            </div>
+            <p class="start__note">@t.FullNote</p>
+        </div>
+
+        <div class="start__q start__acts">
+            <button class="btn btn--primary start__go" type="submit">@t.Submit</button>
+            <a class="start__link" href="@SiteLinks.Occasion(Model.ReadyOccasion)">@t.ReadyLink</a>
+        </div>
+    </form>
+</div>

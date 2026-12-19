@@ -34,7 +34,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
 
     private async Task<string> PageAsync(string? token, string query = "")
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/builder" + query);
+        var request = new HttpRequestMessage(HttpMethod.Get, "/builder/chon-mon" + query);
         if (token is not null)
         {
             request.Headers.Add("Cookie", $"{HamperCookie.Name}={token}");
@@ -44,6 +44,32 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
     }
+
+    // Step 2 when its items cannot be chosen yet (no hamper, no date, or a date that has passed): the answer is a
+    // redirect to step 1, and step 1 as it then shows.
+    private async Task<string> SentToStep1Async(string? token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/builder/chon-mon");
+        if (token is not null)
+        {
+            request.Headers.Add("Cookie", $"{HamperCookie.Name}={token}");
+        }
+
+        var noRedirect = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        var response = await noRedirect.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/builder", response.Headers.Location?.OriginalString);
+
+        var step1 = new HttpRequestMessage(HttpMethod.Get, "/builder");
+        if (token is not null)
+        {
+            step1.Headers.Add("Cookie", $"{HamperCookie.Name}={token}");
+        }
+
+        return WebUtility.HtmlDecode(await (await noRedirect.SendAsync(step1)).Content.ReadAsStringAsync());
+    }
+
+    private static string Step1Current => "<li class=\"steps__step is-current\"><span aria-current=\"step\"><i>1</i>";
 
     private static List<string> CardNames(string html) =>
         Regex.Matches(html, @"<h3 class=""item-card__name""><a class=""item-card__link"" href=""[^""]*"">([^<]*)</a></h3>").Select(m => m.Groups[1].Value).ToList();
@@ -61,22 +87,27 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task Without_a_saved_hamper_only_the_lock_note_shows_and_step_1_is_current()
+    public async Task Without_a_saved_hamper_step_2_sends_the_visitor_to_step_1_with_empty_fields()
     {
-        var html = await PageAsync(token: null);
+        var html = await SentToStep1Async(token: null);
 
-        Assert.Contains("Nhập ngân sách và ngày giao hàng rồi bấm <strong>Lưu</strong> để mở bước chọn món và đóng gói.", html);
+        Assert.Contains(Step1Current, html);
+        Assert.Contains("aria-describedby=\"budget-error\" value=\"\"", html);
+        Assert.Contains("aria-describedby=\"date-error\" value=\"\"", html);
         Assert.Empty(CardNames(html));
         Assert.DoesNotContain("item-filters", html);
-        Assert.Equal("1", CurrentStep(html));
     }
 
+    // A hamper with no date, as "Dùng hộp này" makes it: step 1 shows its budget and asks for the date, with no warning.
     [Fact]
     public async Task A_saved_budget_without_a_date_keeps_the_items_locked()
     {
-        var html = await PageAsync(await SavedHamperAsync(deliveryDate: null));
+        var html = await SentToStep1Async(await SavedHamperAsync(deliveryDate: null));
 
-        Assert.Contains("class=\"lock-note\"", html);
+        Assert.Contains(Step1Current, html);
+        Assert.Contains("aria-describedby=\"budget-error\" value=\"500.000đ\"", html);
+        Assert.Contains("aria-describedby=\"date-error\" value=\"\"", html);
+        Assert.Contains("<p class=\"start__error\" id=\"date-error\" role=\"alert\"></p>", html);
         Assert.Empty(CardNames(html));
     }
 
@@ -91,7 +122,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.DoesNotContain("Bánh quy bơ", names);
         Assert.DoesNotContain("Kẹo lạc", names);
         Assert.Contains("Hiện 123 món trong 11 danh mục. 2 món hết hạn trước ngày giao đang được ẩn.", html);
-        Assert.Matches(@"<a href=""/builder\?inDate=false#chon-mon"">Hiện cả 2 món</a>", html);
+        Assert.Matches(@"<a href=""/builder/chon-mon\?inDate=false#chon-mon"">Hiện cả 2 món</a>", html);
         Assert.Contains("Chỉ món đủ hạn cho ngày giao <strong>15/01/2027</strong>", html);
         // Trà sen, 31/12/2027: "Đủ hạn" on its photo, the month on one line under the name (H, 2026-11-17).
         var traSen = Regex.Match(html, @"id=""mon-tra-sen"">[\s\S]*?</li>").Value;
@@ -134,20 +165,20 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.Equal(["Tất cả", "Bánh", "Trà và cà phê", "Hạt và trái cây sấy", "Mứt và kẹo", "Mật ong và đặc sản", "Socola", "Sức khỏe",
             "Đặc sản mặn", "Nhu yếu phẩm Tết", "Đồ uống", "Quà không phải đồ ăn"], tiles.Select(t => t.Label));
         Assert.True(tiles[0].Current);
-        Assert.Equal(("/builder#chon-mon", "125"), (tiles[0].Href, tiles[0].Count));
-        Assert.Equal(("/builder?category=banh#chon-mon", "18"), (tiles[1].Href, tiles[1].Count));
+        Assert.Equal(("/builder/chon-mon#chon-mon", "125"), (tiles[0].Href, tiles[0].Count));
+        Assert.Equal(("/builder/chon-mon?category=banh#chon-mon", "18"), (tiles[1].Href, tiles[1].Count));
         Assert.Contains("<span id=\"danh-muc-gia-tri\">Tất cả</span>", all);
 
         // Bánh in date for 15/01/2027: Bánh quy bơ (10/01) is out; the other seventeen are in.
         var banh = await PageAsync(token, "?category=banh");
         Assert.Equal(new[] { "Bánh cốm", "Bánh đậu xanh", "Bánh gừng", "Bánh in", "Bánh ngói hạnh nhân", "Bánh pía mini", "Bánh quy bơ hộp thiếc", "Bánh quy yến mạch", "Bánh trung thu nướng thập cẩm", "Bánh trung thu hạt sen trứng muối", "Bánh trung thu dẻo trà xanh", "Bánh trung thu chay hạt", "Bánh trung thu tuyết xoài", "Bánh quy gừng Giáng sinh", "Bánh trái cây Giáng sinh", "Bánh quy phủ socola", "Bánh quy trái tim" }.Order(StringComparer.Ordinal), CardNames(banh).Order(StringComparer.Ordinal));
         Assert.Contains("Bánh: hiện 17 món. 1 món hết hạn trước ngày giao đang được ẩn.", banh);
-        Assert.Contains("<a class=\"picker-tile\" href=\"/builder?category=banh#chon-mon\" aria-current=\"true\">", banh);
+        Assert.Contains("<a class=\"picker-tile\" href=\"/builder/chon-mon?category=banh#chon-mon\" aria-current=\"true\">", banh);
         Assert.Contains("<span id=\"danh-muc-gia-tri\">Bánh</span>", banh);
         // The chosen name is on one line (an ellipsis when it is long, builder.css) and the whole name is the button's title.
         Assert.Contains("<button type=\"button\" class=\"category-control__open\" title=\"Bánh\" popovertarget=\"danh-muc\"", banh);
-        Assert.Matches(@"<a class=""category-control__clear"" href=""/builder#chon-mon"" aria-label=""Bỏ danh mục Bánh, xem tất cả"">", banh);
-        Assert.Matches(@"<a href=""/builder\?category=banh&inDate=false#chon-mon"">Hiện cả 1 món</a>", banh);   // decoded: &amp; became &
+        Assert.Matches(@"<a class=""category-control__clear"" href=""/builder/chon-mon#chon-mon"" aria-label=""Bỏ danh mục Bánh, xem tất cả"">", banh);
+        Assert.Matches(@"<a href=""/builder/chon-mon\?category=banh&inDate=false#chon-mon"">Hiện cả 1 món</a>", banh);   // decoded: &amp; became &
 
         // An unknown category (a typo, an old link) shows the items of every category.
         Assert.Equal(123, CardNames(await PageAsync(token, "?category=khong-co")).Count);
@@ -176,6 +207,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         }
     }
 
+    // Step 1 with a wrong budget shows its warning and saves nothing: the saved hamper and its items are as before.
     [Fact]
     public async Task A_wrong_budget_keeps_the_items_of_the_date_saved_before()
     {
@@ -190,6 +222,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["budget"] = "abc",
+                ["deliveryDate"] = "20/01/2027",
                 ["__RequestVerificationToken"] = Regex.Match(page, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value,
             }),
         };
@@ -197,8 +230,10 @@ public class BuilderItemsTests(PeekboxFixture fixture)
 
         var html = WebUtility.HtmlDecode(await (await client.SendAsync(post, TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains("Nhập ngân sách bằng số", html);
-        Assert.Equal(123, CardNames(html).Count);
+        Assert.Contains("<p class=\"start__error\" id=\"budget-error\" role=\"alert\">Nhập ngân sách bằng số, ví dụ 500.000đ.</p>", html);
+        var saved = await fixture.WithDbAsync(db => db.Hampers.SingleAsync(h => h.Token == token));
+        Assert.Equal((500_000L, (DateOnly?)Delivery), (saved.BudgetVnd, saved.DeliveryDate));
+        Assert.Equal(123, CardNames(await PageAsync(token)).Count);
     }
 
     // ---------- Search and sort (F17, F19) ----------
@@ -318,8 +353,8 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var form = Regex.Match(html, @"<form class=""item-filters""[\s\S]*?</form>").Value;
         Assert.Contains("<input type=\"hidden\" name=\"category\" value=\"banh\">", form);
         // The panel's links and the ✕ keep the search and the sort.
-        Assert.Contains("href=\"/builder?category=socola&q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
-        Assert.Contains("<a class=\"category-control__clear\" href=\"/builder?q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
+        Assert.Contains("href=\"/builder/chon-mon?category=socola&q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
+        Assert.Contains("<a class=\"category-control__clear\" href=\"/builder/chon-mon?q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
     }
 
     [Fact]
@@ -328,7 +363,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var html = await PageAsync(await SavedHamperAsync(Delivery), "?q=banh&sort=price-asc");
 
         Assert.Contains("Hiện 18 món. 1 món hết hạn trước ngày giao đang được ẩn.", html);
-        Assert.Matches(@"<a href=""/builder\?q=banh&sort=price-asc&inDate=false#chon-mon"">Hiện cả 1 món</a>", html);
+        Assert.Matches(@"<a href=""/builder/chon-mon\?q=banh&sort=price-asc&inDate=false#chon-mon"">Hiện cả 1 món</a>", html);
 
         var form = Regex.Match(html, @"<form class=""item-filters""[^>]*>([\s\S]*?)</form>").Groups[1].Value;
         var firstButton = Regex.Match(form, @"<button[^>]*>[^<]*</button>").Value;
@@ -344,14 +379,13 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     public async Task A_saved_date_that_has_passed_locks_the_items_and_warns_under_the_date(int daysFromToday)
     {
         var date = TodayInVietnam.AddDays(daysFromToday);
-        var html = await PageAsync(await SavedHamperAsync(date));
+        var html = await SentToStep1Async(await SavedHamperAsync(date));
 
-        Assert.Contains("class=\"lock-note\"", html);
+        Assert.Contains(Step1Current, html);
+        Assert.Contains($"aria-describedby=\"date-error\" value=\"{date:dd/MM/yyyy}\" aria-invalid=\"true\"", html);
+        Assert.Contains("<p class=\"start__error\" id=\"date-error\" role=\"alert\">Ngày giao hàng sớm nhất là ngày mai.</p>", html);
+        Assert.Contains("aria-describedby=\"budget-error\" value=\"500.000đ\"", html);   // the budget stays
         Assert.Empty(CardNames(html));
-        Assert.Equal("1", CurrentStep(html));
-        Assert.Contains($"value=\"{date:yyyy-MM-dd}\" aria-invalid=\"true\" aria-describedby=\"delivery-date-error\"", html);
-        Assert.Contains("<p class=\"field__error\" id=\"delivery-date-error\">Ngày giao hàng sớm nhất là ngày mai.</p>", html);
-        Assert.Contains("value=\"500.000đ\"", html);   // the budget stays
     }
 
     [Fact]
@@ -397,7 +431,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
 
         Assert.Empty(CardNames(await PageAsync(token, "?q=%5C")));                          // \ is the escape character of the search
 
-        var response = await Client().SendAsync(WithCookie("/builder?q=%3Cb%3Ex%3C%2Fb%3E", token), TestContext.Current.CancellationToken);
+        var response = await Client().SendAsync(WithCookie("/builder/chon-mon?q=%3Cb%3Ex%3C%2Fb%3E", token), TestContext.Current.CancellationToken);
         var raw = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("<b>x</b>", raw);
         Assert.Contains("&lt;b&gt;x&lt;/b&gt;", raw);
@@ -419,13 +453,13 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var token = await SavedHamperAsync(Delivery);
         var client = Client();
 
-        AssertWellFormed("locked", await RawAsync(client, WithCookie("/builder", "none")));
-        AssertWellFormed("unlocked", await RawAsync(client, WithCookie("/builder", token)));
-        AssertWellFormed("unticked", await RawAsync(client, WithCookie("/builder?inDate=false&category=banh", token)));
-        AssertWellFormed("no match", await RawAsync(client, WithCookie("/builder?q=zzz", token)));
-        AssertWellFormed("date has passed", await RawAsync(client, WithCookie("/builder", await SavedHamperAsync(TodayInVietnam.AddDays(-1)))));
+        AssertWellFormed("locked", await RawAsync(client, WithCookie("/builder/chon-mon", "none")));
+        AssertWellFormed("unlocked", await RawAsync(client, WithCookie("/builder/chon-mon", token)));
+        AssertWellFormed("unticked", await RawAsync(client, WithCookie("/builder/chon-mon?inDate=false&category=banh", token)));
+        AssertWellFormed("no match", await RawAsync(client, WithCookie("/builder/chon-mon?q=zzz", token)));
+        AssertWellFormed("date has passed", await RawAsync(client, WithCookie("/builder/chon-mon", await SavedHamperAsync(TodayInVietnam.AddDays(-1)))));
 
-        var get = await client.SendAsync(WithCookie("/builder", token), TestContext.Current.CancellationToken);
+        var get = await client.SendAsync(WithCookie("/builder/chon-mon", token), TestContext.Current.CancellationToken);
         var page = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var post = new HttpRequestMessage(HttpMethod.Post, "/builder")
         {

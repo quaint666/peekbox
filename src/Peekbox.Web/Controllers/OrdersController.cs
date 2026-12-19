@@ -61,7 +61,7 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
         hamper = await hampers.UseOrderAsync(hamper, order, cancellationToken);
         HamperCookie.Write(Response, hamper.Token);
         TempData[OccasionsController.UsedHamperKey] = System.Text.Json.JsonSerializer.Serialize(new UsedHamper($"Đơn {order.Number}", order.Items.Sum(i => i.Quantity)));
-        return LocalRedirect(limits.ItemsOpen(hamper.DeliveryDate) ? SiteLinks.Builder.Href + Anchors.Link(Anchors.Items) : SiteLinks.Builder.Href);
+        return LocalRedirect(limits.ItemsOpen(hamper.DeliveryDate) ? SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items) : SiteLinks.Builder.Href);
     }
 
     // Wave 5: the delivery day for the visitor's calendar. Same secret address as the order page; an order with no delivery left

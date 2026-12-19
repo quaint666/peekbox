@@ -17,6 +17,7 @@ public class RoutesTests(PeekboxFixture fixture)
         "/about GET,HEAD",
         "/builder GET,HEAD",
         "/builder POST",
+        "/builder/chon-mon GET,HEAD",
         "/builder/packaging POST",
         "/builder/quantity POST",
         "/admin GET",

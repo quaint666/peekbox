@@ -49,7 +49,7 @@ public class OccasionsController(ReadyHampers readyHampers, HamperService hamper
         var back = detail
             ? SiteLinks.Hamper(card.Slug, known ? from : null)
             : from == FromBuilder
-                ? SiteLinks.Builder.Href + Anchors.Link(Anchors.Suggestions)
+                ? SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Suggestions)
                 : SiteLinks.Occasion(card.OccasionIds.Contains(from) ? from! : card.OccasionIds[0]) + Anchors.Link(Anchors.HamperCard(card.Slug));
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var hasItems = hamper is not null && (await hampers.BoxAsync(hamper, cancellationToken)).Lines.Count > 0;
@@ -67,6 +67,6 @@ public class OccasionsController(ReadyHampers readyHampers, HamperService hamper
         HamperCookie.Write(Response, hamper.Token);
         TempData[UsedHamperKey] = JsonSerializer.Serialize(new UsedHamper(card.Name, card.Count));
         // With a date that can be delivered the visitor lands on the items; without one, on step 1 to pick it.
-        return LocalRedirect(limits.ItemsOpen(hamper.DeliveryDate) ? SiteLinks.Builder.Href + Anchors.Link(Anchors.Items) : SiteLinks.Builder.Href);
+        return LocalRedirect(limits.ItemsOpen(hamper.DeliveryDate) ? SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items) : SiteLinks.Builder.Href);
     }
 }

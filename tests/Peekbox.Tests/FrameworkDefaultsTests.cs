@@ -62,8 +62,8 @@ public class FrameworkDefaultsTests(PeekboxFixture fixture)
     // The same for an address: a checkbox that is "abc" would be read as its default, and the page would answer as if it
     // had never been sent.
     [Theory]
-    [InlineData("/builder?inDate=abc")]
-    [InlineData("/builder?fit=maybe")]
+    [InlineData("/builder/chon-mon?inDate=abc")]
+    [InlineData("/builder/chon-mon?fit=maybe")]
     [InlineData("/checkout?ward=abc")]
     public async Task An_address_with_a_value_that_cannot_be_bound_is_refused(string path)
     {

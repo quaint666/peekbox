@@ -8,7 +8,8 @@ Peekbox
 ├── Hộp quà theo dịp ......................... /dip/{id} (tet, valentine, phu-nu, trung-thu, 20-11, giang-sinh)
 │   ├── Một hộp (photo, every item, total) ... /hop/{slug}
 │   └── "Dùng hộp này" fills the box and opens /builder
-├── Tạo hộp quà .............................. /builder
+├── Tạo hộp quà (ngân sách, ngày giao) ...... /builder
+│   ├── Chọn món ............................. /builder/chon-mon
 │   ├── Món (item detail) .................... /items/{slug}
 │   └── Đóng gói và xem lại .................. /builder/review
 │       └── Giỏ hàng ......................... /cart
@@ -53,13 +54,13 @@ For search engines (not pages): `/robots.txt` allows everything and names the si
 
 ## Breadcrumbs
 
-Every customer page but the home page and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
+Every customer page but the home page, step 1 of the builder (`/builder`, in the header: decision 2026-12-19) and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
 
 | Page | Trail |
 |---|---|
 | `/blog` | Trang chủ › Blog |
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
-| `/builder` | Trang chủ › Tạo hộp quà |
+| `/builder/chon-mon` | Trang chủ › Tạo hộp quà |
 | `/builder/review` | Trang chủ › Tạo hộp quà › Xem lại hộp quà |
 | `/cart` | Trang chủ › Giỏ hàng |
 | `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
@@ -69,4 +70,4 @@ Every customer page but the home page and the error pages shows one trail under 
 | `/legal` | Trang chủ › Điều khoản và bảo mật |
 | `/dip/{id}` | Trang chủ › the occasion |
 | `/hop/{slug}` | Trang chủ › the occasion (or Tạo hộp quà when the visitor came from the builder) › the hamper |
-| `/items/{slug}` | Trang chủ › Tạo hộp quà › the item's category › the item |
+| `/items/{slug}` | Trang chủ › Tạo hộp quà › the item's category (`/builder/chon-mon?category=`) › the item |

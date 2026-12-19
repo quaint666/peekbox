@@ -10,9 +10,9 @@
         <h2 class="confirm__title" id="@Anchors.HamperReplace(card.Slug)-ten">Thay hộp hiện tại?</h2>
         <p class="confirm__text">Hộp của bạn đang có @box.Count món. Dùng <strong>@card.Name</strong> sẽ thay các món và kiểu đóng gói bằng của hộp này.</p>
         <p class="confirm__text">
-            @if (box.BudgetVnd < card.BudgetVnd)
+            @if (card.BudgetAfterUse(box.BudgetVnd) is var after && after != box.BudgetVnd)
             {
-                @:Ngân sách của bạn (@Vnd.Format(box.BudgetVnd)) thấp hơn hộp này, nên sẽ được nâng lên @Vnd.Format(card.BudgetVnd).
+                @:Ngân sách của bạn (@Vnd.Format(box.BudgetVnd)) thấp hơn hộp này, nên sẽ được nâng lên @Vnd.Format(after).
             }
             else
             {

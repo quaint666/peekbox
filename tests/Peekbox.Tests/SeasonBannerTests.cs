@@ -45,20 +45,12 @@ public class SeasonBannerTests(PeekboxFixture fixture)
         Assert.Single(Regex.Matches(html, "season-banner season-banner--"));
     }
 
+    // The banner is the home page's only (decision 2026-12-19): the builder's steps have none.
     [Fact]
-    public async Task The_builder_shows_the_same_banner()
+    public async Task Pages_that_are_not_home_have_no_banner()
     {
         await using var factory = WithBanner("tet");
-        var html = await PageAsync(factory, "/builder");
-        Assert.Contains("<div class=\"season-banner season-banner--tet\">", html);
-        Assert.InRange(html.IndexOf("season-banner--tet", StringComparison.Ordinal), 0, html.IndexOf("<header class=\"site-header\">", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task Pages_that_are_not_home_or_the_builder_have_no_banner()
-    {
-        await using var factory = WithBanner("tet");
-        foreach (var path in new[] { "/cart", "/dip/tet", "/track" })
+        foreach (var path in new[] { "/builder", "/cart", "/dip/tet", "/track" })
         {
             Assert.DoesNotContain("season-banner", await PageAsync(factory, path));
         }

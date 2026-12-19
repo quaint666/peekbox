@@ -51,7 +51,7 @@
             query["dip"] = null;   // the default occasion
         }
 
-        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.Builder.Href, query.Where(p => !string.IsNullOrEmpty(p.Value))) + Anchors.Link(anchor);
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.BuilderItemsPath, query.Where(p => !string.IsNullOrEmpty(p.Value))) + Anchors.Link(anchor);
     }
 }
 
@@ -75,10 +75,6 @@
     @* Outside the head, so it stays at the top of the screen for the whole page (sticky only works inside its parent). *@
     <partial name="_BuilderSteps" model="currentStep" />
 
-    @if (items is null && Model.WhoFor is { } whoFor)
-    {
-        <partial name="_WhoFor" model="whoFor" />
-    }
 
     @* Step 1 (F14, decision 2026-11-17): the budget field with "Chọn nhanh", the date and "Lưu" on one line, the notes
        under them. "Chọn nhanh" only fills the field: its amounts are links (/builder?chon=800000) that work without a
@@ -168,7 +164,7 @@
         {
             ["category"] = items.Category, ["q"] = items.Search, ["sort"] = ItemSorts.ToQuery(items.Sort), ["inDate"] = "false", ["fit"] = items.FitBudget ? "true" : null,
         }.Where(p => !string.IsNullOrEmpty(p.Value));
-        var showAll = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.Builder.Href, showAllQuery) + Anchors.Link(Anchors.Items);
+        var showAll = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(SiteLinks.BuilderItemsPath, showAllQuery) + Anchors.Link(Anchors.Items);
         // Where "Thêm", − and + post (BuilderController.Quantity), with the list's filters, so the visitor comes back to the same list.
         var listQuery = new Dictionary<string, string?>
         {
@@ -225,7 +221,7 @@
 
             @* A plain GET form: search, sort and the checkbox reload the page with the filters in the address (works without
                scripts). "Danh mục" is a button that opens a panel of links, each keeping the other filters. *@
-            <form class="item-filters" method="get" action="@(SiteLinks.Builder.Href + Anchors.Link(Anchors.Items))">
+            <form class="item-filters" method="get" action="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">
                 @* Enter in the search box presses the first submit button of the form: this hidden one. *@
                 <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Tìm</button>
 
@@ -315,7 +311,7 @@
                     <div class="card no-match">
                         <p class="no-match__title">@(items.Search is null ? "Không có món nào phù hợp" : $"Không có món nào khớp \"{items.Search}\"")</p>
                         <p class="no-match__text">Thử bỏ bộ lọc hoặc tìm bằng từ khác.</p>
-                        <a class="btn btn--outline" href="@(SiteLinks.Builder.Href + Anchors.Link(Anchors.Items))">Xóa bộ lọc</a>
+                        <a class="btn btn--outline" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">Xóa bộ lọc</a>
                     </div>
                 }
 
