@@ -13,15 +13,17 @@ name: images
 
 on:
   pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+    # "paths" and not "paths-ignore", which cannot take an exception. The last matching line wins.
+    paths: &image-paths
+      - "**"
+      - "!docs/**"
+      - "!**/*.md"
+      # The blog, About and legal texts ship inside the image.
+      - "content/**/*.md"
   push:
     branches: [main]
     # A push that changes only docs builds nothing: the images never contain them.
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+    paths: *image-paths
 
 jobs:
   images:
