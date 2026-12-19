@@ -99,6 +99,7 @@ Each rule exists because breaking it cost us time in an earlier project (Bloomy)
 15. **Say what you did not test.** In every pull request, honestly.
 16. **Use the framework's own way first** (tag helpers, model binding). If you are not sure, ask before inventing your own. The exceptions we chose are written in `docs/architecture.md` (form checks in one class per form, section 7; the rate limiter called from the controller, section 10).
 17. **Every address is in `Navigation/SiteLinks.cs`.** An action names its route from there, a form's `action` and a link read the same constant, every form says `asp-antiforgery="true"`, and the ids that addresses jump to are in `Navigation/Anchors.cs`. A new page is added to `RoutesTests` too; the tests check that every form sends to an address the app answers and that every id a script asks for is on a page.
+18. **The server owns the state; scripts make it smoother.** Every action works first as a link or a plain form that the server answers. A script may then do it without a reload. Writing lots of script is fine, and this is not a "no JavaScript" rule. What needs a reason is keeping the truth in the browser: raise it first, and write the exception in `docs/decisions.md`. Why: `docs/architecture.md`, 16.1.
 
 ## 5. How to build a page
 
