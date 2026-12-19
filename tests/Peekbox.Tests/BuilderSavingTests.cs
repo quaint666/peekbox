@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
+using Peekbox.Web.Formatting;
 using Peekbox.Web.Services;
 
 using static Peekbox.Tests.TestDates;
@@ -74,8 +75,20 @@ public class BuilderSavingTests(PeekboxFixture fixture)
 
     private static async Task<string> BodyAsync(HttpResponseMessage response) => WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
+    // A day the app takes (a month ahead), as the browser sends it.
+    private static readonly string Day = Iso(Delivery);
+
+    // The budget field of step 1 (Budget.cshtml), up to its value.
+    private static string BudgetField(string value) =>
+        $"<input class=\"start__input\" id=\"budget\" name=\"budget\" inputmode=\"numeric\" autocomplete=\"off\" aria-describedby=\"budget-error\" value=\"{value}\"";
+
+    private static string DateField(string value) =>
+        $"id=\"delivery-date\" name=\"deliveryDate\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"10\" placeholder=\"ngày/tháng/năm\" aria-describedby=\"date-error\" value=\"{value}\"";
+
+    private static string Error(string id, string text) => $"<p class=\"start__error\" id=\"{id}\" role=\"alert\">{text}</p>";
+
     [Fact]
-    public async Task A_good_budget_and_date_are_saved_and_the_visitor_goes_back_to_the_builder()
+    public async Task A_good_budget_and_date_are_saved_and_the_visitor_goes_on_to_the_items()
     {
         var visitor = NewVisitor();
         var date = TodayInVietnam.AddDays(30);
@@ -83,18 +96,31 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var response = await visitor.PostAsync(new() { ["budget"] = "500.000đ", ["deliveryDate"] = Iso(date) });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/builder", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon", response.Headers.Location?.OriginalString);
         Assert.NotNull(visitor.Token);
         var hamper = await HamperAsync(visitor.Token!);
         Assert.Equal(500_000, hamper.BudgetVnd);
         Assert.Equal(date, hamper.DeliveryDate);
 
-        // Back on the page, the fields show what was saved.
+        // Back on step 1, the fields show what was saved, with no warning.
         var html = await BodyAsync(await visitor.GetAsync("/builder"));
-        Assert.Contains("id=\"budget\"", html);
-        Assert.Contains("value=\"500.000đ\"", html);
-        Assert.Contains($"value=\"{Iso(date)}\"", html);
-        Assert.DoesNotContain("field__error", html);
+        Assert.Contains(BudgetField("500.000đ"), html);
+        Assert.Contains(DateField(VnDate.Day(date)), html);
+        Assert.Contains(Error("budget-error", ""), html);
+        Assert.Contains(Error("date-error", ""), html);
+        Assert.DoesNotContain("aria-invalid", html);
+    }
+
+    [Fact]
+    public async Task A_date_typed_as_day_month_year_is_saved()
+    {
+        var visitor = NewVisitor();
+        var date = TodayInVietnam.AddDays(30);
+
+        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = $"{date.Day}/{date.Month}/{date.Year}" });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(date, (await HamperAsync(visitor.Token!)).DeliveryDate);
     }
 
     [Fact]
@@ -102,7 +128,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
 
-        await visitor.PostAsync(new() { ["budget"] = "300000" });
+        await visitor.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
 
         var setCookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith(HamperCookie.Name + "=")).ToLowerInvariant();
         Assert.Contains("httponly", setCookie);
@@ -120,32 +146,24 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var first = NewVisitor();
         var second = NewVisitor();
 
-        await first.PostAsync(new() { ["budget"] = "300000" });
-        await second.PostAsync(new() { ["budget"] = "300000" });
+        await first.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
+        await second.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
 
         Assert.True(first.Token!.Length >= 40, "the code should be long");
         Assert.NotEqual(first.Token, second.Token);
     }
 
-    // Picking from "Chọn nhanh" fills the field and saves nothing; the amber note says so (state 36, decision 2026-11-17).
+    // The quick amounts only fill the field in the browser (builder-budget.ts); the old ?chon= address changes nothing.
     [Fact]
-    public async Task A_picked_amount_fills_the_field_with_a_note_and_saves_nothing()
+    public async Task An_old_chon_address_changes_nothing()
     {
         var visitor = NewVisitor();
-        await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Iso(TodayInVietnam.AddDays(10)) });
+        await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day });
 
         var html = await visitor.PageAsync("/builder?chon=800000");
-        Assert.Matches(@"id=""budget"" name=""budget"" type=""text"" inputmode=""numeric"" autocomplete=""off"" value=""800.000đ""", html);
-        Assert.Contains("<p class=\"alert alert--warn budget-card__unsaved\" id=\"chua-luu\" role=\"status\">Chưa lưu: ngân sách đang dùng vẫn là 500.000đ. Bấm Lưu để dùng 800.000đ.</p>", html);
-        Assert.Equal(500_000, (await HamperAsync(visitor.Token!)).BudgetVnd);
 
-        // The saved amount, or an amount that is not one of the seven, shows no note and changes nothing.
-        foreach (var chon in new[] { "500000", "123456", "abc" })
-        {
-            var page = await visitor.PageAsync($"/builder?chon={chon}");
-            Assert.Contains("value=\"500.000đ\"", page);
-            Assert.Matches(@"id=""chua-luu"" role=""status"" hidden=""hidden""></p>", page);
-        }
+        Assert.Contains(BudgetField("500.000đ"), html);
+        Assert.Equal(500_000, (await HamperAsync(visitor.Token!)).BudgetVnd);
     }
 
     // The old quick amount buttons saved at once; a request that still sends one saves what is in the field.
@@ -153,21 +171,39 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task A_quick_amount_sent_by_an_old_form_is_ignored_and_the_typed_budget_is_saved()
     {
         var visitor = NewVisitor();
-        var response = await visitor.PostAsync(new() { ["budget"] = "123", ["quickAmount"] = "800000", ["deliveryDate"] = Iso(TodayInVietnam.AddDays(10)) });
+        var response = await visitor.PostAsync(new() { ["budget"] = "123", ["quickAmount"] = "800000", ["deliveryDate"] = Day });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(123, (await HamperAsync(visitor.Token!)).BudgetVnd);
     }
 
-    [Fact]
-    public async Task The_date_can_be_left_empty()
+    // Step 1 needs a date (decision 2026-12-19): with none, the page comes back with the warning, the typed budget is
+    // kept and nothing is saved, the same as the check in the browser.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task A_budget_with_no_date_shows_the_date_warning_keeps_the_budget_and_saves_nothing(string? date)
     {
         var visitor = NewVisitor();
+        var before = await CountHampersAsync();
+        var fields = new Dictionary<string, string> { ["budget"] = "500000" };
+        if (date is not null)
+        {
+            fields["deliveryDate"] = date;
+        }
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = "" });
+        var response = await visitor.PostAsync(fields);
+        var html = await BodyAsync(response);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Null((await HamperAsync(visitor.Token!)).DeliveryDate);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(Error("date-error", "Ngày giao hàng không hợp lệ."), html);
+        Assert.Contains(Error("budget-error", ""), html);
+        Assert.Contains(BudgetField("500.000đ"), html);
+        Assert.Contains(DateField("") + " aria-invalid=\"true\"", html);
+        Assert.Null(visitor.Token);
+        Assert.DoesNotContain(visitor.LastSetCookies, c => c.StartsWith(HamperCookie.Name + "=", StringComparison.Ordinal));
+        Assert.Equal(before, await CountHampersAsync());
     }
 
     [Theory]
@@ -181,14 +217,13 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var before = await CountHampersAsync();
 
-        var response = await visitor.PostAsync(new() { ["budget"] = typed, ["deliveryDate"] = Iso(TodayInVietnam.AddDays(10)) });
+        var response = await visitor.PostAsync(new() { ["budget"] = typed, ["deliveryDate"] = Day });
         var html = await BodyAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("<p class=\"field__error\" id=\"budget-error\">Nhập ngân sách bằng số, ví dụ 500.000đ.</p>", html);
-        Assert.Contains("aria-invalid=\"true\"", html);
-        Assert.Contains($"value=\"{typed}\"", html);
-        Assert.Contains($"value=\"{Iso(TodayInVietnam.AddDays(10))}\"", html);   // the good date is kept as well
+        Assert.Contains(Error("budget-error", "Nhập ngân sách bằng số, ví dụ 500.000đ."), html);
+        Assert.Contains(BudgetField(typed) + " aria-invalid=\"true\"", html);
+        Assert.Contains(DateField(VnDate.Day(Delivery)), html);   // the good date is kept as well
         Assert.Null(visitor.Token);
         Assert.Equal(before, await CountHampersAsync());
     }
@@ -207,20 +242,24 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var html = await BodyAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains($"<p class=\"field__error\" id=\"delivery-date-error\">{message}</p>", html);
-        Assert.Contains($"value=\"{typed}\"", html);
-        Assert.DoesNotContain("budget-error", html);
+        Assert.Contains(Error("date-error", message), html);
+        Assert.Contains(DateField(typed), html);
+        Assert.Contains(Error("budget-error", ""), html);
         Assert.Equal(before, await CountHampersAsync());
     }
 
-    [Fact]
-    public async Task A_date_that_cannot_be_read_shows_the_invalid_date_warning()
+    [Theory]
+    [InlineData("31/02/2027")]
+    [InlineData("abc")]
+    [InlineData("15-01-2027")]
+    public async Task A_date_that_cannot_be_read_shows_the_invalid_date_warning(string typed)
     {
         var visitor = NewVisitor();
 
-        var html = await BodyAsync(await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = "15/01/2027" }));
+        var html = await BodyAsync(await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = typed }));
 
-        Assert.Contains("<p class=\"field__error\" id=\"delivery-date-error\">Ngày giao hàng không hợp lệ.</p>", html);
+        Assert.Contains(Error("date-error", "Ngày giao hàng không hợp lệ."), html);
+        Assert.Contains(DateField(typed), html);
     }
 
     [Fact]
@@ -230,19 +269,19 @@ public class BuilderSavingTests(PeekboxFixture fixture)
 
         var html = await BodyAsync(await visitor.PostAsync(new() { ["budget"] = "abc", ["deliveryDate"] = Iso(TodayInVietnam) }));
 
-        Assert.Contains("id=\"budget-error\"", html);
-        Assert.Contains("id=\"delivery-date-error\"", html);
+        Assert.Contains(Error("budget-error", "Nhập ngân sách bằng số, ví dụ 500.000đ."), html);
+        Assert.Contains(Error("date-error", "Ngày giao hàng sớm nhất là ngày mai."), html);
     }
 
     [Fact]
     public async Task A_second_save_with_the_same_cookie_updates_the_same_row()
     {
         var visitor = NewVisitor();
-        await visitor.PostAsync(new() { ["budget"] = "300000" });
+        await visitor.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
         var token = visitor.Token!;
         var after_first = await CountHampersAsync();
 
-        await visitor.PostAsync(new() { ["budget"] = "1.000.000đ" });
+        await visitor.PostAsync(new() { ["budget"] = "1.000.000đ", ["deliveryDate"] = Day });
 
         Assert.Equal(token, visitor.Token);
         Assert.Equal(after_first, await CountHampersAsync());
@@ -258,9 +297,9 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         visitor.Cookies[HamperCookie.Name] = "forged-token-that-the-server-never-made";
 
         var emptyPage = await BodyAsync(await visitor.GetAsync("/builder"));
-        await visitor.PostAsync(new() { ["budget"] = "500000" });
+        await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day });
 
-        Assert.Contains("id=\"budget\" name=\"budget\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\" value=\"\"", emptyPage);
+        Assert.Contains(BudgetField(""), emptyPage);
         Assert.NotEqual("forged-token-that-the-server-never-made", visitor.Token);
         Assert.Equal(500_000, (await HamperAsync(visitor.Token!)).BudgetVnd);
         Assert.False(await fixture.WithDbAsync(db => db.Hampers.AnyAsync(h => h.Token == "forged-token-that-the-server-never-made")));
@@ -283,18 +322,20 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var before = await CountHampersAsync();
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500000" }, withAntiForgeryToken: false);
+        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day }, withAntiForgeryToken: false);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(before, await CountHampersAsync());
     }
 
+    // Nothing is filled in for the visitor (decision 2026-12-19: human inputs are never auto-filled).
     [Fact]
     public async Task A_visitor_with_no_cookie_sees_empty_fields()
     {
         var html = await BodyAsync(await NewVisitor().GetAsync("/builder"));
 
-        Assert.Contains("id=\"budget\" name=\"budget\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\" value=\"\"", html);
-        Assert.Contains("id=\"delivery-date\" name=\"deliveryDate\" type=\"date\" value=\"\"", html);
+        Assert.Contains(BudgetField(""), html);
+        Assert.Contains(DateField(""), html);
+        Assert.DoesNotContain("aria-pressed=\"true\"", html);
     }
 }

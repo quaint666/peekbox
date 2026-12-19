@@ -14,7 +14,7 @@
     var summary = $"{card.Name}: {card.Count} món, {card.Packaging.Name}, {Vnd.Format(card.Quote.TotalVnd)} đã gồm thuế. {card.ForWhom}.";
     ViewData["Description"] = summary;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(
-        Model.FromBuilder ? Crumbs.To(SiteLinks.Builder.Label, SiteLinks.Builder.Href + Anchors.Link(Anchors.Suggestions)) : Crumbs.To(occasion.Name, SiteLinks.Occasion(occasion.Id)),
+        Model.FromBuilder ? Crumbs.To(SiteLinks.Builder.Label, SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Suggestions)) : Crumbs.To(occasion.Name, SiteLinks.Occasion(occasion.Id)),
         Crumbs.Here(card.Name));
 }
 

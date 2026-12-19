@@ -90,8 +90,8 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F71 | "Đặt lại hộp này" on the order page: the order's items, same amounts, and its packaging go into the visitor's box; asks first when the box holds items; refused whole when any item is short of stock | Order | C |
 | F72 | "Thêm vào lịch": the delivery day and window as a calendar file (`/orders/{token}/delivery.ics`), no phone number in it; not for a cancelled or delivered order | Order | C |
 | F73 | The delivery fee in the cart, by the ward chosen there (the same three rings as at checkout; the cart updates without a reload) | Cart | S |
-| F74 | "Bạn tặng ai?": five tiles on the builder (Gia đình, bạn bè · Đồng nghiệp · Sếp, đối tác · Thầy cô · Người yêu, vợ chồng) that show the ready hampers meant for them, two for each budget | Builder | C |
-| F75 | The delivery date typed as dd/mm/yyyy, and the next ten days as buttons; a full or closed day is marked "Kín" and cannot be picked | Builder | S |
+| F74 | Dropped (2026-12-19): "Bạn tặng ai?" left the builder to keep step 1 short; "Hoặc chọn một hộp có sẵn" leads to the ready hampers instead (`docs/decisions.md`). The number is kept so the other F-numbers do not change | Builder | – |
+| F75 | The delivery date typed as dd/mm/yyyy, and the next seven days as buttons; a full or closed day is marked "Kín" and cannot be picked | Builder | S |
 | F76 | Share card (the picture and text shown when a link is pasted into Zalo, Facebook or Messenger) for an item, a ready hamper, an occasion page and a blog post | Item, Hamper, Occasion, Blog | S |
 | F77 | Undo after taking the last one of an item out of the box: "Hoàn tác" for 6 seconds, through the same checks as an add | Builder | C |
 | F78 | `/robots.txt` and `/sitemap.xml` for search engines; a canonical link on every page that can be indexed | all | S |

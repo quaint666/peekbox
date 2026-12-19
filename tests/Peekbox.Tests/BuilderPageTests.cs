@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Peekbox.Tests;
 
+// Step 1 of the builder (/builder, 2026-12-19 redesign, peekbox-builder-final.html): the budget and the delivery date.
 [Collection(DatabaseCollection.Name)]
 public class BuilderPageTests(PeekboxFixture fixture)
 {
@@ -16,7 +17,7 @@ public class BuilderPageTests(PeekboxFixture fixture)
 
     private static string FormIn(string html)
     {
-        var form = Regex.Match(html, @"<form class=""card budget-card""[^>]*>([\s\S]*?)</form>");
+        var form = Regex.Match(html, @"<form class=""start"" id=""budget-form""[^>]*>([\s\S]*?)</form>");
         Assert.True(form.Success, "no budget form on the page");
         return form.Groups[1].Value;
     }
@@ -28,66 +29,90 @@ public class BuilderPageTests(PeekboxFixture fixture)
 
         Assert.Contains("<html lang=\"vi\">", html);
         Assert.Contains("<footer class=\"site-footer\">", html);
-        Assert.Contains("<h1 class=\"builder__title\">Tạo hộp quà của bạn</h1>", html);
+        Assert.Contains("<h1 class=\"start__title\" tabindex=\"-1\">Bạn muốn tặng hộp quà khoảng bao nhiêu tiền, giao vào ngày nào?</h1>", html);
         Assert.Matches(@"<a href=""/builder"" aria-current=""page"">Tạo hộp quà</a>", html);
     }
 
+    // The mockup's three steps; on step 1 nothing is done yet, so none is a link.
     [Fact]
-    public async Task The_step_strip_has_the_four_labels_in_order_and_the_first_is_the_current_step()
+    public async Task The_step_strip_has_the_three_labels_in_order_and_the_first_is_the_current_step()
     {
         var html = await GetBuilderAsync();
 
-        var steps = Regex.Matches(html, @"<li class=""builder-step""([^>]*)><span class=""builder-step__num"">(\d)</span><span>([^<]*)</span></li>")
-            .Select(m => (Current: m.Groups[1].Value, Number: m.Groups[2].Value, Label: m.Groups[3].Value)).ToList();
+        var steps = Regex.Matches(html, @"<li class=""steps__step([^""]*)""><span([^>]*)><i>(\d)</i>([^<]*)</span></li>")
+            .Select(m => (Class: m.Groups[1].Value, Attrs: m.Groups[2].Value, Number: m.Groups[3].Value, Label: m.Groups[4].Value)).ToList();
 
-        Assert.Equal(["1 Ngân sách", "2 Chọn món", "3 Đóng gói", "4 Xem lại"], steps.Select(s => $"{s.Number} {s.Label}"));
-        Assert.Contains("aria-current=\"step\"", steps[0].Current);
-        Assert.All(steps.Skip(1), s => Assert.DoesNotContain("aria-current", s.Current));
+        Assert.Equal(["1 Ngân sách", "2 Chọn món", "3 Xem lại"], steps.Select(s => $"{s.Number} {s.Label}"));
+        Assert.Equal((" is-current", " aria-current=\"step\""), (steps[0].Class, steps[0].Attrs));
+        Assert.All(steps.Skip(1), s => Assert.Equal(("", ""), (s.Class, s.Attrs)));
+        Assert.DoesNotContain("steps__step is-done", html);
     }
 
-    // "Chọn nhanh" (decision 2026-11-17): a button on the budget field's line that opens the seven amounts. Each is a
-    // link that only fills the field (/builder?chon=…); nothing in the panel sends the form.
+    // The seven amounts are buttons that only fill the field (builder-budget.ts); none sends the form and none is
+    // marked while the field is empty.
     [Fact]
-    public async Task Chon_nhanh_opens_the_seven_amounts_as_links_that_fill_the_field()
+    public async Task The_seven_quick_amounts_are_plain_buttons_and_none_is_pressed_on_an_empty_field()
     {
-        var html = await GetBuilderAsync();
-        Assert.Contains("<button type=\"button\" class=\"btn btn--outline picker-button\" popovertarget=\"chon-nhanh\">", FormIn(html));
+        var form = FormIn(await GetBuilderAsync());
 
         // Written out here on purpose: a test that read the same list would agree with a typo in it.
-        var amounts = Regex.Matches(html, @"<a class=""picker-tile picker-tile--amount"" href=""/builder\?chon=(\d+)#buoc-1""[^>]*data-amount=""([^""]+)""[^>]*>([^<]*)</a>")
+        var amounts = Regex.Matches(form, @"<button type=""button"" data-amount=""(\d+)"" aria-pressed=""(true|false)"">([^<]*)</button>")
             .Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value)).ToList();
         Assert.Equal(
-            [("300000", "300.000đ", "300.000đ"), ("500000", "500.000đ", "500.000đ"), ("800000", "800.000đ", "800.000đ"), ("1000000", "1.000.000đ", "1 triệu"),
-             ("2000000", "2.000.000đ", "2 triệu"), ("5000000", "5.000.000đ", "5 triệu"), ("10000000", "10.000.000đ", "10 triệu")],
+            [("300000", "false", "300.000đ"), ("500000", "false", "500.000đ"), ("800000", "false", "800.000đ"), ("1000000", "false", "1 triệu"),
+             ("2000000", "false", "2 triệu"), ("5000000", "false", "5 triệu"), ("10000000", "false", "10 triệu")],
             amounts);
-        Assert.Contains("Bấm một mức để điền vào ô ngân sách. Ngân sách chỉ đổi khi bạn bấm Lưu.", html);
+        Assert.Contains("<div class=\"chips\" id=\"amounts\" role=\"group\" aria-label=\"Chọn nhanh ngân sách\">", form);
+        Assert.Contains("<p class=\"start__note\">Ngân sách này gồm cả tiền gói quà.</p>", form);   // owner rule: the budget covers packaging
     }
 
     [Fact]
-    public async Task The_card_is_a_post_form_with_an_empty_budget_and_date_and_an_anti_forgery_token()
+    public async Task The_form_posts_to_builder_with_an_empty_budget_and_date_labels_and_an_anti_forgery_token()
     {
         var html = await GetBuilderAsync();
         var form = FormIn(html);
 
-        Assert.Contains("<form class=\"card budget-card\" id=\"buoc-1\" method=\"post\" action=\"/builder\">", html);
-        Assert.Contains("name=\"__RequestVerificationToken\"", html);
-        Assert.Matches(@"<input class=""input"" id=""budget"" name=""budget"" type=""text"" inputmode=""numeric"" autocomplete=""off"" value=""""\s*/?>", form);
-        Assert.Matches(@"<input class=""input"" id=""delivery-date"" name=""deliveryDate"" type=""date"" value=""""\s*/?>", form);
-        Assert.Matches(@"<label class=""field__label"" for=""budget"">Ngân sách của bạn</label>", form);
-        Assert.Matches(@"<label class=""field__label"" for=""delivery-date"">Ngày giao hàng</label>", form);
+        Assert.Matches(@"<form class=""start"" id=""budget-form"" method=""post"" action=""/builder"" novalidate", html);
+        Assert.Contains("name=\"__RequestVerificationToken\"", form);
+        Assert.Contains("<input class=\"start__input\" id=\"budget\" name=\"budget\" inputmode=\"numeric\" autocomplete=\"off\" aria-describedby=\"budget-error\" value=\"\">", form);
+        Assert.Contains("<input class=\"start__input\" id=\"delivery-date\" name=\"deliveryDate\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"10\" placeholder=\"ngày/tháng/năm\" aria-describedby=\"date-error\" value=\"\">", form);
+        Assert.Contains("<label class=\"start__label\" for=\"budget\">Ngân sách</label>", form);
+        Assert.DoesNotContain("autofocus", form);   // only after "Dùng hộp này" with no date
+        Assert.Contains("<label class=\"start__label\" for=\"delivery-date\">Ngày giao</label>", form);
     }
 
+    // The browser presses the first submit button of the form when Enter is pressed in a field: the form has one, the
+    // step's own button. Every other button (amounts, days, calendar) is type="button".
     [Fact]
-    public async Task Pressing_Enter_in_a_field_means_Luu_because_it_is_the_first_submit_button_and_the_only_others_are_day_chips()
+    public async Task Pressing_Enter_in_a_field_means_the_step_button_because_it_is_the_only_submit_button()
     {
-        // The browser presses the first submit button of the form: "Lưu" (the day chips come after it, in the page and in the tab order).
-        // "Chọn nhanh" is a plain button.
         var form = FormIn(await GetBuilderAsync());
 
-        var submits = Regex.Matches(form, @"<button type=""submit""([^>]*)>([^<]*)</button>").Select(m => (Attrs: m.Groups[1].Value, Text: m.Groups[2].Value)).ToList();
-        Assert.Equal("Lưu", submits[0].Text);
-        Assert.All(submits.Skip(1), s => Assert.Contains("name=\"pickDate\"", s.Attrs));   // nothing else can be mistaken for "Lưu"
-        Assert.True(form.IndexOf(">Lưu</button>", StringComparison.Ordinal) < form.IndexOf("name=\"pickDate\"", StringComparison.Ordinal), "Lưu before the first day chip");
-        Assert.Equal(Regex.Matches(form, "<button ").Count, submits.Count + Regex.Matches(form, @"<button type=""button""").Count);
+        var submits = Regex.Matches(form, @"<button[^>]*type=""submit""[^>]*>([^<]*)</button>").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(["Chọn món cho hộp quà"], submits);
+        Assert.Equal(Regex.Matches(form, "<button ").Count, 1 + Regex.Matches(form, @"<button type=""button""").Count);
+    }
+
+    // "Hoặc chọn một hộp có sẵn" opens the season's occasion page (plan, 2026-12-19).
+    [Fact]
+    public async Task The_ready_hamper_link_opens_an_occasion_page()
+    {
+        var form = FormIn(await GetBuilderAsync());
+
+        Assert.Matches(@"<a class=""start__link"" href=""/dip/[a-z0-9-]+"">Hoặc chọn một hộp có sẵn</a>", form);
+    }
+
+    // That link is the one way to the ready hampers from step 1: "Bạn tặng ai?" was dropped (decision 2026-12-19), and an
+    // old ?cho= address shows the same plain step.
+    [Theory]
+    [InlineData("/builder")]
+    [InlineData("/builder?cho=gia-dinh")]
+    public async Task Step_one_has_no_who_is_it_for_part(string path)
+    {
+        var html = await new Visitor(fixture.Client()).PageAsync(path);
+
+        Assert.DoesNotContain("Bạn tặng ai?", html);
+        Assert.DoesNotContain("Dùng hộp này", html);
+        Assert.DoesNotContain("<dialog", html);
     }
 }

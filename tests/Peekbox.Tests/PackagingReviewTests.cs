@@ -45,7 +45,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         {
             if (_formToken.Length == 0)
             {
-                await PageAsync("/builder");
+                await PageAsync("/builder/chon-mon");
             }
 
             if (withToken)
@@ -103,7 +103,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     [Fact]
     public async Task With_an_item_in_the_box_packaging_opens_with_kraft_chosen_and_continue_is_on()
     {
-        var html = Text(await (await VisitorAsync(("tra-sen", 1))).PageAsync("/builder"));
+        var html = Text(await (await VisitorAsync(("tra-sen", 1))).PageAsync("/builder/chon-mon"));
 
         Assert.Contains("<li class=\"builder-step\" aria-current=\"step\"><span class=\"builder-step__num\">3</span><span>Đóng gói</span></li>", html);
         Assert.DoesNotContain("id=\"packaging-lock\"", html);
@@ -126,9 +126,9 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         var response = await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/builder#dong-goi", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon#dong-goi", response.Headers.Location?.OriginalString);
         Assert.Equal("hard-bow", await PackagingOfAsync(visitor));
-        var html = Text(await visitor.PageAsync("/builder"));
+        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
         Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
         var panel = Panel(html);
         Assert.Contains("<dt>Đóng gói: Hộp cứng có nơ</dt><dd>40.000đ</dd>", panel);
@@ -197,7 +197,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Contains("<li class=\"builder-step\" aria-current=\"step\"><span class=\"builder-step__num\">4</span><span>Xem lại</span></li>", html);
         Assert.Contains("<div><dt>Ngân sách</dt><dd>500.000đ</dd></div> <div><dt>Ngày giao hàng</dt><dd>15/01/2027</dd></div>", html);
         Assert.Contains("<a class=\"review-card__edit\" href=\"/builder\" aria-label=\"Sửa ngân sách và ngày giao\">Sửa</a>", html);
-        Assert.Contains("<a class=\"review-card__edit\" href=\"/builder#dong-goi\" aria-label=\"Đổi kiểu đóng gói\">Đổi</a>", html);
+        Assert.Contains("<a class=\"review-card__edit\" href=\"/builder/chon-mon#dong-goi\" aria-label=\"Đổi kiểu đóng gói\">Đổi</a>", html);
         Assert.Contains("<p class=\"review-packaging__name\">Hộp giấy kraft</p>", html);
         Assert.Contains("<p class=\"review-packaging__fee\">Miễn phí</p>", html);
         Assert.Contains("<strong>180.000đ</strong>", Line(html, "Trà sen"));
@@ -205,7 +205,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Contains("<span class=\"badge\">HSD 12/2027 · đủ hạn</span>", Line(html, "Trà sen"));
         Assert.DoesNotContain("Bỏ món này", html);
         Assert.DoesNotContain("review-block", html);
-        Assert.Contains("<a class=\"review-card__back\" href=\"/builder#chon-mon\">Quay lại chỉnh sửa món</a>", html);
+        Assert.Contains("<a class=\"review-card__back\" href=\"/builder/chon-mon#chon-mon\">Quay lại chỉnh sửa món</a>", html);
 
         var summary = Summary(html);
         Assert.Contains("<dt>3 món</dt><dd>420.000đ</dd>", summary);
@@ -284,7 +284,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     public async Task Every_state_is_well_formed()
     {
         var visitor = await VisitorAsync(("tra-sen", 2), ("mut-gung", 1));
-        BuilderItemsTests.AssertWellFormed("builder with packaging", await visitor.PageAsync("/builder"));
+        BuilderItemsTests.AssertWellFormed("builder with packaging", await visitor.PageAsync("/builder/chon-mon"));
         BuilderItemsTests.AssertWellFormed("review", await visitor.PageAsync("/builder/review"));
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.DeliveryDate, new DateOnly(2027, 3, 28))));

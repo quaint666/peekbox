@@ -140,16 +140,16 @@ public class HamperLifecycleTests(PeekboxFixture fixture)
     {
         await using var limited = Limited(2);
         var first = new Visitor(fixture.Client(limited));
-        Assert.Equal(HttpStatusCode.Redirect, (await first.PostAsync("/builder", new() { ["budget"] = "300000" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await new Visitor(fixture.Client(limited)).PostAsync("/builder", new() { ["budget"] = "300000" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await first.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = TestDates.Delivery.ToString("yyyy-MM-dd") })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await new Visitor(fixture.Client(limited)).PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = TestDates.Delivery.ToString("yyyy-MM-dd") })).StatusCode);
 
-        var refused = await new Visitor(fixture.Client(limited)).PostAsync("/builder", new() { ["budget"] = "300000" });
+        var refused = await new Visitor(fixture.Client(limited)).PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = TestDates.Delivery.ToString("yyyy-MM-dd") });
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         Assert.Equal("900", refused.Headers.RetryAfter?.Delta?.TotalSeconds.ToString());
         Assert.Contains("Bạn thao tác hơi nhanh", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // The first visitor already has a hamper: changing it creates nothing, so the limit does not touch it.
-        Assert.Equal(HttpStatusCode.Redirect, (await first.PostAsync("/builder", new() { ["budget"] = "400000" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await first.PostAsync("/builder", new() { ["budget"] = "400000", ["deliveryDate"] = TestDates.Delivery.ToString("yyyy-MM-dd") })).StatusCode);
     }
 
     [Fact]

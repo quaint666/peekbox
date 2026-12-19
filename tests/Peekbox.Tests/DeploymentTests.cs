@@ -89,7 +89,7 @@ public class DeploymentTests(PeekboxFixture fixture)
 
     private static async Task<string> SetCookieAsync(Visitor visitor)
     {
-        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "300000" });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = TestDates.Delivery.ToString("yyyy-MM-dd") });
         return Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(HamperCookie.Name + "=", StringComparison.Ordinal)).ToLowerInvariant();
     }
 

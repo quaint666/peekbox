@@ -110,6 +110,6 @@ public class CartController(BuilderLimits limits, HamperService hampers, RateLim
 
         // From the cart the visitor stays in the cart (now empty); from the builder's box or the home page's banner they go on
         // building: the budget and the date are kept, so the builder opens at the items.
-        return LocalRedirect(from == ReturnTo.Builder ? SiteLinks.Builder.Href + Anchors.Link(Anchors.Items) : SiteLinks.Cart.Href);
+        return LocalRedirect(from == ReturnTo.Builder ? SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items) : SiteLinks.Cart.Href);
     }
 }

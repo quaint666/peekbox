@@ -48,7 +48,7 @@ public class HamperPageTests(PeekboxFixture fixture)
     [InlineData("/hop/an-khang?from=tet", "<a href=\"/dip/tet\">Tết</a>")]
     [InlineData("/hop/an-khang?from=valentine", "<a href=\"/dip/tet\">Tết</a>")]
     [InlineData("/hop/an-khang?from=https://example.com", "<a href=\"/dip/tet\">Tết</a>")]
-    [InlineData("/hop/an-khang?from=builder", "<a href=\"/builder#goi-y\">Tạo hộp quà</a>")]
+    [InlineData("/hop/an-khang?from=builder", "<a href=\"/builder/chon-mon#goi-y\">Tạo hộp quà</a>")]
     public async Task The_breadcrumb_follows_where_the_visitor_came_from(string path, string crumb)
     {
         var html = await NewVisitor().PageAsync(path);
@@ -145,7 +145,7 @@ public class HamperPageTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
         await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = Iso(TestDates.Delivery) });
-        var html = await visitor.PageAsync("/builder");
+        var html = await visitor.PageAsync("/builder/chon-mon");
         var strip = Regex.Match(html, @"<section class=""suggest""[\s\S]*?</section>").Value;
         Assert.Matches(@"<h3 class=""suggest-card__name""><a href=""/hop/[a-z0-9-]+\?from=builder"">", strip);
         Assert.DoesNotContain("href=\"/dip/tet#hop-", strip);

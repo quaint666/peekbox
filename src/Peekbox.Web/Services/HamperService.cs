@@ -173,9 +173,8 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    // "Dùng hộp này" (F15): the ready hamper's items and packaging replace what is in the visitor's box. A budget lower
-    // than the hamper's is raised to it; a higher one and the delivery date are kept. A visitor with no hamper yet gets
-    // one with the hamper's budget and no date. The rules of SetQuantityAsync are not run here: the caller has checked
+    // "Dùng hộp này" (F15): the ready hamper's items and packaging replace what is in the visitor's box. The budget follows
+    // ReadyHamperCard.BudgetAfterUse; the delivery date is kept. A visitor with no hamper yet gets one with no date. The rules of SetQuantityAsync are not run here: the caller has checked
     // the stock (ReadyHamperCard.SoldOut), and an item that expires too early for the date is shown and blocked by the
     // builder and the review page, as after a date change (decision 2026-11-17).
     public async Task<Hamper> UseReadyHamperAsync(Hamper? hamper, ReadyHamperCard card, CancellationToken cancellationToken = default)
@@ -196,7 +195,7 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         hamper.Items = card.Lines.Select(l => new HamperItem { ProductId = ids[l.Slug], Quantity = l.Quantity }).ToList();
         hamper.PackagingId = card.Packaging.Id;
         hamper.StartedFromId = await db.ReadyHampers.Where(h => h.Slug == card.Slug).Select(h => (int?)h.Id).SingleAsync(cancellationToken);
-        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, card.BudgetVnd);
+        hamper.BudgetVnd = card.BudgetAfterUse(hamper.BudgetVnd);
         hamper.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         return hamper;

@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.WebUtilities;
+using Peekbox.Web.Content;
 using Peekbox.Web.Data;
 using Peekbox.Web.Formatting;
 using Peekbox.Web.Models;
@@ -10,39 +11,69 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers;
 
-public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, ReadyHampers readyHampers, RateLimits rateLimits, DeliveryCapacity capacity) : Controller
+public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, ReadyHampers readyHampers, RateLimits rateLimits, DeliveryCapacity capacity, HomeContent home, CurrentBanner banner) : Controller
 {
-    // The page of the hamper builder (/builder). It shows the saved budget and date, found by the cookie, and once both
-    // are saved, the items. The filter form sends the category, the "only items in date" checkbox, the search words (q)
-    // and the sort in the address. HEAD as well, as link checkers and uptime monitors ask (the home page already answers it).
-    // chon is an amount picked from "Chọn nhanh" (one of BudgetTiers.All; anything else is ignored): it fills the field
-    // and nothing is saved. dip is the occasion of "Hộp gợi ý"; cho is the group of "Bạn tặng ai?" (an id that is not one shows no choice).
+    // Step 1 (/builder, 2026-12-19 redesign): the budget and the delivery date. The fields show what is
+    // saved (found by the cookie), or are empty: nothing is filled in for the visitor. HEAD as well, as link checkers and uptime monitors ask.
     [HttpGet(SiteLinks.BuilderPath)]
     [HttpHead(SiteLinks.BuilderPath)]
-    public async Task<IActionResult> Index(string? category, string? q, string? sort, string? chon, string? dip, string? cho, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Budget(CancellationToken cancellationToken = default)
     {
-        var picked = BudgetTiers.All.Cast<long?>().FirstOrDefault(t => t.ToString() == chon);
-        var used = TempData[OccasionsController.UsedHamperKey] is string json ? System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(json) : null;
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
-        var who = await WhoForAsync(cho, cancellationToken);
-        if (hamper is null)
+        var used = TempData[OccasionsController.UsedHamperKey] is string json ? System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(json) : null;
+        return View("Budget", await BudgetPageAsync(new BudgetPage
         {
-            return View(new BuilderViewModel { BudgetText = picked is { } p ? Vnd.Format(p) : "", PickedBudgetVnd = picked, UsedHamper = used, WhoFor = who, Days = await DaysAsync(cancellationToken) });
+            BudgetText = hamper is null ? "" : Vnd.Format(hamper.BudgetVnd),
+            DateText = hamper?.DeliveryDate is { } d ? VnDate.Day(d) : "",
+            // The cookie lasts 180 days, so a date saved earlier can be today or in the past by now: the same warning as
+            // typing such a date (decision 2026-11-16).
+            DateProblem = hamper?.DeliveryDate < limits.Earliest ? DateProblem.TooEarly : DateProblem.None,
+            UsedHamper = used,
+        }, cancellationToken));
+    }
+
+    // The parts of step 1 that come from the data: the next days with "Kín" and the occasion of "Hoặc chọn một hộp có sẵn".
+    private async Task<BudgetPage> BudgetPageAsync(BudgetPage page, CancellationToken cancellationToken)
+    {
+        var season = home.Occasions.FirstOrDefault(o => o.Id == banner.Active?.OccasionId)?.Id ?? home.SeasonOccasion;
+        return page with
+        {
+            ShownBudgetVnd = limits.ParseBudget(page.BudgetText, out var amount) == BudgetProblem.None ? amount : null,
+            ShownDate = page.DateProblem == DateProblem.None && limits.ParseDate(page.DateText, out var day) == DateProblem.None ? day : null,
+            Days = await capacity.DaysAsync(limits.Earliest, BudgetPage.DayChips, cancellationToken),
+            ReadyOccasion = season,
+            Today = limits.Today,
+            Earliest = limits.Earliest,
+            Latest = limits.Latest,
+        };
+    }
+
+    // Step 2 (/builder/chon-mon): the items. Without a saved budget and a date that can still be delivered there is
+    // nothing to choose from yet: back to step 1. The filter form sends the category, the "only items in date" checkbox,
+    // the search words (q) and the sort in the address; dip is the occasion of "Hộp gợi ý".
+    [HttpGet(SiteLinks.BuilderItemsPath)]
+    [HttpHead(SiteLinks.BuilderItemsPath)]
+    public async Task<IActionResult> Index(string? category, string? q, string? sort, string? dip, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
+    {
+        var usedJson = TempData[OccasionsController.UsedHamperKey] as string;
+        var used = usedJson is null ? null : System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(usedJson);
+        var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
+        if (hamper is null || !ItemsOpen(hamper))
+        {
+            if (usedJson is not null)
+            {
+                TempData[OccasionsController.UsedHamperKey] = usedJson;   // still to be said on step 1
+            }
+
+            return LocalRedirect(SiteLinks.Builder.Href);
         }
 
         var model = await WithItemsAsync(hamper, new BuilderViewModel
         {
-            BudgetText = Vnd.Format(picked ?? hamper.BudgetVnd),
+            BudgetText = Vnd.Format(hamper.BudgetVnd),
             SavedBudgetVnd = hamper.BudgetVnd,
-            PickedBudgetVnd = picked == hamper.BudgetVnd ? null : picked,
             DeliveryDateText = hamper.DeliveryDate?.ToString(BuilderLimits.DateFormat, CultureInfo.InvariantCulture) ?? "",
-            // The cookie lasts 180 days, so a date saved earlier can be today or in the past by now. It shows the same
-            // warning as typing such a date, and the items stay locked until a new date is saved (decision 2026-11-16).
-            DateProblem = hamper.DeliveryDate < limits.Earliest ? DateProblem.TooEarly : DateProblem.None,
             UsedHamper = used,
-            // A box that already holds items has started: "Bạn tặng ai?" is for starting, and a card taken from it would have to ask before it
-            // replaced the box, which only the builder's own strip (once the items are open) is set up to do.
-            WhoFor = (await hampers.BoxAsync(hamper, cancellationToken)).Lines.Count > 0 ? null : who,
         }, new ItemFilter(category, inDate, q, sort, fit), cancellationToken);
         return View(model.Box is null ? model : model with { Suggestions = await SuggestionsAsync(model.Box.BudgetVnd, dip, cancellationToken) });
     }
@@ -52,20 +83,6 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
     private async Task<IReadOnlyList<DayChoice>> DaysAsync(CancellationToken cancellationToken) =>
         await capacity.DaysAsync(limits.Earliest, DayChips, cancellationToken);
-
-    // "Bạn tặng ai?": the five tiles, and the chosen group's hampers (two for each budget, cheapest first).
-    private async Task<WhoForPick> WhoForAsync(string? cho, CancellationToken cancellationToken)
-    {
-        var chosen = WhoFor.Find(cho);
-        if (chosen is null)
-        {
-            return new WhoForPick(WhoFor.All, null, [], new Dictionary<string, string>());
-        }
-
-        var cards = await readyHampers.ForWhomAsync(chosen.Labels, perBudget: 2, cancellationToken);
-        var accents = (await readyHampers.OccasionsAsync(cancellationToken)).ToDictionary(o => o.Id, o => o.Accent);
-        return new WhoForPick(WhoFor.All, chosen, cards, cards.ToDictionary(c => c.Slug, c => accents.GetValueOrDefault(c.OccasionIds[0], "tet")));
-    }
 
     // "Hộp gợi ý": the hampers of one occasion (the first when dip is not one) at the highest of its budgets that fits the
     // saved one, so 5 triệu on 20/11 (which stops at 2 triệu) shows the 2 triệu hampers. Null under the lowest budget.
@@ -129,7 +146,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
         HamperCookie.Write(Response, o.Hamper.Token);   // a change of the box starts the cookie's time again (HamperCookie)
 
-        return LocalRedirect(next == ReturnTo.Review ? SiteLinks.ReviewPath : SiteLinks.Builder.Href + Anchors.Link(Anchors.Packaging));
+        return LocalRedirect(next == ReturnTo.Review ? SiteLinks.ReviewPath : SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging));
     }
 
     // Step 4 (F34 to F36): the hamper read-only, with links back to change it (decision 2026-11-15). Without a hamper
@@ -195,32 +212,29 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         var back = new Dictionary<string, string?> { ["category"] = category, ["q"] = q, ["sort"] = sort, ["inDate"] = inDate ? null : "false", ["fit"] = fit ? "true" : null }
             .Where(p => !string.IsNullOrEmpty(p.Value));
         var anchor = Anchors.Link(string.IsNullOrEmpty(slug) ? Anchors.Items : Anchors.ItemCard(slug));
-        return LocalRedirect(QueryHelpers.AddQueryString(SiteLinks.Builder.Href, back) + anchor);
+        return LocalRedirect(QueryHelpers.AddQueryString(SiteLinks.BuilderItemsPath, back) + anchor);
     }
 
-    // "Lưu" ends here ("Chọn nhanh" only fills the field). A wrong value saves nothing: the page comes back with a warning
-    // under the field and what the visitor typed. A good one is saved, and the visitor goes back to /builder (post, then redirect).
+    // "Chọn món cho hộp quà" ends here (the quick amounts only fill the field). A wrong value saves nothing: the page
+    // comes back with a red message under the field and what the visitor typed. A good one is saved and the visitor goes
+    // on to step 2 (post, then redirect). The date comes as day/month/year (a day chip or the calendar fills the box
+    // the same way). An empty date is not one yet: the same message as a wrong one.
     [HttpPost(SiteLinks.BuilderPath)]
-    public async Task<IActionResult> Index(BuilderForm form, CancellationToken cancellationToken)
+    public async Task<IActionResult> Budget(BuilderForm form, CancellationToken cancellationToken)
     {
-        var budgetText = form.Budget;
-        var budgetProblem = limits.ParseBudget(budgetText, out var budget);
-        // A day chip pressed replaces what is in the date box (the chip's value is the day in yyyy-mm-dd, parsed by the same rule).
-        var dateText = string.IsNullOrWhiteSpace(form.PickDate) ? form.DeliveryDate : form.PickDate;
+        var budgetProblem = limits.ParseBudget(form.Budget, out var budget);
+        var dateText = (form.DeliveryDate ?? "").Trim();
         var dateProblem = limits.ParseDate(dateText, out var date);
 
         if (budgetProblem != BudgetProblem.None || dateProblem != DateProblem.None)
         {
-            // Nothing was saved, so the items below still follow the date saved earlier (if any).
-            var saved = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
-            return View(await WithItemsAsync(saved, new BuilderViewModel
+            return View("Budget", await BudgetPageAsync(new BudgetPage
             {
-                BudgetText = budgetProblem == BudgetProblem.None ? Vnd.Format(budget) : budgetText ?? "",
-                SavedBudgetVnd = saved?.BudgetVnd,
-                DeliveryDateText = dateText ?? "",
+                BudgetText = budgetProblem == BudgetProblem.None ? Vnd.Format(budget) : form.Budget ?? "",
+                DateText = date is { } ok ? VnDate.Day(ok) : dateText,
                 BudgetProblem = budgetProblem,
                 DateProblem = dateProblem,
-            }, new ItemFilter(), cancellationToken));
+            }, cancellationToken));
         }
 
         if (await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken) is null && !rateLimits.TryNewHamper(HttpContext))
@@ -230,6 +244,6 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
         var hamper = await hampers.SaveAsync(HamperCookie.Read(Request), budget, date, cancellationToken);
         HamperCookie.Write(Response, hamper.Token);
-        return LocalRedirect(SiteLinks.Builder.Href);   // /builder, written once in SiteLinks
+        return LocalRedirect(SiteLinks.BuilderItemsPath);
     }
 }

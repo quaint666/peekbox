@@ -58,6 +58,9 @@ public static class SiteLinks
     // Step 4 of the builder, the review page (F34 to F36).
     public const string ReviewPath = "/builder/review";
 
+    // Step 2 of the builder, choosing the items (2026-12-19 redesign: step 1, the budget and the date, stays on BuilderPath).
+    public const string BuilderItemsPath = "/builder/chon-mon";
+
     // The builder's forms: "Thêm", − and + and "Bỏ món này" (F20, F35), and step 3, the packaging (F33). The budget
     // card posts to BuilderPath.
     public const string QuantityPath = "/builder/quantity";

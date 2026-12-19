@@ -59,7 +59,6 @@ public class BreadcrumbTests(PeekboxFixture fixture)
         {
             ("/blog", ["Trang chủ>/", "Blog|"]),
             ($"/blog/{postSlug}", ["Trang chủ>/", "Blog>/blog", "*|"]),
-            ("/builder", ["Trang chủ>/", "Tạo hộp quà|"]),
             ("/builder/review", ["Trang chủ>/", "Tạo hộp quà>/builder", "Xem lại hộp quà|"]),
             ("/cart", ["Trang chủ>/", "Giỏ hàng|"]),
             ("/checkout", ["Trang chủ>/", "Giỏ hàng>/cart", "Thanh toán|"]),
@@ -69,8 +68,8 @@ public class BreadcrumbTests(PeekboxFixture fixture)
             ("/legal", ["Trang chủ>/", "Điều khoản và bảo mật|"]),
             ("/dip/trung-thu", ["Trang chủ>/", "Trung thu|"]),
             ("/hop/an-khang", ["Trang chủ>/", "Tết>/dip/tet", "Hộp An Khang|"]),
-            ("/hop/an-khang?from=builder", ["Trang chủ>/", "Tạo hộp quà>/builder#goi-y", "Hộp An Khang|"]),
-            ("/items/tra-sen", ["Trang chủ>/", "Tạo hộp quà>/builder", "*>/builder?category=tra-ca-phe#chon-mon", "Trà sen|"]),
+            ("/hop/an-khang?from=builder", ["Trang chủ>/", "Tạo hộp quà>/builder/chon-mon#goi-y", "Hộp An Khang|"]),
+            ("/items/tra-sen", ["Trang chủ>/", "Tạo hộp quà>/builder", "*>/builder/chon-mon?category=tra-ca-phe#chon-mon", "Trà sen|"]),
         };
 
         foreach (var (path, expected) in pages)
@@ -100,10 +99,12 @@ public class BreadcrumbTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_home_page_and_the_error_pages_have_no_trail()
+    public async Task The_home_page_step_1_of_the_builder_and_the_error_pages_have_no_trail()
     {
         var visitor = new Visitor(fixture.Client());
         Assert.Empty(Nav.Matches(await visitor.PageAsync("/")));
+        // Step 1 is in the header ("Tạo hộp quà"): no trail (decision 2026-12-19, a trail only where the header and footer do not lead).
+        Assert.Empty(Nav.Matches(await visitor.PageAsync("/builder")));
 
         var missing = await visitor.GetAsync("/no-such-page");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

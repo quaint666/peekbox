@@ -102,7 +102,7 @@ public class ItemPageTests(PeekboxFixture fixture)
         var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
 
         Assert.Contains("<title>Trà sen · Peekbox</title>", html);
-        Assert.Contains("<li><a href=\"/builder\">Tạo hộp quà</a></li> <li><a href=\"/builder?category=tra-ca-phe#chon-mon\">Trà và cà phê</a></li> <li><span aria-current=\"page\">Trà sen</span></li>", html);
+        Assert.Contains("<li><a href=\"/builder\">Tạo hộp quà</a></li> <li><a href=\"/builder/chon-mon?category=tra-ca-phe#chon-mon\">Trà và cà phê</a></li> <li><span aria-current=\"page\">Trà sen</span></li>", html);
         Assert.Contains("<img class=\"item-photo\" src=\"/images/products/tra-sen.webp\" alt=\"Trà sen\"", html);
         Assert.Contains("<h1 class=\"item-title\">Trà sen</h1>", html);
         Assert.Contains("<span class=\"item-price__value\">180.000đ</span><span class=\"item-price__tax\">Đã gồm thuế</span>", html);
@@ -229,7 +229,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     public async Task On_the_builder_the_photo_and_the_name_link_to_the_item_page_and_only_the_name_is_in_the_tab_order()
     {
         var visitor = await VisitorAsync(Delivery);
-        var response = await visitor.GetAsync("/builder");
+        var response = await visitor.GetAsync("/builder/chon-mon");
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("<a class=\"item-card__photo\" href=\"/items/tra-sen\" tabindex=\"-1\" aria-hidden=\"true\"><img class=\"item-card__img\"", html);

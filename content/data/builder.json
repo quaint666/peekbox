@@ -1,0 +1,53 @@
+{
+  "_note": "The Vietnamese text of the box builder (/builder, /builder/chon-mon, /builder/review), one copy. {0} and {1} are filled with an amount, a name, a date or a count.",
+  "steps": [
+    "Ngân sách",
+    "Chọn món",
+    "Xem lại"
+  ],
+  "steps_label": "Các bước",
+  "step_done": "{0}, đã xong",
+  "budget": {
+    "title": "Bạn muốn tặng hộp quà khoảng bao nhiêu tiền, giao vào ngày nào?",
+    "lead": "Nhờ vậy bạn biết món nào hợp túi tiền và còn hạn đến ngày giao. Bạn có thể đổi lại bất cứ lúc nào.",
+    "budget_label": "Ngân sách",
+    "budget_note": "Ngân sách này gồm cả tiền gói quà.",
+    "budget_error": "Nhập ngân sách bằng số, ví dụ 500.000đ.",
+    "amounts_label": "Chọn nhanh ngân sách",
+    "date_label": "Ngày giao",
+    "date_placeholder": "ngày/tháng/năm",
+    "date_invalid": "Ngày giao hàng không hợp lệ.",
+    "date_too_early": "Ngày giao hàng sớm nhất là ngày mai.",
+    "date_too_late": "Ngày giao hàng muộn nhất là sau 1 năm kể từ hôm nay.",
+    "days_label": "Ngày giao gần nhất",
+    "other_day": "Ngày khác",
+    "full_suffix": " · Kín",
+    "full_note": "“Kín” là ngày đã đủ đơn hoặc cửa hàng không nhận giao.",
+    "calendar_open": "Mở lịch",
+    "calendar_label": "Chọn ngày giao",
+    "calendar_month": "Tháng {0}/{1}",
+    "calendar_previous": "Tháng trước",
+    "calendar_next": "Tháng sau",
+    "weekdays_short": [
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "CN"
+    ],
+    "weekdays": [
+      "Chủ Nhật",
+      "Thứ Hai",
+      "Thứ Ba",
+      "Thứ Tư",
+      "Thứ Năm",
+      "Thứ Sáu",
+      "Thứ Bảy"
+    ],
+    "used_note": "Đã thêm {0} món từ {1}. Chọn ngày giao để tiếp tục.",
+    "submit": "Chọn món cho hộp quà",
+    "ready_link": "Hoặc chọn một hộp có sẵn"
+  }
+}

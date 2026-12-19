@@ -1,0 +1,56 @@
+/* BUILDER, step 1 (/builder): the budget, the delivery date (2026-12-19 mockup). */
+
+.start { max-width: 744px; margin: auto; padding: 36px 0 var(--space-5); }
+.start__title { font-size: var(--title-xl); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+.start__lead { margin-top: var(--space-2); color: var(--color-muted); text-wrap: pretty; }
+.start .ok-note { margin-top: var(--space-5); }
+.start__q { margin-top: 36px; }
+.start__label { display: block; margin-bottom: var(--space-3); font-size: var(--text-xl); font-weight: 600; }
+.start__input { width: 100%; height: 60px; padding: 0 18px; border: 1px solid var(--color-input-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
+.start__input::placeholder { font-weight: 400; color: var(--color-muted); }
+.start__input[aria-invalid='true'] { border-color: var(--color-field-error); }
+.start__note { margin-top: 10px; font-size: var(--text-sm); color: var(--color-muted); }
+.start__error { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-field-error); }
+.start__error:empty { display: none; }
+
+/* The quick amounts and the days: a chip is pressed when it is the one in use. */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.chips > * { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); text-decoration: none; cursor: pointer; }
+/* Not bold: bold text is wider, so the pills after a ticked one would slide 2-3 px on every tick (the mockup had this). */
+.chips > [aria-pressed='true'] { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); box-shadow: inset 0 0 0 1px var(--color-primary-text); }
+.chips > :disabled { border-color: var(--color-border); opacity: 0.5; cursor: default; }
+@media (hover: hover) { .chips > :not(:disabled):hover { border-color: var(--color-primary-text); } }
+
+/* The date box: the calendar button inside its right end, and the calendar floating under it (builder-budget.ts moves
+   it under the red message only where the two would overlap, on a phone). */
+.date-box { position: relative; }
+.date-box .start__input { padding-right: 64px; }
+.date-box__open { position: absolute; top: var(--space-2); right: var(--space-2); border: 0; background: none; }
+@media (hover: hover) { .date-box__open:hover { background: var(--color-tint); } }
+.calendar { position: absolute; z-index: var(--z-calendar); top: calc(100% + var(--space-2)); right: 0; width: min(360px, 100%); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-pop); }
+.calendar__head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.calendar__head .icon-btn { border-color: var(--color-border); background: none; font-size: var(--text-xl); }
+.calendar__head .icon-btn:disabled { opacity: 0.45; cursor: default; }
+.calendar__grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 6px; text-align: center; }
+.calendar__grid span { font-size: var(--text-sm); line-height: 32px; color: var(--color-muted); }
+.calendar__grid button { height: var(--tap-min); padding: 0; border: 0; border-radius: 8px; background: none; color: var(--color-text); font: inherit; cursor: pointer; }
+.calendar__grid button:disabled { background: none; color: var(--color-muted); opacity: 0.45; cursor: default; }
+.calendar__grid button[aria-pressed='true'] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+@media (hover: hover) { .calendar__grid button:not(:disabled):not([aria-pressed='true']):hover { background: var(--color-tint); } }
+/* High-contrast mode drops the tint, the outline and the colours, which would leave the ticked pill and day looking like
+   the rest: fill them with the system's "selected" colours. */
+@media (forced-colors: active) { .chips > [aria-pressed='true'], .calendar__grid button[aria-pressed='true'] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; } }
+
+.start__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) 28px; }
+.start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The green note after "Dùng hộp này" when no delivery date is saved yet. */
+.ok-note { padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); }
+
+@media (max-width: 860px) {
+  .start { padding: var(--space-5) 0; }
+  .start__title { font-size: var(--title-page); }
+  .start__q { margin-top: 28px; }
+  .start__acts { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .start__link { justify-content: center; }
+}

@@ -33,7 +33,7 @@ public class ClearAndResumeTests(PeekboxFixture fixture)
 
         Assert.Contains("Hộp quà bạn đang chọn:", banner);
         Assert.Matches(@"1 món · [\d.]+đ", banner);
-        Assert.Contains("<a class=\"btn btn--primary\" href=\"/builder\">Chọn tiếp</a>", banner);
+        Assert.Contains("<a class=\"btn btn--primary\" href=\"/builder/chon-mon\">Chọn tiếp</a>", banner);
         Assert.Contains("popovertarget=\"lam-lai\">Bỏ hộp này</button>", banner);
         Assert.Contains("<input type=\"hidden\" name=\"from\" value=\"builder\">", banner);   // "Xóa" goes on building
     }
@@ -57,8 +57,8 @@ public class ClearAndResumeTests(PeekboxFixture fixture)
         var response = await visitor.PostAsync("/cart/clear", new() { ["from"] = "builder" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/builder#chon-mon", response.Headers.Location?.OriginalString);
-        var page = await visitor.PageAsync("/builder");
+        Assert.Equal("/builder/chon-mon#chon-mon", response.Headers.Location?.OriginalString);
+        var page = await visitor.PageAsync("/builder/chon-mon");
         Assert.DoesNotContain("Xóa hộp", page);                 // an empty box has nothing to clear
         Assert.Contains("500.000", page);                      // the budget stayed
         Assert.Contains(TestDates.TodayInVietnam.AddDays(20).ToString("dd/MM/yyyy"), page);   // and the date
@@ -76,12 +76,12 @@ public class ClearAndResumeTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_builders_box_has_a_clear_button_with_a_question_only_when_it_holds_an_item()
     {
-        var withItem = await (await WithBoxAsync()).PageAsync("/builder");
+        var withItem = await (await WithBoxAsync()).PageAsync("/builder/chon-mon");
         Assert.Contains("popovertarget=\"xoa-hop-builder\">Xóa hộp</button>", withItem);
         Assert.Contains("id=\"xoa-hop-builder\" popover", withItem);
         Assert.Contains("<input type=\"hidden\" name=\"from\" value=\"builder\">", withItem);
 
-        var empty = await (await WithBoxAsync(items: false)).PageAsync("/builder");
+        var empty = await (await WithBoxAsync(items: false)).PageAsync("/builder/chon-mon");
         Assert.DoesNotContain("xoa-hop-builder", empty);
     }
 

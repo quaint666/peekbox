@@ -23,9 +23,10 @@ public class BuilderBoxTests(PeekboxFixture fixture)
 
         public string HamperToken => hamperToken;
 
-        public async Task<string> PageAsync(string query = "")
+        // Step 2 by default; step 1 (path "/builder") for a visitor whose items are locked, as step 2 sends them there.
+        public async Task<string> PageAsync(string query = "", string path = "/builder/chon-mon")
         {
-            var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/builder" + query));
+            var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, path + query));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var raw = await response.Content.ReadAsStringAsync();
             if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
@@ -91,7 +92,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         var response = await visitor.SetAsync("tra-sen", 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/builder#mon-tra-sen", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon#mon-tra-sen", response.Headers.Location?.OriginalString);
         Assert.Equal(new Dictionary<string, int> { ["tra-sen"] = 1 }, await LinesAsync(visitor));
 
         var html = await visitor.PageAsync();
@@ -240,6 +241,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task Without_a_hamper_or_with_the_items_locked_nothing_is_saved()
     {
         var locked = await VisitorAsync();
+        await locked.PageAsync();   // the page's form token, read while the items are open (locked, the page sends to step 1)
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == locked.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.DeliveryDate, (DateOnly?)null)));
 
@@ -249,6 +251,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         Assert.Empty(await LinesAsync(locked));
 
         var stranger = new Visitor(fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }), "not-a-token");
+        await stranger.PageAsync(path: "/builder");
         Assert.Equal(HttpStatusCode.Redirect, (await stranger.SetAsync("tra-sen", 1)).StatusCode);
     }
 
@@ -261,7 +264,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         Assert.Contains("action=\"/builder/quantity?category=banh&q=gung&sort=price-asc&inDate=false\"", html);
 
         var response = await visitor.SetAsync("banh-gung", 1, "?category=banh&q=gung&sort=price-asc&inDate=false");
-        Assert.Equal("/builder?category=banh&q=gung&sort=price-asc&inDate=false#mon-banh-gung", response.Headers.Location?.OriginalString);
+        Assert.Equal("/builder/chon-mon?category=banh&q=gung&sort=price-asc&inDate=false#mon-banh-gung", response.Headers.Location?.OriginalString);
     }
 
     [Fact]
