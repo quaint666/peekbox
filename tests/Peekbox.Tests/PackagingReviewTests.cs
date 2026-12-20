@@ -119,7 +119,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task Choosing_a_packaging_saves_it_and_adds_its_fee_on_top_of_the_budget()
+    public async Task Choosing_a_packaging_saves_it_and_takes_its_fee_from_the_budget()
     {
         var visitor = await VisitorAsync(("tra-sen", 1));
 
@@ -132,8 +132,115 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
         var panel = Panel(html);
         Assert.Contains("<dt>Đóng gói: Hộp cứng có nơ</dt><dd>40.000đ</dd>", panel);
-        Assert.Contains("<dt>Còn lại</dt><dd>320.000đ</dd>", panel);                     // the budget covers the goods only
+        Assert.Contains("<dt>Còn lại</dt><dd>280.000đ</dd>", panel);                     // 500.000 − 180.000 − 40.000: the budget covers the packaging too
         Assert.Contains("<dt>Tổng cộng (đã gồm thuế)</dt><dd>220.000đ</dd>", panel);     // 180.000 + 40.000
+    }
+
+    private Task SetBudgetAsync(Visitor visitor, long budgetVnd) =>
+        fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken).ExecuteUpdateAsync(u => u.SetProperty(h => h.BudgetVnd, budgetVnd)));
+
+    private async Task<List<(string Slug, int Quantity)>> LinesOfAsync(Visitor visitor)
+    {
+        var rows = await fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == visitor.HamperToken).OrderBy(l => l.ProductId)
+            .Select(l => new { l.Product!.Slug, l.Quantity }).ToListAsync());
+        return rows.Select(r => (r.Slug, r.Quantity)).ToList();
+    }
+
+    // Decision 2026-12-20: the budget covers the packaging. 2 × Trà sen + Mứt gừng = 450.000, so 50.000 is left for packaging:
+    // the hard box (40.000) fits, the rattan basket (70.000) would go 20.000 over and is off.
+    [Fact]
+    public async Task A_packaging_that_does_not_fit_in_the_budget_is_off_and_says_how_far_over()
+    {
+        var html = Text(await (await VisitorAsync(("tra-sen", 2), ("mut-gung", 1))).PageAsync("/builder/chon-mon"));
+
+        Assert.Contains("<label class=\"packaging-option packaging-option--off\" for=\"dong-goi-rattan\">", html);
+        Assert.Contains("value=\"rattan\" disabled=\"disabled\" aria-describedby=\"dong-goi-rattan-vuot\">", html);
+        Assert.Contains("<span class=\"packaging-option__over\" id=\"dong-goi-rattan-vuot\">Vượt ngân sách 20.000đ</span>", html);
+        Assert.Contains("<label class=\"packaging-option\" for=\"dong-goi-hard-bow\">", html);
+        Assert.Contains("value=\"hard-bow\">", html);
+        Assert.Contains("value=\"kraft\" checked=\"checked\">", html);
+        Assert.Single(Regex.Matches(html, "packaging-option__over"));
+    }
+
+    [Fact]
+    public async Task A_packaging_that_does_not_fit_is_refused_and_the_page_comes_back_unchanged()
+    {
+        var visitor = await VisitorAsync(("tra-sen", 2), ("mut-gung", 1));
+
+        var refused = await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
+        Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+        Assert.Equal("/builder/chon-mon#dong-goi", refused.Headers.Location?.OriginalString);
+        Assert.Null(await PackagingOfAsync(visitor));
+
+        // "Tiếp tục" with it: nothing saved, back to the choices instead of the review page.
+        var next = await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan", ["next"] = "review" });
+        Assert.Equal("/builder/chon-mon#dong-goi", next.Headers.Location?.OriginalString);
+        Assert.Null(await PackagingOfAsync(visitor));
+
+        var fits = await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+        Assert.Equal("/builder/chon-mon#dong-goi", fits.Headers.Location?.OriginalString);
+        Assert.Equal("hard-bow", await PackagingOfAsync(visitor));
+    }
+
+    // A box already over the budget (it was lowered after the packaging was chosen) can still get cheaper, as an item can
+    // always be taken out; a dearer packaging stays refused.
+    [Fact]
+    public async Task A_box_over_the_budget_can_take_a_cheaper_packaging_but_not_a_dearer_one()
+    {
+        var visitor = await VisitorAsync(("tra-sen", 2));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+        await SetBudgetAsync(visitor, 380_000);   // 360.000 + 40.000 = 400.000: 20.000 over
+
+        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
+        Assert.Contains("value=\"kraft\">", html);   // cheaper: on
+        Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
+        Assert.Contains("<span class=\"packaging-option__over\" id=\"dong-goi-rattan-vuot\">Vượt ngân sách 50.000đ</span>", html);
+
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
+        Assert.Equal("hard-bow", await PackagingOfAsync(visitor));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "kraft" });
+        Assert.Equal("kraft", await PackagingOfAsync(visitor));
+
+        // Now kraft is saved, the hard box (380.000 − 360.000 = 20.000 left) is off too.
+        var after = Text(await visitor.PageAsync("/builder/chon-mon"));
+        Assert.Contains("<span class=\"packaging-option__over\" id=\"dong-goi-hard-bow-vuot\">Vượt ngân sách 20.000đ</span>", after);
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+        Assert.Equal("kraft", await PackagingOfAsync(visitor));
+    }
+
+    // 2 × Trà sen and the rattan basket: 430.000, so 70.000 is left. Mứt gừng (90.000) fitted when the budget covered the
+    // goods only (140.000 left); now it is over by 20.000: its button says so, the server refuses it, and "Vừa ngân sách" hides it.
+    [Fact]
+    public async Task The_packaging_takes_its_share_before_an_item_is_added()
+    {
+        var visitor = await VisitorAsync(("tra-sen", 2));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
+        Assert.Equal("rattan", await PackagingOfAsync(visitor));
+
+        await visitor.AddAsync("mut-gung", 1);
+        Assert.Equal([("tra-sen", 2)], await LinesOfAsync(visitor));
+
+        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
+        Assert.Matches(@"id=""mon-mut-gung""((?!</li>)[\s\S])*?>Vượt 20\.000đ</button>", html);
+        var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
+        Assert.Contains("Chỉ món vừa ngân sách còn lại <strong>70.000đ</strong>", fit);
+        Assert.DoesNotContain("id=\"mon-mut-gung\"", fit);
+    }
+
+    // With the last item out the packaging choice goes too (as "Xóa hộp"): a dear packaging the visitor can no longer see
+    // must not keep part of the budget for the next first item.
+    [Fact]
+    public async Task Taking_the_last_item_out_clears_the_packaging_choice()
+    {
+        var visitor = await VisitorAsync(("tra-sen", 1));
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
+        Assert.Equal("rattan", await PackagingOfAsync(visitor));
+
+        await visitor.AddAsync("tra-sen", 0);
+
+        Assert.Null(await PackagingOfAsync(visitor));
+        var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
+        Assert.Contains("Chỉ món vừa ngân sách còn lại <strong>500.000đ</strong>", fit);
     }
 
     [Fact]
@@ -236,7 +343,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         var summary = Summary(html);
         Assert.Contains("<dt>2 món</dt><dd>360.000đ</dd>", summary);
         Assert.Contains("<dt>Giỏ mây</dt><dd>70.000đ</dd>", summary);
-        Assert.Contains("<dt>Còn lại</dt><dd>140.000đ</dd>", summary);
+        Assert.Contains("<dt>Còn lại</dt><dd>70.000đ</dd>", summary);                    // 500.000 − 360.000 − 70.000
         Assert.Contains("<dt>Tổng cộng (đã gồm thuế)</dt><dd>430.000đ</dd>", summary);
     }
 

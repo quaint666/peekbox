@@ -49,5 +49,8 @@
     "used_note": "Đã thêm {0} món từ {1}. Chọn ngày giao để tiếp tục.",
     "submit": "Chọn món cho hộp quà",
     "ready_link": "Hoặc chọn một hộp có sẵn"
+  },
+  "packaging": {
+    "over_budget": "Vượt ngân sách {0}"
   }
 }

@@ -136,8 +136,8 @@ public sealed class ItemCatalog(PeekboxDbContext db)
         var hidden = all.Count - shown.Count;
         if (filter.FitBudget)
         {
-            // Costing exactly what is left fits, as in Pricing.StatusOf.
-            shown = shown.Where(i => i.PriceVnd <= box.Quote.RemainingVnd).ToList();
+            // Costing exactly what is left fits, as in Pricing.StatusOf; the packaging is kept aside first (decision 2026-12-20).
+            shown = shown.Where(i => i.PriceVnd <= box.LeftForItemsVnd).ToList();
         }
 
         return new ItemList(categories, category, filter.OnlyInDate, search, sort, shown, hidden, filter.FitBudget);

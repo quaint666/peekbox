@@ -10,7 +10,7 @@ public class Packaging
 
     public required string Description { get; set; }
 
-    // Whole dong, tax included; 0 for the kraft box. Paid on top of the budget, which covers the goods only.
+    // Whole dong, tax included; 0 for the kraft box. Inside the budget, with the goods (decision 2026-12-20).
     public long FeeVnd { get; set; }
 
     public required string ImagePath { get; set; }

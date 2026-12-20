@@ -116,7 +116,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             Items = await catalog.ListAsync(hamper.DeliveryDate!.Value, filter, box, cancellationToken),
             Box = box,
             // Step 3 opens once the box holds an item.
-            Packagings = box.Lines.Count > 0 ? await hampers.PackagingOptionsAsync(cancellationToken) : [],
+            Packagings = box.Lines.Count > 0 ? box.PackagingOptions : [],
         };
     }
 
@@ -129,7 +129,8 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
     // Step 3 (F33): the packaging radios. With scripts, builder.ts sends the form whenever the choice changes; without,
     // a "Lưu" button does. "Tiếp tục" (F24) is a button of this same form with next=review, so continuing always saves
-    // the choice on screen first. Nothing is saved while the box is empty (the step is locked then).
+    // the choice on screen first. Nothing is saved while the box is empty (the step is locked then), nor a packaging that
+    // does not fit in the budget (decision 2026-12-20): the page shows that one turned off, and comes back unchanged.
     [HttpPost(SiteLinks.PackagingPath)]
     public async Task<IActionResult> Packaging(string? packaging, ReturnTo next, CancellationToken cancellationToken)
     {
@@ -139,9 +140,15 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             return LocalRedirect(SiteLinks.Builder.Href);
         }
 
-        if (!string.IsNullOrEmpty(packaging) && !await hampers.SetPackagingAsync(o.Hamper, packaging, cancellationToken))
+        var change = string.IsNullOrEmpty(packaging) ? PackagingChange.Done : await hampers.SetPackagingAsync(o.Hamper, o.Box, packaging, cancellationToken);
+        if (change == PackagingChange.UnknownPackaging)
         {
             return NotFound();
+        }
+
+        if (change == PackagingChange.OverBudget)
+        {
+            return LocalRedirect(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging));
         }
 
         HamperCookie.Write(Response, o.Hamper.Token);   // a change of the box starts the cookie's time again (HamperCookie)

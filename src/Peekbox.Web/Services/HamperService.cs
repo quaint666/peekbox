@@ -48,7 +48,8 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
 
     // What is in the hamper, in catalogue order, with the money worked out by Pricing. The packaging counts once the box
     // holds an item: the one the visitor picked, or the first choice until they pick (mockups 26 and 27: "chưa chọn"
-    // while the box is empty, "Hộp giấy kraft 0đ" once it is not).
+    // while the box is empty, "Hộp giấy kraft 0đ" once it is not). The budget covers the packaging too (decision
+    // 2026-12-20), so even an empty box keeps room for the one its first item will bring (Box.CountedPackagingVnd).
     public async Task<Box> BoxAsync(Hamper hamper, CancellationToken cancellationToken = default)
     {
         var rows = await db.HamperItems.AsNoTracking()
@@ -63,18 +64,15 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
 
         var items = rows.ToDictionary(r => r.Slug, r => new PricedItem(r.Slug, r.PriceVnd, r.ExpiryDate, r.Stock));
         var lines = rows.Select(r => new HamperLine(r.Slug, r.Quantity)).ToList();
+        var options = await PackagingOptionsAsync(cancellationToken);
+        var chosen = options.FirstOrDefault(p => p.Id == hamper.PackagingId) ?? options.FirstOrDefault();
+        var counted = chosen?.FeeVnd ?? 0;
         var boxLines = rows.Select(r => new BoxLine(
             r.Slug, r.Name, r.Brand, r.Origin, r.ImagePath, r.WeightGrams, r.ExpiryDate, r.PriceVnd, r.Quantity, Pricing.LineVnd(items[r.Slug], r.Quantity),
             InDate: hamper.DeliveryDate is not { } date || BuilderLimits.IsInDate(r.ExpiryDate, date),
-            NextStatus: Pricing.StatusOf(items[r.Slug], hamper.BudgetVnd, hamper.DeliveryDate, lines, items))).ToList();
+            NextStatus: Pricing.StatusOf(items[r.Slug], hamper.BudgetVnd, hamper.DeliveryDate, lines, items, counted))).ToList();
 
-        PackagingOption? packaging = null;
-        if (rows.Count > 0)
-        {
-            var options = await PackagingOptionsAsync(cancellationToken);
-            packaging = options.FirstOrDefault(p => p.Id == hamper.PackagingId) ?? options.FirstOrDefault();
-        }
-
+        var packaging = rows.Count > 0 ? chosen : null;
         var quote = Pricing.Quote(hamper.BudgetVnd, lines, items, packaging?.FeeVnd ?? 0);
         var startedFrom = hamper.StartedFromId is { } from && rows.Count > 0
             ? await db.ReadyHampers.Where(h => h.Id == from).Select(h => h.Name).SingleOrDefaultAsync(cancellationToken)
@@ -82,6 +80,8 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         return new Box(hamper.BudgetVnd, hamper.DeliveryDate, boxLines, quote, lines, items, packaging)
         {
             StartedFrom = startedFrom,
+            CountedPackagingVnd = counted,
+            PackagingOptions = options,
             Coupon = rows.Count > 0 ? await AppliedCouponAsync(hamper.CouponCode, quote.GoodsVnd, cancellationToken) : null,
         };
     }
@@ -140,18 +140,26 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    // Saves the visitor's packaging (F33). False for an id that is not a packaging; nothing is saved then.
-    public async Task<bool> SetPackagingAsync(Hamper hamper, string packagingId, CancellationToken cancellationToken = default)
+    // Saves the visitor's packaging (F33). Nothing is saved for an id that is not a packaging, nor for one whose fee does
+    // not fit in the budget (Box.PackagingFits: the page shows that choice turned off, so only an old page or a hand-made
+    // request meets this).
+    public async Task<PackagingChange> SetPackagingAsync(Hamper hamper, Box box, string packagingId, CancellationToken cancellationToken = default)
     {
-        if (!await db.Packagings.AnyAsync(p => p.Id == packagingId, cancellationToken))
+        var option = box.PackagingOptions.FirstOrDefault(p => p.Id == packagingId);
+        if (option is null)
         {
-            return false;
+            return PackagingChange.UnknownPackaging;
+        }
+
+        if (!box.PackagingFits(option))
+        {
+            return PackagingChange.OverBudget;
         }
 
         hamper.PackagingId = packagingId;
         hamper.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        return PackagingChange.Done;
     }
 
     // How many hampers the header's cart link counts (F37): the visitor's hamper is in the cart once it holds an item
@@ -215,7 +223,8 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
     }
 
     // Puts the order's items and packaging in the visitor's box, replacing what was there; the caller has checked ShortOfAsync. The budget is
-    // raised to what the items cost now when it is lower; a higher one and the delivery date are kept (as UseReadyHamperAsync does).
+    // raised to what the items and the packaging cost now when it is lower (the budget covers both, decision 2026-12-20); a higher one and
+    // the delivery date are kept (as UseReadyHamperAsync does).
     public async Task<Hamper> UseOrderAsync(Hamper? hamper, Order order, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow();
@@ -233,9 +242,12 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         var prices = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PriceVnd, cancellationToken);
         hamper.Items = order.Items.Select(i => new HamperItem { ProductId = i.ProductId, Quantity = i.Quantity }).ToList();
         // The order keeps the packaging's name, not its id; a name that is gone leaves the choice open (the box then uses the first one).
-        hamper.PackagingId = await db.Packagings.Where(p => p.Name == order.PackagingName).Select(p => p.Id).FirstOrDefaultAsync(cancellationToken);
+        var options = await PackagingOptionsAsync(cancellationToken);
+        var packaging = options.FirstOrDefault(p => p.Name == order.PackagingName);
+        hamper.PackagingId = packaging?.Id;
         hamper.StartedFromId = null;
-        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, order.Items.Sum(i => Pricing.LineVnd(prices.GetValueOrDefault(i.ProductId), i.Quantity)));
+        var goods = order.Items.Sum(i => Pricing.LineVnd(prices.GetValueOrDefault(i.ProductId), i.Quantity));
+        hamper.BudgetVnd = Math.Max(hamper.BudgetVnd, goods + ((packaging ?? options.FirstOrDefault())?.FeeVnd ?? 0));
         hamper.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         return hamper;
@@ -283,7 +295,7 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
             var item = new PricedItem(product.Slug, product.PriceVnd, product.ExpiryDate, product.Stock);
             var items = new Dictionary<string, PricedItem>(box.Items) { [slug] = item };
             var lines = box.HamperLines.Where(l => l.Slug != slug).Append(new HamperLine(slug, quantity - 1)).ToList();
-            if (Pricing.StatusOf(item, hamper.BudgetVnd, hamper.DeliveryDate, lines, items) != ItemStatus.Ok)
+            if (Pricing.StatusOf(item, hamper.BudgetVnd, hamper.DeliveryDate, lines, items, box.CountedPackagingVnd) != ItemStatus.Ok)
             {
                 return QuantityChange.NotAllowed;
             }
@@ -292,10 +304,12 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         if (quantity <= 0)
         {
             db.HamperItems.Remove(line!);
-            // The last item out: the box no longer comes from a ready hamper.
+            // The last item out: the box no longer comes from a ready hamper, and its packaging choice goes, as with "Xóa hộp":
+            // the step is locked again, and a dear packaging nobody can see would otherwise keep part of the budget.
             if (!await db.HamperItems.AnyAsync(l => l.HamperId == hamper.Id && l.ProductId != product.Id, cancellationToken))
             {
                 hamper.StartedFromId = null;
+                hamper.PackagingId = null;
             }
         }
         else if (line is null)
@@ -314,6 +328,8 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
 }
 
 public enum QuantityChange { Done, UnknownItem, NotAllowed }
+
+public enum PackagingChange { Done, UnknownPackaging, OverBudget }
 
 // One line of "Hộp của bạn" and of the review page. InDate is false when the delivery date changed after the item went
 // in (the review page blocks it, F35); NextStatus says whether one more fits (it turns the + button off).
@@ -340,6 +356,13 @@ public sealed record Box(
     // The name of the ready hamper the box was filled from, while it holds items ("Bạn đang sửa Hộp Sum Vầy").
     public string? StartedFrom { get; init; }
 
+    // The packaging fee the budget keeps room for: the box's packaging, or, while the box is empty, the one its first item
+    // brings (decision 2026-12-20). Quote.PackagingVnd is 0 while the box is empty, this is not.
+    public long CountedPackagingVnd { get; init; }
+
+    // Every packaging choice, in page order (F33).
+    public IReadOnlyList<PackagingOption> PackagingOptions { get; init; } = [];
+
     // The discount code on the hamper, or null (F38).
     public AppliedCoupon? Coupon { get; init; }
 
@@ -361,10 +384,19 @@ public sealed record Box(
     public int QuantityOf(string slug) => Lines.FirstOrDefault(l => l.Slug == slug)?.Quantity ?? 0;
 
     // Whether one more of an item (in the hamper or not) can go in.
-    public ItemStatus StatusOf(PricedItem item) => Pricing.StatusOf(item, BudgetVnd, DeliveryDate, HamperLines, Items);
+    public ItemStatus StatusOf(PricedItem item) => Pricing.StatusOf(item, BudgetVnd, DeliveryDate, HamperLines, Items, CountedPackagingVnd);
+
+    // What is left for items: the budget less the goods and the packaging. The same as Quote.RemainingVnd once the box
+    // holds an item; while it is empty, the packaging its first item brings is kept aside already.
+    public long LeftForItemsVnd => BudgetVnd - Quote.GoodsVnd - CountedPackagingVnd;
 
     // How far one more of an item would pass the budget: the "Vượt X" button, on a card and on the item page.
-    public long OverByVnd(long priceVnd) => priceVnd - Quote.RemainingVnd;
+    public long OverByVnd(long priceVnd) => priceVnd - LeftForItemsVnd;
+
+    // Whether a packaging can be chosen for this box, and how far past the budget it would take it (Pricing.PackagingFits).
+    public bool PackagingFits(PackagingOption option) => Pricing.PackagingFits(BudgetVnd, Quote.GoodsVnd, option.FeeVnd, CountedPackagingVnd);
+
+    public long PackagingOverVnd(PackagingOption option) => Pricing.PackagingOverVnd(BudgetVnd, Quote.GoodsVnd, option.FeeVnd);
 }
 
 // An item of an earlier order that cannot be had now: its name, how many the order had, how many are in stock.

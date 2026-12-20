@@ -30,9 +30,19 @@
 
   "quote": [
     {
-      "name": "the budget covers goods only; packaging is on top",
+      "name": "the budget covers the goods and the packaging",
       "hamper": { "budget_vnd": 500000, "delivery_date": "2027-01-15", "packaging_id": "hard-bow", "lines": [{ "slug": "a", "qty": 1 }] },
-      "expected": { "goods_vnd": 180000, "packaging_vnd": 40000, "total_vnd": 220000, "remaining_vnd": 320000, "over_budget": false, "missing_slugs": [] }
+      "expected": { "goods_vnd": 180000, "packaging_vnd": 40000, "total_vnd": 220000, "remaining_vnd": 280000, "over_budget": false, "missing_slugs": [] }
+    },
+    {
+      "name": "the packaging alone can take the box over budget",
+      "hamper": { "budget_vnd": 200000, "delivery_date": null, "packaging_id": "hard-bow", "lines": [{ "slug": "a", "qty": 1 }] },
+      "expected": { "goods_vnd": 180000, "packaging_vnd": 40000, "total_vnd": 220000, "remaining_vnd": -20000, "over_budget": true, "missing_slugs": [] }
+    },
+    {
+      "name": "goods and packaging costing exactly the budget is not over budget",
+      "hamper": { "budget_vnd": 220000, "delivery_date": null, "packaging_id": "hard-bow", "lines": [{ "slug": "a", "qty": 1 }] },
+      "expected": { "goods_vnd": 180000, "packaging_vnd": 40000, "total_vnd": 220000, "remaining_vnd": 0, "over_budget": false, "missing_slugs": [] }
     },
     {
       "name": "quantity multiplies the price",
@@ -96,6 +106,16 @@
       "name": "fits an empty hamper: ok",
       "hamper": { "budget_vnd": 500000, "delivery_date": "2027-01-15", "packaging_id": "kraft", "lines": [] },
       "slug": "a", "expected": "ok"
+    },
+    {
+      "name": "the packaging takes its share of what is left: over budget",
+      "hamper": { "budget_vnd": 360000, "delivery_date": null, "packaging_id": "hard-bow", "lines": [{ "slug": "a", "qty": 1 }] },
+      "slug": "a", "expected": "over_budget"
+    },
+    {
+      "name": "costs exactly what is left after the packaging: ok",
+      "hamper": { "budget_vnd": 360000, "delivery_date": null, "packaging_id": "hard-bow", "lines": [{ "slug": "a", "qty": 1 }] },
+      "slug": "d", "expected": "ok"
     },
     {
       "name": "sold out wins over expired",
