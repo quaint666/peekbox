@@ -203,5 +203,24 @@ describe('layout.ts', () => {
       await load('layout', header);
       expect(lift()).toBe('0px');
     });
+
+    // builder.ts puts the server's new bar in place of the old one after each change to the box (swap('.box-bar')).
+    it('follows a bar that a script put in place of the old one', async () => {
+      await load('layout', `${header}${bar(143, 800)}`);
+      expect(lift()).toBe('143px');
+
+      document.querySelector('[data-bottom-bar]')!.outerHTML = bar(181, 800);
+      await Promise.resolve();   // the page change is noticed after the script that made it
+      frames.splice(0).forEach((cb) => cb(0));
+      expect(lift()).toBe('181px');
+    });
+
+    it('is nothing once a script has taken the bar away', async () => {
+      await load('layout', `${header}${bar(143, 800)}`);
+      document.querySelector('[data-bottom-bar]')!.remove();
+      await Promise.resolve();
+      frames.splice(0).forEach((cb) => cb(0));
+      expect(lift()).toBe('0px');
+    });
   });
 });
