@@ -233,6 +233,37 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
 }
 #ket-qua { scroll-margin-top: var(--search-pin-height); }
 
+/* The suggestion list under the search field (F17, mockup .sugbox): about five and a half rows, then it scrolls, with a
+   button at its bottom while rows are out of sight (builder.ts shows both). */
+.search-pin { position: relative; }   /* .is-pinned, above, is stronger and stays fixed */
+.sug-box {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: var(--z-calendar);
+    box-sizing: border-box;
+    width: min(460px, 100%);
+    max-height: calc(var(--tap-min) * 6);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2) var(--space-2) 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+}
+.search-pin.is-pinned .sug-box { top: calc(100% - var(--space-2)); }
+.sug-box ul { margin: 0; padding: 0; list-style: none; }
+.sug-box ul:last-of-type { padding-bottom: var(--space-2); }
+.sug-box__head { margin: 0; padding: var(--space-1) var(--space-3); color: var(--color-muted); font-size: var(--text-xs); }
+.sug-box__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; }
+.sug-box__row:focus-visible { outline-offset: -3px; background: var(--color-tint); }   /* inside: the list would cut an outer ring */
+.sug-box__price { flex: none; font-variant-numeric: tabular-nums; }
+.sug-box__more { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: calc(100% + 2 * var(--space-2)); min-height: var(--tap-min); margin: 0 calc(-1 * var(--space-2)); border: 0; border-top: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-primary-text); font: inherit; font-weight: 600; cursor: pointer; }
+@media (hover: hover) {
+    .sug-box__row:hover, .sug-box__more:hover { background: var(--color-tint); }
+}
+
 /* Motion (decision 2026-11-20): cards that come in after a search rise and fade in; a new − n + pops in. */
 @keyframes qty-pop { from { opacity: 0; transform: scale(0.9); } }
 @keyframes count-bump { 40% { transform: scale(1.06); } }

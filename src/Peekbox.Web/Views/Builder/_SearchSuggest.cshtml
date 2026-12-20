@@ -10,7 +10,7 @@
    shows it while the search field is in use; without scripts it stays hidden and the list below does the work. *@
 @if (found.Items.Count > 0)
 {
-    <div class="sug-box" id="@Anchors.Suggest" hidden aria-label="@t.SuggestLabel">
+    <div class="sug-box" id="@Anchors.Suggest" hidden aria-label="@t.SuggestLabel" data-say="@string.Format(t.SuggestCount, found.Items.Count + found.Categories.Count)">
         <p class="sug-box__head">@t.SuggestItems</p>
         <ul>
             @foreach (var item in found.Items)

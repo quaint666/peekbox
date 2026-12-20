@@ -50,7 +50,8 @@ public class SearchSuggestTests(PeekboxFixture fixture)
         var html = await PageAsync("?q=banh");
 
         Assert.Equal(["Bánh quy yến mạch", "Bánh pía mini", "Bánh gừng", "Bánh đậu xanh", "Bánh quy bơ hộp thiếc"], Items(html));
-        Assert.StartsWith(@"<div class=""sug-box"" id=""goi-y"" hidden aria-label=""Gợi ý tìm kiếm"">", Suggestions(html));
+        Assert.Equal(2, Categories(html).Count);
+        Assert.StartsWith(@"<div class=""sug-box"" id=""goi-y"" hidden aria-label=""Gợi ý tìm kiếm"" data-say=""7 gợi ý, bấm mũi tên xuống để chọn."">", Suggestions(html));
         Assert.Matches(@"<span>Bánh gừng</span>\s*<span class=""sug-box__price"">[0-9.]+đ</span>", Suggestions(html));
         Assert.Matches(@"<button type=""button"" class=""sug-box__more"" tabindex=""-1"" aria-hidden=""true"" hidden>\s*Xem thêm gợi ý", Suggestions(html));
     }
