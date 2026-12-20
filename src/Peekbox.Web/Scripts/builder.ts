@@ -7,6 +7,7 @@
 import { markBusy } from './lib/busy.js';
 import { fetchPage } from './lib/page.js';
 import { wireRows, type RowPosition } from './lib/rows.js';
+import { wireSuggestions } from './lib/suggest.js';
 
 const filters = document.querySelector<HTMLFormElement>('form.item-filters');
 
@@ -51,7 +52,7 @@ filters?.addEventListener('change', (event) => {
 filters?.addEventListener('submit', (event) => {
   event.preventDefault();
   closeFacets();
-  searchNow(true);
+  searchNow(submitPlain);
 });
 
 filters?.addEventListener('focusout', (event) => {
@@ -121,6 +122,11 @@ function schedulePin(): void {
   }
 }
 
+// The suggestion list under the field (F17, lib/suggest.ts).
+const suggestions = searchPin && search instanceof HTMLInputElement && filters
+  ? wireSuggestions({ pin: searchPin, field: search, form: filters, search: (onFail, address) => searchNow(onFail, address), swap })
+  : null;
+
 function stopSearch(): void {
   window.clearTimeout(searchTimer);
   searchRequest?.abort();
@@ -166,14 +172,21 @@ function closeFacets(except?: Element): void {
   }
 }
 
-function searchNow(plainOnFail = false): void {
+function submitPlain(): void {
+  filters?.submit();
+}
+
+// The address the form would open, or `address` (a suggestion's link). onFail: what to do when the background request fails.
+function searchNow(onFail?: () => void, address?: URL): void {
   if (!filters) {
     return;
   }
 
   const query = new URLSearchParams(Array.from(new FormData(filters), ([name, value]) => [name, String(value)]));
-  const url = new URL(filters.action);
-  url.search = query.toString();
+  const url = address ?? new URL(filters.action);
+  if (!address) {
+    url.search = query.toString();
+  }
 
   stopSearch();
   const serial = searchSerial;
@@ -189,13 +202,14 @@ function searchNow(plainOnFail = false): void {
 
       swap('#ket-qua', fresh);
       applyList(fresh);
+      const heard = suggestions?.apply(fresh) ?? '';
       updateEdges();
       const shown = document.getElementById('ket-qua');
       if (shown) {
         shown.classList.add('is-entering');   // the cards come in softly (builder-items.css)
         wireRows(shown, writePosition);
         wireHint();
-        say(shown.querySelector('.items__count span')?.textContent?.trim() ?? '');
+        say(`${shown.querySelector('.items__count span')?.textContent?.trim() ?? ''} ${heard}`.trim());
         // On a phone the first answer scrolls the list up under the box; once the box is pinned the list is already there.
         if (typing && phone.matches && !isPinned()) {
           shown.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -208,17 +222,17 @@ function searchNow(plainOnFail = false): void {
       window.history.replaceState(null, '', url);
     })
     .catch((error: unknown) => {
-      // Cancelled, timed out or the server said no: the list stays as it was. A button pressed on purpose sends the
-      // form the plain way instead, so the page the server makes says what happened.
-      if (plainOnFail && !(error instanceof DOMException && error.name === 'AbortError')) {
-        filters.submit();
+      // Cancelled, timed out or the server said no: the list stays as it was. Something pressed on purpose is sent the
+      // plain way instead, so the page the server makes says what happened.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        onFail?.();
       }
     });
 }
 
 function searchSoon(): void {
   window.clearTimeout(searchTimer);
-  searchTimer = window.setTimeout(searchNow, SEARCH_DELAY_MS);
+  searchTimer = window.setTimeout(() => searchNow(), SEARCH_DELAY_MS);
 }
 
 window.addEventListener('scroll', schedulePin, { passive: true });
@@ -249,7 +263,7 @@ if (search instanceof HTMLInputElement) {
   search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      searchNow(true);
+      searchNow(submitPlain);
       // The keyboard's search key: on a touch screen the keyboard goes away so the list can be seen.
       if (window.matchMedia('(pointer: coarse)').matches) {
         search.blur();
@@ -453,10 +467,6 @@ function message(name: string, before: number, asked: number, now: number): stri
     return `Không thêm được ${name}\n${money}`;
   }
 
-  if (now === 0) {
-    return `Đã bỏ ${name} khỏi hộp\n${money}`;
-  }
-
   const count = now > 1 ? ` (${now} trong hộp)` : '';
   return now > before ? `Đã thêm ${name}${count}\n${money}` : `Đã bớt ${name}${count}\n${money}`;
 }
@@ -490,6 +500,12 @@ function offerUndo(text: string, name: string, restore: () => void): void {
   if (!undo || !undoText || !undoButton) {
     showToast(text);
     return;
+  }
+
+  // The toast of an earlier add sits at the same place and would peek out from under the card.
+  window.clearTimeout(toastTimer);
+  if (toast?.matches(':popover-open')) {
+    toast.hidePopover();
   }
 
   undoText.textContent = text;
@@ -527,14 +543,16 @@ function change(body: FormData, action: string, slug: string, place: Place, step
       applyPage(fresh);
       refocus(place, slug, step);
       const now = quantityIn(document, slug);
-      const text = message(name, before, asked, now);
-      if (before > 0 && asked === 0 && now === 0) {
+      const removed = before > 0 && asked === 0 && now === 0;
+      // A removal is one line: the panel and the phone bar already show the money.
+      const text = removed ? `Đã bỏ ${name} khỏi hộp.` : message(name, before, asked, now);
+      if (removed) {
         // The box as it was, to put back: the same form with the amount that was in it.
         const again = new FormData();
         for (const [key, value] of body.entries()) {
           again.append(key, key === 'quantity' ? String(before) : value);
         }
-        say(text.replace(/\n/g, '. '));
+        say(text);
         offerUndo(text, name, () => {
           if (!sending) {
             change(again, action, slug, place, 'add', null, () => showToast('Không hoàn tác được. Hãy bấm “Thêm” ở món đó.'));

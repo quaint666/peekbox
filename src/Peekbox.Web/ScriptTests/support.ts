@@ -14,9 +14,23 @@ for (const target of [document, window] as Target[]) {
   }) as Target['addEventListener'];
 }
 
+// The same for a script's watchers of page changes (MutationObserver): one left from an earlier test would answer this test's
+// page changes too.
+const watchers: MutationObserver[] = [];
+const OriginalMutationObserver = globalThis.MutationObserver;
+globalThis.MutationObserver = class extends OriginalMutationObserver {
+  constructor(callback: MutationCallback) {
+    super(callback);
+    watchers.push(this);
+  }
+};
+
 function forgetListeners(): void {
   for (const [target, type, listener, options] of added.splice(0)) {
     target.removeEventListener(type, listener, options);
+  }
+  for (const watcher of watchers.splice(0)) {
+    watcher.disconnect();
   }
 }
 

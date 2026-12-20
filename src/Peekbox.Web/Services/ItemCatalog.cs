@@ -22,6 +22,16 @@ public sealed record ItemDetail(
     public PricedItem Priced => new(Slug, PriceVnd, ExpiryDate, Stock);
 }
 
+// The suggestion list under the search field (F17): items whose name holds the words typed, and the categories of those.
+public sealed record ItemSuggestion(string Name, long PriceVnd);
+
+public sealed record SuggestedCategory(string Id, string Name);
+
+public sealed record SearchSuggestions(IReadOnlyList<ItemSuggestion> Items, IReadOnlyList<SuggestedCategory> Categories)
+{
+    public static SearchSuggestions None { get; } = new([], []);
+}
+
 // The sort menu of F19. The view writes the labels; the address uses the short names in ItemSorts.
 public enum ItemSort { Default, PriceAsc, PriceDesc, ExpiryLatest, NameAz }
 
@@ -59,6 +69,8 @@ public sealed record ItemList(
 {
     public FacetPicks Picks { get; init; } = FacetPicks.None;
 
+    public SearchSuggestions Suggestions { get; init; } = SearchSuggestions.None;
+
     public IReadOnlyList<FacetGroup> Facets { get; init; } = [];
 
     // The address's n, cleaned (ItemPaging.Limit): how many cards a grid shows at most.
@@ -84,6 +96,33 @@ public sealed record ItemList(
 public sealed class ItemCatalog(PeekboxDbContext db)
 {
     public const int SearchMaxLength = 100;
+    private const int SuggestMinLength = 2;   // one letter matches almost everything
+    private const int SuggestItems = 5;
+    private const int SuggestCategories = 3;
+    private const int SuggestRead = 50;       // name matches read before the out-of-date ones are left out
+
+    // "Contains" for ILIKE: % and _ typed by the visitor are plain characters, not wildcards.
+    private static string Escaped(string words) => words.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
+    // Read apart from the list: names only, every tab, no filter except the delivery date's (when the list applies it).
+    private async Task<SearchSuggestions> SuggestAsync(
+        string words, DateOnly deliveryDate, bool onlyInDate, IReadOnlyList<CategoryChip> categories, CancellationToken cancellationToken)
+    {
+        var start = Escaped(words) + "%";
+        var anywhere = "%" + start;
+        var matches = await db.Products.AsNoTracking()
+            .Where(p => EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(anywhere), @"\"))
+            .OrderByDescending(p => EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(start), @"\"))
+            .ThenBy(p => p.Id)
+            .Take(SuggestRead)
+            .Select(p => new { p.Name, p.PriceVnd, p.CategoryId, p.ExpiryDate })
+            .ToListAsync(cancellationToken);
+        var kept = matches.Where(p => !onlyInDate || BuilderLimits.IsInDate(p.ExpiryDate, deliveryDate)).ToList();
+        var ids = kept.Select(p => p.CategoryId).ToHashSet();
+        return new SearchSuggestions(
+            kept.Take(SuggestItems).Select(p => new ItemSuggestion(p.Name, p.PriceVnd)).ToList(),
+            categories.Where(c => ids.Contains(c.Id)).Take(SuggestCategories).Select(c => new SuggestedCategory(c.Id, c.Name)).ToList());
+    }
 
     public async Task<ItemList> ListAsync(DateOnly deliveryDate, ItemFilter filter, Box box, CancellationToken cancellationToken = default)
     {
@@ -121,9 +160,9 @@ public sealed class ItemCatalog(PeekboxDbContext db)
 
         if (search is not null)
         {
-            // F17: name, brand or origin contains the words, ignoring accents and case. % and _ typed by the visitor are
-            // plain characters, not wildcards. SQL: unaccent("Name") ILIKE unaccent(@pattern) ESCAPE '\'.
-            var pattern = "%" + search.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_") + "%";
+            // F17: name, brand or origin contains the words, ignoring accents and case.
+            // SQL: unaccent("Name") ILIKE unaccent(@pattern) ESCAPE '\'.
+            var pattern = "%" + Escaped(search) + "%";
             products = products.Where(p =>
                 EF.Functions.ILike(EF.Functions.Unaccent(p.Name), EF.Functions.Unaccent(pattern), @"\")
                 || EF.Functions.ILike(EF.Functions.Unaccent(p.Brand), EF.Functions.Unaccent(pattern), @"\")
@@ -163,8 +202,12 @@ public sealed class ItemCatalog(PeekboxDbContext db)
         // The three filters count on what the others let through, then narrow it (ItemFacets).
         var shown = listed.Where(i => ItemFacets.Passes(i, picks)).ToList();
         var hidden = filter.OnlyInDate ? all.Count(i => !i.InDate && ItemFacets.Passes(i, picks)) : 0;
+        var suggestions = search is { Length: >= SuggestMinLength }
+            ? await SuggestAsync(search, deliveryDate, filter.OnlyInDate, categories, cancellationToken)
+            : SearchSuggestions.None;
         return new ItemList(categories, category, filter.OnlyInDate, search, sort, shown, hidden, filter.FitBudget)
         {
+            Suggestions = suggestions,
             Picks = picks,
             Facets = ItemFacets.Groups(listed, picks, allBrands, allOrigins),
             ShownLimit = ItemPaging.Limit(shown.Count, filter.Shown),

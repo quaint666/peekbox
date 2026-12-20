@@ -35,6 +35,7 @@
                     <partial name="_Icon" model='"search"' />
                     <input class="input" id="item-search" name="q" type="search" value="@items.Search" maxlength="@ItemCatalog.SearchMaxLength" placeholder="@t.SearchPlaceholder" autocomplete="off">
                 </div>
+                <partial name="_SearchSuggest" model="items" />
             </div>
         </div>
         <div class="item-filters__sort">

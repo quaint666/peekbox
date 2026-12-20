@@ -42,6 +42,12 @@ public sealed record ItemListQuery(
     // A change of filter starts again at the first page.
     public ItemListQuery FirstPage() => this with { Limit = ItemPaging.PageSize };
 
+    // The suggestion list's two kinds of link. An item: its full name in every category with no tick, so it is surely in the
+    // list. A category: that tab, with the words gone.
+    public ItemListQuery ForSuggestedItem(string name) => new(Search: name, Sort: Sort, OnlyInDate: OnlyInDate);
+
+    public ItemListQuery ForCategory(string category) => this with { Category = category, Search = null, Limit = ItemPaging.PageSize };
+
     public ItemListQuery Toggle(FacetKind kind, string value)
     {
         static IReadOnlyList<string> Flip(IReadOnlyList<string>? list, string value) =>
