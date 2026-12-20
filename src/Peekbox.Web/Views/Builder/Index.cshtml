@@ -1,6 +1,7 @@
 @using Peekbox.Web.Formatting
 @using Peekbox.Web.Services
 @model BuilderViewModel
+@inject Peekbox.Web.Content.BuilderContent Text
 @{
     ViewData["Title"] = "Tạo hộp quà";
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(SiteLinks.Builder.Label));
@@ -272,7 +273,7 @@
                 @* "Vừa ngân sách": only the items that cost no more than what is left. Off unless ticked, so no hidden "false". *@
                 <div class="item-filters__check">
                     <input type="checkbox" id="fit-budget" name="fit" value="true" checked="@items.FitBudget">
-                    <label for="fit-budget"><span>Chỉ món vừa ngân sách còn lại <strong>@Vnd.Format(Math.Max(0, box.Quote.RemainingVnd))</strong></span></label>
+                    <label for="fit-budget"><span>Chỉ món vừa ngân sách còn lại <strong>@Vnd.Format(Math.Max(0, box.LeftForItemsVnd))</strong></span></label>
                 </div>
                 @* The chosen category and occasion, so a search, a sort or the checkbox keeps them. *@
                 <input type="hidden" name="category" value="@items.Category">
@@ -377,14 +378,22 @@
                             <div class="packaging__options">
                                 @foreach (var option in Model.Packagings)
                                 {
-                                    <label class="packaging-option" for="dong-goi-@option.Id">
+                                    @* A choice whose fee does not fit in the budget is off, with how far over it would go (decision
+                                       2026-12-20, mockup app.js packs); the server refuses it too (Box.PackagingFits). *@
+                                    var chosen = option.Id == box.Packaging!.Id;
+                                    var off = !chosen && !box.PackagingFits(option);
+                                    <label class="packaging-option@(off ? " packaging-option--off" : "")" for="dong-goi-@option.Id">
                                         <img class="packaging-option__img" src="@option.ImagePath" alt="" width="600" height="448" loading="lazy">
                                         <span class="packaging-option__head">
-                                            <input type="radio" id="dong-goi-@option.Id" name="packaging" value="@option.Id" checked="@(option.Id == box.Packaging!.Id)">
+                                            <input type="radio" id="dong-goi-@option.Id" name="packaging" value="@option.Id" checked="@chosen" disabled="@off" aria-describedby="@(off ? $"dong-goi-{option.Id}-vuot" : null)">
                                             <span class="packaging-option__name">@option.Name</span>
                                         </span>
                                         <span class="packaging-option__desc meta">@option.Description</span>
                                         <span class="packaging-option__fee">@(option.FeeVnd == 0 ? "Miễn phí" : "+" + Vnd.Format(option.FeeVnd))</span>
+                                        @if (off)
+                                        {
+                                            <span class="packaging-option__over" id="dong-goi-@option.Id-vuot">@string.Format(Text.Packaging.OverBudget, Vnd.Format(box.PackagingOverVnd(option)))</span>
+                                        }
                                     </label>
                                 }
                             </div>

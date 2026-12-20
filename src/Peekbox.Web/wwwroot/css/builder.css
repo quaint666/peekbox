@@ -438,8 +438,13 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .packaging-option__head input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
 .packaging-option__head input:focus-visible { outline: none; }   /* the whole card is ringed instead */
 .packaging-option__fee { font-size: var(--text-md); font-weight: 700; }
+/* A choice whose fee does not fit in the budget (decision 2026-12-20): faded and not clickable, as the mockup's tiles
+   (opacity .5), with how far over it would go in the danger text colour, which has a dark value. */
+.packaging-option--off { cursor: not-allowed; }
+.packaging-option--off > :not(.packaging-option__over) { opacity: 0.5; }
+.packaging-option__over { font-size: var(--text-xs); font-weight: 600; color: var(--color-danger-text); }
 @media (hover: hover) {
-    .packaging-option:hover:not(:has(input:checked)) { border-color: var(--color-muted); }
+    .packaging-option:hover:not(:has(input:checked), .packaging-option--off) { border-color: var(--color-muted); }
 }
 
 /* The items and "Hộp của bạn" side by side from 900 px; on a phone the panel is replaced by the bar below. */

@@ -80,9 +80,9 @@ public class PricingVectorsTests
     public void Item_status(string name)
     {
         var c = Case("itemStatus", name);
-        var (budget, date, _, lines) = ReadHamper(c.GetProperty("hamper"));
+        var (budget, date, packaging, lines) = ReadHamper(c.GetProperty("hamper"));
 
-        var status = Pricing.StatusOf(Items[c.GetProperty("slug").GetString()!], budget, date, lines, Items);
+        var status = Pricing.StatusOf(Items[c.GetProperty("slug").GetString()!], budget, date, lines, Items, packaging);
 
         var expected = c.GetProperty("expected").GetString() switch
         {
@@ -98,8 +98,8 @@ public class PricingVectorsTests
     // A section that is renamed or emptied would otherwise make its theory run zero cases and pass.
     [Theory]
     [InlineData("isInDate", 12)]
-    [InlineData("quote", 6)]
-    [InlineData("itemStatus", 8)]
+    [InlineData("quote", 8)]
+    [InlineData("itemStatus", 10)]
     public void Every_section_has_its_cases(string section, int atLeast)
     {
         Assert.True(Vectors.GetProperty(section).GetArrayLength() >= atLeast);

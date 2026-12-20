@@ -10,7 +10,8 @@ public sealed record BuilderContent(
     IReadOnlyList<string> Steps,
     string StepsLabel,
     string StepDone,
-    BuilderBudgetText Budget)
+    BuilderBudgetText Budget,
+    BuilderPackagingText Packaging)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -38,3 +39,7 @@ public sealed record BuilderBudgetText(
     string CalendarOpen, string CalendarLabel, string CalendarMonth, string CalendarPrevious, string CalendarNext,
     IReadOnlyList<string> WeekdaysShort, IReadOnlyList<string> Weekdays,
     string UsedNote, string Submit, string ReadyLink);
+
+// The packaging choices (F33). OverBudget is under a choice whose fee does not fit in the budget, {0} how far over it
+// would take the box (mockup app.js packs: "… vượt ngân sách X").
+public sealed record BuilderPackagingText(string OverBudget);

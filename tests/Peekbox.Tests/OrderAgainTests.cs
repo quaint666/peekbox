@@ -38,7 +38,7 @@ public class OrderAgainTests(PeekboxFixture fixture)
             var hamper = await fixture.WithDbAsync(db => db.Hampers.AsNoTracking().Include(h => h.Items).ThenInclude(i => i.Product).SingleAsync(h => h.Token == TokenOf(visitor)));
             Assert.Equal("hard-bow", hamper.PackagingId);
             Assert.Equal([("tra-sen", 2)], hamper.Items.Select(i => (i.Product!.Slug, i.Quantity)).ToList());
-            Assert.True(hamper.BudgetVnd >= 360_000);   // 2 x 180.000 at today's price: the budget is raised to what the items cost
+            Assert.Equal(400_000, hamper.BudgetVnd);   // 2 x 180.000 + 40.000: the budget is raised to the items and the packaging (decision 2026-12-20)
             Assert.Null(hamper.StartedFromId);
         }
         finally

@@ -542,6 +542,43 @@ document.addEventListener('submit', (event) => {
 let packagingAsked = 0;
 let packagingQueue: Promise<void> = Promise.resolve();
 
+// Which choices are off depends on the packaging saved (a cheaper one always can be chosen: Pricing.PackagingFits), so
+// after a save each card takes its class, its radio's state and its "Vượt ngân sách" line from the page the server sent.
+// The radios stay the same elements. Returns the name of the choice the server saved: a refused one is not it.
+function syncPackaging(fresh: Document): string {
+  let saved = '';
+  for (const card of fresh.querySelectorAll<HTMLLabelElement>('#dong-goi-form .packaging-option')) {
+    const old = document.querySelector<HTMLLabelElement>(`#dong-goi-form .packaging-option[for="${CSS.escape(card.htmlFor)}"]`);
+    const radio = card.querySelector<HTMLInputElement>('input[type="radio"]');
+    const oldRadio = old?.querySelector<HTMLInputElement>('input[type="radio"]');
+    if (!old || !radio || !oldRadio) {
+      continue;
+    }
+
+    old.className = card.className;
+    oldRadio.checked = radio.checked;
+    oldRadio.disabled = radio.disabled;
+    const describedBy = radio.getAttribute('aria-describedby');
+    if (describedBy) {
+      oldRadio.setAttribute('aria-describedby', describedBy);
+    } else {
+      oldRadio.removeAttribute('aria-describedby');
+    }
+
+    old.querySelector('.packaging-option__over')?.remove();
+    const over = card.querySelector('.packaging-option__over');
+    if (over) {
+      old.append(document.importNode(over, true));
+    }
+
+    if (radio.checked) {
+      saved = card.querySelector('.packaging-option__name')?.textContent?.trim() ?? '';
+    }
+  }
+
+  return saved;
+}
+
 document.addEventListener('change', (event) => {
   const radio = event.target;
   if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio' || radio.form?.id !== 'dong-goi-form') {
@@ -549,7 +586,6 @@ document.addEventListener('change', (event) => {
   }
 
   const form = radio.form;
-  const name = radio.closest('.packaging-option')?.querySelector('.packaging-option__name')?.textContent?.trim() ?? '';
   const body = new FormData(form); // the choice as it is now, not as it is when its turn comes
   const asked = ++packagingAsked;
   const done = markBusy(form);
@@ -564,6 +600,7 @@ document.addEventListener('change', (event) => {
       if (asked === packagingAsked) {
         swapPanel(fresh);
         swap('.box-bar', fresh);
+        const name = syncPackaging(fresh);
         const total = document.querySelector('#hop-cua-ban .box-sums__row--total dd')?.textContent?.trim() ?? '';
         announce(`Đã chọn ${name}\nTổng cộng ${total}`);
       }
