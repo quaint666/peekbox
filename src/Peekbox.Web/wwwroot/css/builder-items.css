@@ -14,11 +14,11 @@
 html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--space-4)); }   /* #mon-…, #chon-mon, #dong-goi */
 
 /* Category tabs: words with a thin line between them, the chosen one green and underlined. */
-.cat-tabs__list { display: flex; flex-wrap: wrap; margin: 0 0 14px calc(-1 * var(--space-4)); padding: 0; list-style: none; clip-path: inset(0 0 0 10px); }   /* hides the line before the first word */
+.cat-tabs__list { display: flex; flex-wrap: wrap; margin: 0 0 14px calc(-1 * var(--space-4)); padding: 0; list-style: none; clip-path: inset(0 0 0 1px); }   /* hides the 1 px line before the first word of each row, and nothing of the focus ring */
 .cat-tabs__tab { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); margin-left: -1px; color: var(--color-text); text-decoration: none; white-space: nowrap; }
 .cat-tabs__tab::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: var(--color-input-border); }
 .cat-tabs__tab[aria-current='true'] { font-weight: 600; color: var(--color-primary-text); text-decoration: underline 2px; text-underline-offset: 6px; }
-.cat-tabs__tab:focus-visible { outline-offset: -3px; }
+.cat-tabs__tab:focus-visible { outline-offset: -4px; }   /* the 3 px ring sits just inside the 1 px cut above */
 @media (hover: hover) { .cat-tabs__tab:hover { color: var(--color-primary-text); } }
 
 /* Search and sort on one line; under them the filters. */
