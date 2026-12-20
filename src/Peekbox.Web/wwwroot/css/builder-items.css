@@ -1,0 +1,399 @@
+/* BUILDER, step 2 (/builder/chon-mon): the items, their filters and "Hộp của bạn" (2026-12-20 mockup,
+   peekbox-builder-final.html; phone filters: the user's idea 1). The frame and the step strip are builder-steps.css. */
+
+.pick__head { padding: 28px 0 var(--space-5); }   /* 28px: the mockup */
+.pick__title { font-size: var(--title-xl); line-height: 1.25; font-weight: 700; }
+.pick__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-top: var(--space-1); }
+.pick__facts strong { font-weight: 600; }
+.pick__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pick > .ok-note { margin-bottom: var(--space-5); }
+
+/* The items and the slip side by side; on a phone the slip is the sheet behind the bar. */
+.builder-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }   /* 340 and 48: the mockup */
+.items { min-width: 0; }
+html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--space-4)); }   /* #mon-…, #chon-mon, #dong-goi */
+
+/* Category tabs: words with a thin line between them, the chosen one green and underlined. */
+.cat-tabs__list { display: flex; flex-wrap: wrap; margin: 0 0 14px calc(-1 * var(--space-4)); padding: 0; list-style: none; clip-path: inset(0 0 0 10px); }   /* hides the line before the first word */
+.cat-tabs__tab { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); margin-left: -1px; color: var(--color-text); text-decoration: none; white-space: nowrap; }
+.cat-tabs__tab::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: var(--color-input-border); }
+.cat-tabs__tab[aria-current='true'] { font-weight: 600; color: var(--color-primary-text); text-decoration: underline 2px; text-underline-offset: 6px; }
+.cat-tabs__tab:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .cat-tabs__tab:hover { color: var(--color-primary-text); } }
+
+/* Search and sort on one line; under them the filters. */
+.item-filters__bar { display: flex; gap: 10px; margin-bottom: 10px; }
+.item-filters__search { flex: 1; min-width: 0; }
+.search-input { position: relative; }
+.search-input .icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
+.item-filters .input { height: 52px; border: 1px solid var(--color-input-border); border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--text-base); }   /* 52px: the mockup */
+.search-input .input { width: 100%; padding: 0 var(--space-4) 0 46px; }
+.item-filters__sort { position: relative; }
+.item-filters__sort .input { padding: 0 40px 0 var(--space-4); font-weight: 600; cursor: pointer; }
+.item-filters__sort .icon { display: none; }
+@media (hover: hover) { .item-filters .input:hover { border-color: var(--color-primary-text); } }
+.item-filters__apply { margin-bottom: 10px; }
+
+/* The row of filters: the two switches and the three lists. From 900 px it wraps; on a phone it scrolls sideways. */
+.item-filters__row { position: relative; display: flex; align-items: stretch; margin-bottom: 10px; scroll-margin-top: calc(var(--site-header-height) + var(--space-2)); }   /* the panels are placed against this row */
+.item-filters__chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.filter-chip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 var(--space-4); border: 1px solid var(--color-input-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.filter-chip input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--color-primary); }
+.filter-chip--check:has(:checked), .facet__summary.is-on { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); }
+.filter-chip__short { display: none; }
+/* Pressed: the tint, as the old "Danh mục" control (and again after the hover, so pressed wins over it). */
+.filter-chip:active, .filter-pin:active { background: var(--color-tint); }
+@media (hover: hover) {
+    .filter-chip:hover { border-color: var(--color-primary-text); }
+    .filter-chip:active { background: var(--color-tint); }
+}
+.facet { position: relative; flex: 1 1 0; min-width: 0; }   /* wide: the panel opens under its own button */
+.facet__summary { justify-content: space-between; list-style: none; }
+.facet__summary::-webkit-details-marker { display: none; }
+.facet__summary .icon { flex: none; width: 18px; height: 18px; transition: transform var(--motion-fast) ease-out; }
+.facet[open] .facet__summary { border-color: var(--color-primary-text); }
+.facet[open] .facet__summary .icon { transform: rotate(180deg); }
+.facet__panel { position: absolute; z-index: var(--z-steps); left: 0; top: calc(100% + 6px); width: max(100%, 320px); display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-pop); }
+.facet:last-child .facet__panel { left: auto; right: 0; }   /* the last one stays inside the column */
+.facet__panel .facet-list { max-height: 320px; overflow: auto; padding: var(--space-2) 14px; }
+.facet__foot { display: flex; gap: var(--space-2); padding: var(--space-3) 14px; border-top: 1px solid var(--color-border-soft); }
+.facet__foot .btn { flex: 1 1 auto; white-space: nowrap; }   /* "Xem 125 món" stays on one line */
+.facet-list__value { display: flex; align-items: center; gap: 10px; min-height: var(--tap-min); cursor: pointer; }
+.facet-list__value input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--color-primary); }
+.facet-list__count { margin-left: auto; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.filter-pin { display: none; }
+
+/* "Lọc": every filter in one sheet from the bottom (phone). */
+.filter-sheet { inset: auto 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-pop); }
+.filter-sheet::backdrop { background: var(--color-backdrop); }
+.filter-sheet:popover-open > form { display: flex; flex-direction: column; max-height: 85dvh; }
+.filter-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-soft); }
+.filter-sheet__title { font-size: var(--text-xl); }
+.filter-sheet__body { flex: 1; overflow-y: auto; padding: var(--space-3) var(--space-4); }
+.filter-sheet__check { display: flex; align-items: center; gap: 10px; min-height: var(--tap-min); font-weight: 600; }
+.filter-sheet__check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+.filter-sheet__group { margin: var(--space-3) 0 0; padding: 0; border: 0; }
+.filter-sheet__legend { padding: 0; font-weight: 700; }
+.filter-sheet__foot { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--color-border-soft); }
+.filter-sheet__foot .btn { flex: 1; }
+
+/* The count line with the ticked values as chips that take them off. */
+.items__count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: var(--tap-min); margin-bottom: var(--space-2); font-size: var(--text-sm); color: var(--color-muted); }
+.items__count a { color: var(--color-primary-text); font-weight: 600; }
+.items__pick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint) !important; text-decoration: none; }
+.no-match { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) 0; }
+
+/* The grid: three a row wide, two from 1180 px down (the mockup), 24 at a time with "Xem thêm" under it. */
+.pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 28px; margin: 0; padding: 0; list-style: none; }   /* 36 and 28: the mockup */
+.pick-more { display: flex; justify-content: center; margin-top: 40px; }
+
+/* One card: the photo with "+ Thêm" (or − n +) on its corner, name and price, details, why it cannot be added. */
+.pick-card { position: relative; min-width: 0; }
+.pick-card__media { position: relative; margin-bottom: var(--space-3); }
+.item-card__photo { display: block; border-radius: var(--radius-sm); overflow: hidden; }
+.item-card__img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; filter: var(--photo-filter); }
+.item-card--in-box .item-card__photo { outline: 3px solid var(--color-primary-text); outline-offset: -3px; }
+.pick-card--off .item-card__img { opacity: 0.6; }
+.item-card__foot { position: absolute; right: 10px; bottom: 10px; }
+.item-card__foot > * { box-shadow: var(--shadow-pop); }   /* the mockup's lift off the photo */
+.pick-card__row { display: flex; justify-content: space-between; gap: var(--space-3); }
+.item-card__name { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.35; }
+.item-card__link { color: inherit; text-decoration: none; }
+.item-card__price { flex: none; font-weight: 600; white-space: nowrap; }
+.pick-card__meta { margin-top: 2px; font-size: var(--text-sm); color: var(--color-muted); }
+.pick-card__expiry { white-space: nowrap; }
+.is-late { color: var(--color-danger-text); }
+.pick-card__no { margin-top: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.pick-card__no:empty { display: none; }
+.pick-card:has(.pick-card__expiry.is-late) .pick-card__no { color: var(--color-danger-text); }
+
+/* "+ Thêm": green on the photo, grey when it cannot be added. */
+.qty-add-form { display: flex; }
+.qty-add { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: var(--tap-min); min-height: var(--tap-min); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.qty-add:disabled { background: var(--color-border-soft); color: var(--color-muted); box-shadow: none; cursor: not-allowed; }
+/* Pointing at the photo or the name lifts the card and zooms the photo, as every card with a photo does (decision
+   2026-11-21, components.css); only those two links trigger it, never "+ Thêm", as on the old builder card. */
+@media (hover: hover) {
+    .pick-card:has(.item-card__photo:hover, .item-card__link:hover) .item-card__link { color: var(--color-primary-text); text-decoration: underline; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .pick-card, .pick-card .item-card__img { transition: transform var(--motion-card) ease-out; }
+    .pick-card:has(.item-card__photo:hover, .item-card__link:hover) { transform: translateY(var(--card-lift)); }
+    .pick-card:has(.item-card__photo:hover, .item-card__link:hover) .item-card__img { transform: scale(var(--card-zoom)); }
+}
+.qty-add:active:not(:disabled) { background: var(--color-primary-pressed); }   /* as .btn--primary */
+@media (hover: hover) {
+    .qty-add:hover:not(:disabled) { background: var(--color-primary-hover); }
+    .qty-add:active:not(:disabled) { background: var(--color-primary-pressed); }
+}
+
+/* − n + (on a card's photo and on a line of the slip). */
+.qty { display: inline-flex; align-items: center; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-weight: 600; }
+.qty__btn { width: var(--tap-min); height: var(--tap-min); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-xl); line-height: 1; cursor: pointer; }
+.qty__btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.qty__btn:focus-visible { outline-offset: -4px; }
+.qty__count { min-width: 18px; text-align: center; }
+@media (hover: hover) { .qty__btn:not(:disabled):hover { background: var(--color-border-soft); border-radius: var(--radius-sm); } }
+
+/* "Tất cả": one sideways row per category (decision 2026-11-17), restyled. */
+.item-row { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-6); }
+.item-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.item-row__title { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); font-size: var(--text-xl); }
+.item-row__count { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
+.item-row__in-box { padding: 0 var(--space-2); border-radius: 999px; background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); font-weight: 700; }
+.item-row__all { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
+.item-row .row-buttons { display: none; gap: var(--space-2); }
+.item-row__track { display: flex; gap: 28px; margin: 0; padding: 2px 2px var(--space-2); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; overscroll-behavior-x: contain; scrollbar-width: none; }
+.item-row__track::-webkit-scrollbar { display: none; }
+.item-row__track:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .item-row__track { scroll-behavior: smooth; } }
+.item-row__track > li { flex: none; width: 220px; scroll-snap-align: start; }
+.item-row__end { display: flex; }
+.item-row__end a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; aspect-ratio: 1; border: 1px dashed var(--color-input-border); border-radius: var(--radius-sm); color: var(--color-primary-text); font-weight: 600; text-align: center; text-decoration: none; }
+.item-row__position { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--color-muted); }
+.item-row__bar { width: 160px; height: 4px; border-radius: 2px; background: var(--color-border-soft); overflow: hidden; }
+.item-row__fill { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--color-primary); }
+.rows-hint { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-sm); }
+.rows-hint.is-quiet { visibility: hidden; }
+
+/* "Hộp của bạn": the slip (components.css) beside the items; it stays in view and never gets taller than the screen. */
+.box-panel { display: none; }
+.box-slip { display: flex; flex-direction: column; }
+.box-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.box-panel__title { font-size: var(--text-xl); }
+.box-panel__tools { display: flex; align-items: center; gap: var(--space-2); }
+.box-panel__clear { min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+.box-panel__close { display: none; }
+.box-panel__from { margin-top: var(--space-2); font-size: var(--text-sm); }
+.box-panel__empty, .box-panel__locked { margin: var(--space-2) 0; font-size: var(--text-sm); color: var(--color-muted); }
+.box-lines { max-height: 300px; margin: 0; padding: 0; overflow: auto; list-style: none; }   /* the mockup */
+.box-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 11px 0; border-bottom: 1px dashed var(--color-border); }
+.box-line__name { font-weight: 600; }
+.box-line__price { text-align: right; font-variant-numeric: tabular-nums; }
+.box-line__meta { grid-column: 1; font-size: var(--text-sm); color: var(--color-muted); }
+.box-line .qty { grid-column: 2; align-self: end; }
+
+/* The three packaging tiles; a dear one is faded with how far over it would go. */
+.box-pack__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding: 14px 0; }
+.box-pack__set { margin: 0; padding: 0; border: 0; }
+.box-pack__line, .box-pack__toggle { display: none; }
+.packaging-option { display: flex; flex-direction: column; font-size: var(--text-sm); line-height: 1.35; cursor: pointer; }
+.packaging-option__img { width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 8px; object-fit: cover; }
+.packaging-option__fee { color: var(--color-muted); }
+.packaging-option:has(:checked) { font-weight: 600; color: var(--color-primary-text); }
+.packaging-option:has(:checked) .packaging-option__img { outline: 3px solid var(--color-primary-text); outline-offset: -3px; }
+.packaging-option:has(:focus-visible) .packaging-option__img { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.packaging-option--off { cursor: not-allowed; }
+.packaging-option--off > :not(.packaging-option__over) { opacity: 0.5; }
+.packaging-option__over { font-size: var(--text-xs); font-weight: 600; color: var(--color-danger-text); }
+.box-pack__save { margin-bottom: var(--space-3); }
+
+.box-total__note { font-size: var(--text-sm); color: var(--color-muted); }
+.box-sums { margin: 0; }
+.box-sums__row--total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-top: 14px; font-size: var(--text-xl); font-weight: 700; }
+.box-sums__row--total dd { margin: 0; font-variant-numeric: tabular-nums; }
+.box-meter { display: block; width: 100%; height: 8px; margin: 14px 0 var(--space-2); border: 0; border-radius: 4px; background: var(--color-border); appearance: none; }
+.box-meter::-webkit-meter-bar { height: 8px; border: 0; border-radius: 4px; background: var(--color-border); }
+.box-meter::-webkit-meter-optimum-value, .box-meter::-webkit-meter-suboptimum-value, .box-meter::-webkit-meter-even-less-good-value { border-radius: 4px; background: var(--color-primary); }
+.box-meter::-moz-meter-bar { border-radius: 4px; background: var(--color-primary); }
+.box-meter.is-over::-webkit-meter-optimum-value { background: var(--color-field-error); }
+.box-meter.is-over::-moz-meter-bar { background: var(--color-field-error); }
+.box-sums__row--left, .box-sums__row--over { margin: 0 0 var(--space-4); font-size: var(--text-sm); color: var(--color-muted); }
+.box-sums__row--left strong { color: var(--color-text); font-weight: 600; }
+.box-sums__row--over strong { color: var(--color-danger-text); }
+.box-total__late { margin-bottom: 14px; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-warn-bg); color: var(--color-warn-text); font-size: var(--text-sm); }
+.box-panel__next { width: 100%; }
+.box-panel__soon { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-muted); }
+
+/* The edge-aware fade (builder.ts marks a list that has more above or below, or to a side). */
+[data-edges].has-more-end { mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent); }
+[data-edges].has-more-start { mask-image: linear-gradient(to top, black calc(100% - 24px), transparent); }
+[data-edges].has-more-start.has-more-end { mask-image: linear-gradient(to bottom, transparent, black 24px, black calc(100% - 24px), transparent); }
+
+/* The phone's bar and the toasts. */
+.box-bar { display: none; }
+.box-toast {
+    position: fixed;
+    inset: auto auto var(--space-5) 50%;   /* undoes the browser's centring of a popover */
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
+    margin: 0;
+    padding: var(--space-3) var(--space-5);
+    transform: translateX(-50%);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-pop);
+    font-size: var(--text-md);
+    line-height: 1.4;
+    text-align: center;
+    white-space: pre-line;   /* the newline in the message starts the second line ("Còn lại …") */
+    text-wrap: balance;
+}
+.box-undo:popover-open { display: flex; align-items: center; gap: var(--space-4); text-align: start; }   /* only while open */
+.box-undo__text { white-space: pre-line; }
+.box-undo__button { flex: none; min-height: var(--tap-min); }
+
+/* Search pinned under the header on a phone while it is used (decision 2026-11-20; builder.ts adds .is-pinned). */
+:root { --search-pin-height: calc(52px + 2 * var(--space-3)); }
+.search-pin.is-pinned {
+    position: fixed;
+    top: var(--site-header-height);
+    left: 20px;
+    right: 20px;
+    z-index: var(--z-steps);
+    box-sizing: border-box;
+    height: var(--search-pin-height);
+    padding: var(--space-3) 0;
+    border-image: linear-gradient(to top, var(--color-border) 1px, var(--color-bg) 1px) fill 0 / 0 / 0 100vmax;
+}
+#ket-qua { scroll-margin-top: var(--search-pin-height); }
+
+/* Motion (decision 2026-11-20): cards that come in after a search rise and fade in; a new − n + pops in. */
+@keyframes qty-pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes count-bump { 40% { transform: scale(1.06); } }
+@keyframes card-added { from { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 45%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: no-preference) {
+    .item-card__img { animation: photo-in var(--motion-photo) ease-out; }
+    .items__results.is-entering .item-card__img { animation: none; }
+    /* The first seven come in one after another, the rest with the eighth. */
+    .items__results.is-entering .pick-card { animation: card-in var(--motion-enter) ease-out backwards; animation-delay: calc(var(--i, 7) * var(--motion-stagger)); }
+    .items__results.is-entering .pick-card:nth-child(1) { --i: 0; }
+    .items__results.is-entering .pick-card:nth-child(2) { --i: 1; }
+    .items__results.is-entering .pick-card:nth-child(3) { --i: 2; }
+    .items__results.is-entering .pick-card:nth-child(4) { --i: 3; }
+    .items__results.is-entering .pick-card:nth-child(5) { --i: 4; }
+    .items__results.is-entering .pick-card:nth-child(6) { --i: 5; }
+    .items__results.is-entering .pick-card:nth-child(7) { --i: 6; }
+    .item-card.is-added .item-card__photo { animation: card-added var(--motion-ring) ease-out; }
+    .qty.is-new { animation: qty-pop var(--motion-fast) ease-out; }
+    .is-bump { animation: count-bump var(--motion-bump) ease-out; }
+}
+
+/* Wide: the panel is beside the items whether open or not (the author rules win over the browser's popover rules). */
+@media (min-width: 900px) {
+    .box-panel, .box-panel:popover-open {
+        position: sticky;
+        inset: auto;
+        top: calc(var(--site-header-height) + var(--space-5));
+        display: block;
+        width: auto;
+        max-height: calc(100dvh - var(--site-header-height) - 2 * var(--space-5));
+        margin: 0;
+        padding: 0 0 var(--space-3);
+        overflow: visible;
+        border: 0;
+        background: none;
+        color: inherit;
+    }
+    /* The slip is never taller than the screen: the item lines take the room that is left (up to the mockup's 300 px, at
+       least about one line) and scroll inside, so "Xem lại hộp quà" stays on screen whatever else the slip holds (a
+       warning, "Bắt đầu từ hộp…"). Measured 2026-12-20 in Chromium, Firefox and WebKit. */
+    .box-slip { max-height: calc(100dvh - var(--site-header-height) - 2 * var(--space-5)); }
+    .box-slip > * { flex-shrink: 0; }
+    .box-slip > .box-lines { flex: 0 1 auto; min-height: 80px; }
+    .item-row .row-buttons:not([hidden]) { display: flex; }
+    .item-row__head { flex-wrap: nowrap; }
+    .rows-hint { display: none; }
+    /* As the mockup: the three lists on one row, the two switches as plain ticks under them. */
+    .facet { order: 1; flex: 1 1 calc((100% - 20px) / 3); }
+    .filter-chip--check { order: 2; min-height: var(--tap-min); padding: 0 var(--space-4) 0 0; border: 0; background: none !important; color: var(--color-text) !important; font-weight: 400; }
+    .filter-chip--check:has(:checked) { color: var(--color-primary-text) !important; font-weight: 600; }
+}
+@media (max-width: 1180px) {
+    .builder-main { gap: 28px; }
+    .pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .facet { flex-basis: 28%; }
+}
+
+/* A short computer window (decision 2026-12-20, Q7 option 1): the packaging becomes one line, "Đổi" opens the tiles and
+   the reassuring note goes, so the lines keep some room. Up to 759 px of page: from 760 the tiles fit with the lines
+   still showing two or more items (measured; the owner's old limit was 960 px for the old panel). */
+@media (min-width: 900px) and (max-height: 759px) {
+    .box-slip { padding-top: var(--space-4); padding-bottom: 30px; }
+    .box-slip > .box-lines { max-height: none; flex: 1 1 auto; min-height: 60px; }
+    .box-pack__line { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: var(--tap-min); font-size: var(--text-sm); border-bottom: 1px dashed var(--color-border); }
+    .box-pack__change { color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+    .box-pack__toggle:focus-visible + .box-pack__line .box-pack__change { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+    .box-pack:not(:has(.box-pack__toggle:checked)) .box-pack__set { display: none; }
+    .box-pack:has(.box-pack__toggle:checked) .box-pack__save { display: block; }
+    .box-total__note { display: none; }
+    .box-sums__row--total { padding-top: var(--space-2); }
+    .box-meter { margin: var(--space-2) 0 6px; }
+    .box-sums__row--left, .box-sums__row--over { margin-bottom: var(--space-3); }
+}
+
+/* Phone: one column; the tabs and the filter chips scroll sideways; the slip is a sheet from the bar. */
+@media (max-width: 899px) {
+    .pick__head { padding: 20px 0 12px; }
+    .pick__title { font-size: var(--title-page); }
+    .builder-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .cat-tabs__list { flex-wrap: nowrap; margin-right: -20px; overflow-x: auto; scrollbar-width: none; }
+    .cat-tabs__list::-webkit-scrollbar { display: none; }
+    .cat-tabs__list > li { flex: none; }
+    .search-input .input::placeholder { font-size: var(--text-sm); }
+    .item-filters__sort { flex: none; width: 52px; }
+    .item-filters__sort .input { width: 52px; padding: 0; color: transparent; background-image: none; appearance: none; }   /* the words stay for the picker and screen readers */
+    .item-filters__sort .input option { color: var(--color-text); }
+    .item-filters__sort .icon { display: block; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; pointer-events: none; }
+    .item-filters__row { margin-right: -20px; }
+    .item-filters__chips { flex-wrap: nowrap; gap: var(--space-2); padding-right: var(--space-3); overflow-x: auto; scrollbar-width: none; }
+    .item-filters__chips::-webkit-scrollbar { display: none; }
+    .item-filters__chips.has-more-end { mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
+    .item-filters__chips.has-more-start { mask-image: linear-gradient(to left, black calc(100% - 28px), transparent); }
+    .item-filters__chips.has-more-start.has-more-end { mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 40px), transparent); }
+    .item-filters__chips:has(.facet[open]) { mask-image: none; }   /* a mask hides the open panel too, which hangs below the row */
+    .filter-chip { min-height: 36px; padding: 0 var(--space-3); border-radius: 18px; font-size: var(--text-sm); font-weight: 400; }
+    .filter-chip input { display: none; }   /* the chip's own colour says it is on */
+    .filter-chip__long { display: none; }
+    .filter-chip__short { display: inline; }
+    .facet { position: static; flex: none; }   /* the panel opens under the whole row, which scrolls */
+    .facet__panel, .facet:last-child .facet__panel { left: 0; right: 20px; width: auto; }
+    .facet__panel .facet-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); max-height: 50dvh; padding: 14px; }
+    .facet__panel .facet-list__value { flex-direction: column; justify-content: center; gap: 0; min-height: 52px; padding: 6px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); text-align: center; }
+    .facet__panel .facet-list__value input { position: absolute; opacity: 0; pointer-events: none; }
+    .facet__panel .facet-list__value:has(:checked) { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-primary-text); }
+    .facet__panel .facet-list__value:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+    .facet__panel .facet-list__count { margin: 0; font-size: var(--text-2xs); }
+    .filter-pin { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 52px; margin-left: var(--space-1); padding: 0 var(--space-4) 0 var(--space-3); border: 0; border-left: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--color-text) 30%, transparent); cursor: pointer; }   /* cut off from the row by a line and a soft shadow (as on Shopee) */
+    .filter-pin .icon { width: 18px; height: 18px; }
+    .filter-pin.is-on { color: var(--color-primary-text); }
+    .filter-pin__badge { position: absolute; top: -2px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--color-primary); color: var(--color-on-primary); font-size: var(--text-2xs); font-weight: 700; line-height: 20px; text-align: center; }
+    .pick-grid { gap: 28px var(--space-4); }
+    .pick-card__row { display: block; }
+    .item-card__price { display: block; }
+    .qty-add { padding: 0; font-size: var(--text-2xl); font-weight: 400; line-height: 1; }
+    .qty-add--word { padding: 0 var(--space-3); font-size: var(--text-sm); font-weight: 600; }
+    .qty-add__word { display: none; }
+    .item-card__foot { right: var(--space-2); bottom: var(--space-2); }
+    .item-row__track { gap: var(--space-4); margin-right: -20px; }
+    .item-row__track > li { width: 152px; }
+    .pick { padding-bottom: 96px; }   /* room for the bar */
+    .box-panel:popover-open {
+        position: fixed;
+        inset: auto 0 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        max-height: 85dvh;
+        margin: 0;
+        padding: var(--space-3) 0 0;
+        overflow: auto;
+        border: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        background: var(--color-bg);
+        color: var(--color-text);
+        box-shadow: var(--shadow-pop);
+    }
+    .box-panel::backdrop { background: var(--color-backdrop); }
+    .box-panel:popover-open .slip-shadow { margin: 0 14px; }
+    .box-panel__close { display: inline-grid; }
+    .box-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 20px; border-top: 1px solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow-bar); }
+    .box-bar__sums { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+    .box-bar__total { display: block; font-size: var(--text-xl); line-height: 1.2; color: var(--color-text); }
+    .box-bar__open { padding: 0 18px; white-space: nowrap; }
+    .box-toast { bottom: calc(var(--space-6) * 3); }   /* above the phone's bar */
+    .search-pin.is-pinned { left: 20px; right: 20px; }
+}

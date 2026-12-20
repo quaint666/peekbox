@@ -77,15 +77,24 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == visitor.HamperToken)
             .Select(l => new { l.Product!.Slug, l.Quantity }).ToDictionaryAsync(l => l.Slug, l => l.Quantity));
 
-    private static string Card(string html, string slug) => Regex.Match(html, $@"<li class=""card item-card[^""]*"" id=""mon-{slug}"">[\s\S]*?</li>").Value;
+    private static string Card(string html, string slug) => Regex.Match(html, $@"<li class=""item-card pick-card[^""]*"" id=""mon-{slug}"">[\s\S]*?</li>").Value;
 
-    private static string Panel(string html) => Regex.Match(html, @"<aside class=""card box-panel""[\s\S]*?</aside>").Value;
+    private static string Panel(string html) => Regex.Match(html, @"<aside class=""box-panel"" id=""hop-cua-ban""[\s\S]*?</aside>").Value;
 
-    private static string Sum(string html, string label) =>
-        Regex.Match(Panel(html), $@"<dt>{Regex.Escape(label)}</dt><dd>([^<]*)</dd>").Groups[1].Value;
+    // The slip's numbers as the visitor reads them (2026-12-20 redesign): the total, "Còn X để chọn thêm món", "Vượt ngân sách X".
+    private static string Total(string html) => Regex.Match(Panel(html), @"<dt>Tổng tiền cả hộp</dt><dd>([^<]*)</dd>").Groups[1].Value;
+
+    private static string Left(string html) => Regex.Match(Panel(html), @"box-sums__row--left"">Còn <strong>([^<]*)</strong> để chọn thêm món").Groups[1].Value;
+
+    private static string Over(string html) => Regex.Match(Panel(html), @"box-sums__row--over"">Vượt ngân sách <strong>([^<]*)</strong>").Groups[1].Value;
+
+    // Why a card cannot be added, written under it (empty when it can).
+    private static string Reason(string html, string slug) => Regex.Match(html, $@"id=""mon-{slug}-vi-sao"">([^<]*)</p>").Groups[1].Value;
+
+    private static string Line(string name, string price) => $@"<span class=""box-line__name"">{name}</span>\s*<span class=""box-line__price"">{price}</span>";
 
     [Fact]
-    public async Task Them_puts_one_in_the_box_and_the_card_shows_the_pill_and_the_panel_the_line()
+    public async Task Them_puts_one_in_the_box_and_the_card_shows_its_amount_and_the_panel_the_line()
     {
         var visitor = await VisitorAsync();
 
@@ -99,13 +108,13 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         var card = Card(html, "tra-sen");
         Assert.Contains("<span class=\"qty__count\">1</span>", card);
         Assert.Contains("aria-label=\"Bớt một Trà sen\"", card);
-        Assert.DoesNotContain(">Thêm</button>", card);
-        Assert.Contains("<span class=\"box-line__name\">Trà sen</span><span>180.000đ</span>", Panel(html));
-        Assert.Equal("320.000đ", Sum(html, "Còn lại"));
-        Assert.Equal("180.000đ", Sum(html, "Tổng cộng (đã gồm thuế)"));
-        Assert.Contains("Cả 1 món đều còn hạn đến sau ngày giao 15/01/2027 cộng 7 ngày dự phòng.", html);
-        Assert.DoesNotContain("id=\"packaging-lock\"", html);   // step 3 is no longer locked
-        Assert.Contains("1 món · Còn lại <strong>320.000đ</strong>", html);   // the phone bar
+        Assert.DoesNotContain("data-qty-step=\"add\"", card);
+        Assert.Matches(Line("Trà sen", "180.000đ"), Panel(html));
+        Assert.Equal("320.000đ", Left(html));
+        Assert.Equal("180.000đ", Total(html));
+        Assert.DoesNotContain("id=\"packaging-lock\"", html);   // the packaging opens with the first item
+        Assert.Contains("id=\"dong-goi\"", Panel(html));
+        Assert.Contains("Trong hộp: 1 món, còn 320.000đ", html);   // the phone bar
     }
 
     [Fact]
@@ -113,15 +122,14 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     {
         var html = await (await VisitorAsync()).PageAsync();
 
-        Assert.Contains("Chưa có món nào trong hộp.", html);
-        Assert.Contains("<p class=\"lock-note\" id=\"packaging-lock\">", html);
-        Assert.Equal("500.000đ", Sum(html, "Còn lại"));
-        Assert.Equal("0đ", Sum(html, "Tổng cộng (đã gồm thuế)"));
-        Assert.Contains("<button type=\"button\" class=\"btn btn--primary box-panel__next\" disabled aria-describedby=\"next-empty\">Tiếp tục: xem lại hộp quà</button>", html);
+        Assert.Contains("<p class=\"box-panel__empty\">Món bạn chọn sẽ hiện ở đây.</p>", html);
+        Assert.Contains("<p class=\"box-panel__locked\" id=\"packaging-lock\">Chọn ít nhất 1 món để chọn cách gói quà.</p>", html);
+        Assert.Equal("500.000đ", Left(html));
+        Assert.Equal("0đ", Total(html));
+        Assert.Contains("<button type=\"button\" class=\"btn btn--primary box-panel__next\" disabled aria-describedby=\"next-empty\">Xem lại hộp quà</button>", html);
         Assert.Contains("<p class=\"box-panel__soon\" id=\"next-empty\">Chọn ít nhất 1 món để tiếp tục.</p>", html);
-        Assert.Contains("<div class=\"box-sums__row\"><dt>Đóng gói: chưa chọn</dt><dd>–</dd></div>", html);
         Assert.DoesNotContain("id=\"dong-goi\"", html);
-        Assert.Contains(">Thêm</button>", Card(html, "tra-sen"));
+        Assert.Contains("data-qty-step=\"add\"", Card(html, "tra-sen"));
     }
 
     [Fact]
@@ -133,7 +141,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
 
         var two = await visitor.PageAsync();
         Assert.Contains("<span class=\"qty__count\">2</span>", Card(two, "tra-sen"));
-        Assert.Contains("<span class=\"box-line__name\">Trà sen</span><span>360.000đ</span>", Panel(two));   // the line, not the unit price
+        Assert.Matches(Line("Trà sen", "360.000đ"), Panel(two));   // the line, not the unit price
         Assert.Contains("name=\"quantity\" value=\"1\" aria-label=\"Bớt một Trà sen\"", Card(two, "tra-sen"));
         Assert.Contains("name=\"quantity\" value=\"3\" aria-label=\"Thêm một Trà sen\"", Card(two, "tra-sen"));
 
@@ -142,8 +150,8 @@ public class BuilderBoxTests(PeekboxFixture fixture)
 
         Assert.Empty(await LinesAsync(visitor));
         var none = await visitor.PageAsync();
-        Assert.Contains(">Thêm</button>", Card(none, "tra-sen"));
-        Assert.Contains("Chưa có món nào trong hộp.", none);
+        Assert.Contains("data-qty-step=\"add\"", Card(none, "tra-sen"));
+        Assert.Contains("Món bạn chọn sẽ hiện ở đây.", none);
     }
 
     [Fact]
@@ -154,10 +162,13 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         await visitor.SetAsync("mut-gung", 1);  // 90.000, 50.000 left
 
         var html = await visitor.PageAsync();
-        Assert.Contains("disabled>Vượt 100.000đ</button>", Card(html, "hat-dieu-rang-muoi"));   // 150.000 - 50.000
-        Assert.Contains("disabled>Vượt 5.000đ</button>", Card(html, "keo-dua"));                // 55.000 - 50.000
+        // "+ Thêm" is greyed out and the card says by how much (2026-12-20 mockup: the reason under the card).
+        Assert.Equal("Vượt ngân sách 100.000đ", Reason(html, "hat-dieu-rang-muoi"));   // 150.000 - 50.000
+        Assert.Contains("class=\"qty-add\" disabled", Card(html, "hat-dieu-rang-muoi"));
+        Assert.Equal("Vượt ngân sách 5.000đ", Reason(html, "keo-dua"));                // 55.000 - 50.000
         Assert.Contains("value=\"3\" aria-label=\"Thêm một Trà sen\" data-qty-step=\"plus\" disabled", Card(html, "tra-sen"));
-        Assert.Contains(">Thêm</button>", Card(html, "muoi-tom-tay-ninh"));                     // 50.000: exactly what is left
+        Assert.Equal("", Reason(html, "muoi-tom-tay-ninh"));                              // 50.000: exactly what is left
+        Assert.Contains("data-qty-step=\"add\"", Card(html, "muoi-tom-tay-ninh"));
 
         // A button the page showed as off changes nothing when sent anyway.
         await visitor.SetAsync("hat-dieu-rang-muoi", 1);
@@ -165,7 +176,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         Assert.Equal(new Dictionary<string, int> { ["tra-sen"] = 2, ["mut-gung"] = 1 }, await LinesAsync(visitor));
 
         await visitor.SetAsync("muoi-tom-tay-ninh", 1);
-        Assert.Equal("0đ", Sum(await visitor.PageAsync(), "Còn lại"));
+        Assert.Equal("0đ", Left(await visitor.PageAsync()));
     }
 
     [Fact]
@@ -189,7 +200,9 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         await visitor.SetAsync("banh-quy-bo", 1);   // expires 10/01/2027, before 15/01 + 7 days
 
         Assert.Empty(await LinesAsync(visitor));
-        Assert.Contains("disabled>Không chọn được cho ngày giao này</button>", Card(await visitor.PageAsync("?inDate=false"), "banh-quy-bo"));
+        var html = await visitor.PageAsync("?inDate=false");
+        Assert.Equal("Hết hạn trước ngày giao", Reason(html, "banh-quy-bo"));
+        Assert.Contains("class=\"qty-add\" disabled", Card(html, "banh-quy-bo"));
     }
 
     [Fact]
@@ -202,8 +215,8 @@ public class BuilderBoxTests(PeekboxFixture fixture)
 
         var panel = Panel(await visitor.PageAsync());
 
-        Assert.Contains("<span class=\"badge badge--warn\">HSD 31/03/2027, trước ngày giao</span>", panel);
-        Assert.Contains("1 món hết hạn trước ngày giao. Bỏ món đó ra hoặc đổi ngày giao.", panel);
+        Assert.Contains("<span class=\"is-late\">HSD 31/03/2027, trước ngày giao</span>", panel);
+        Assert.Contains("<p class=\"box-total__late\">Mứt gừng hết hạn trước ngày giao. Bạn bỏ món này hoặc chọn ngày giao sớm hơn nhé.</p>", panel);
     }
 
     [Fact]
@@ -215,8 +228,8 @@ public class BuilderBoxTests(PeekboxFixture fixture)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.BudgetVnd, 300_000L)));
 
         var html = await visitor.PageAsync();
-        Assert.Equal("60.000đ", Sum(html, "Vượt ngân sách"));
-        Assert.Contains("2 món · Vượt <strong>60.000đ</strong>", html);
+        Assert.Equal("60.000đ", Over(html));
+        Assert.Contains("Trong hộp: 2 món, vượt 60.000đ", html);   // the phone bar
 
         await visitor.SetAsync("tra-sen", 1);
         Assert.Equal(1, (await LinesAsync(visitor))["tra-sen"]);

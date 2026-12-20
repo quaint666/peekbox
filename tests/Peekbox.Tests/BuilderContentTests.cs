@@ -54,7 +54,7 @@ public class BuilderContentTests
             });
 
         var texts = Content.Steps.Concat([Content.StepsLabel, Content.StepDone])
-            .Concat(Texts(Content.Budget)).Concat(Texts(Content.Packaging)).ToList();
+            .Concat(Texts(Content.Budget)).Concat(Texts(Content.Packaging)).Concat(Texts(Content.Items)).Concat(Texts(Content.Box)).ToList();
 
         Assert.True(texts.Count > 40, $"only {texts.Count} texts were found");
         Assert.All(texts, text => Assert.False(string.IsNullOrWhiteSpace(text)));

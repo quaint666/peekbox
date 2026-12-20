@@ -1,0 +1,91 @@
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model BuilderViewModel
+@{
+    var t = Text.Items;
+    var items = Model.Items!;
+    var list = ItemListQuery.Of(items);
+    // Where "Thêm", − and + post (BuilderController.Quantity): the list's address, so the visitor comes back to the same
+    // list, the same filters and as many cards.
+    var quantityAction = list.Href(path: SiteLinks.QuantityPath);
+    var visible = items.Visible;
+    var paged = !items.AsRows && visible.Count < items.Items.Count;
+    var count = paged ? string.Format(t.CountPaged, visible.Count, items.Items.Count) : string.Format(t.Count, items.Items.Count);
+    // The ticked values, each a link that takes it off ("Thương hiệu Trà Hiên Xưa ✕").
+    var picks = items.Facets.SelectMany(g => g.Values.Where(v => v.Picked).Select(v => (View: new FacetListView(g, "bo", t), Value: v))).ToList();
+}
+@* Everything the search, the sort and the filters change: the count, the ticked filters, the "no match" card and the rows
+   or the grid. builder.ts swaps this whole block in when the list changes (decision 2026-11-20). *@
+<div class="items__results" id="ket-qua">
+    <div class="items__count">
+        <span>@count@(items.HiddenCount > 0 ? string.Format(t.Hidden, items.HiddenCount) : ".")</span>
+        @if (items.HiddenCount > 0)
+        {
+            <a href="@((list with { OnlyInDate = false }).FirstPage().Href(Anchors.Link(Anchors.Items)))">@string.Format(t.ShowHidden, items.HiddenCount)</a>
+        }
+        @foreach (var pick in picks)
+        {
+            <a class="items__pick" href="@list.Toggle(pick.View.Group.Kind, pick.Value.Value).Href(Anchors.Link(Anchors.Items))" aria-label="@string.Format(t.RemoveFilter, pick.View.Label(pick.Value.Value))">@pick.View.Label(pick.Value.Value) <span aria-hidden="true">✕</span></a>
+        }
+    </div>
+
+    @if (items.Items.Count == 0)
+    {
+        <div class="no-match">
+            <p>@(items.Search is null ? t.NoMatch : string.Format(t.NoMatchSearch, items.Search))</p>
+            <a class="btn btn--outline" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">@t.ClearFilters</a>
+        </div>
+    }
+    else if (items.AsRows)
+    {
+        @* "Tất cả": one sideways row per category, in the tabs' order (decision 2026-11-17). The phone hint shows until the
+           first swipe (builder.ts remembers it in the browser). *@
+        <p class="rows-hint" id="vuot-hint" hidden>@t.RowsHint</p>
+        @foreach (var chip in items.Categories)
+        {
+            var rowItems = items.Items.Where(i => i.CategoryId == chip.Id).ToList();
+            if (rowItems.Count == 0)
+            {
+                continue;
+            }
+
+            var rowId = "hang-" + chip.Id;
+            var seeAll = (list with { Category = chip.Id }).FirstPage().Href(Anchors.Link(Anchors.Items));
+            <section class="item-row" id="@rowId" aria-labelledby="@rowId-ten" data-row>
+                <div class="item-row__head">
+                    <h3 class="item-row__title" id="@rowId-ten">@chip.Name <span class="item-row__count">@string.Format(t.Count, rowItems.Count)</span>@if (chip.InBox > 0) {<span class="item-row__in-box">@string.Format(t.RowInBox, chip.InBox)</span>}</h3>
+                    <a class="item-row__all" href="@seeAll">@t.RowAll</a>
+                    <div class="row-buttons" hidden>
+                        <button type="button" class="icon-btn row-buttons__btn" data-row-prev aria-label="@string.Format(t.RowPrevious, chip.Name)"><partial name="_Icon" model='"arrow-left"' /></button>
+                        <button type="button" class="icon-btn row-buttons__btn" data-row-next aria-label="@string.Format(t.RowNext, chip.Name)"><partial name="_Icon" model='"arrow"' /></button>
+                    </div>
+                </div>
+                <ul class="item-row__track" data-row-track tabindex="0" aria-label="@chip.Name">
+                    @foreach (var item in rowItems)
+                    {
+                        <partial name="_PickCard" model="new ItemCardView(item, quantityAction)" />
+                    }
+                    <li class="item-row__end"><a href="@seeAll">@string.Format(t.RowEnd, chip.Name)<partial name="_Icon" model='"arrow"' /></a></li>
+                </ul>
+                <div class="item-row__position" aria-hidden="true"><span class="item-row__bar"><span class="item-row__fill" data-row-fill></span></span><span data-row-text>@string.Format(t.Count, rowItems.Count)</span></div>
+            </section>
+        }
+    }
+    else
+    {
+        <ul class="pick-grid">
+            @foreach (var item in visible)
+            {
+                <partial name="_PickCard" model="new ItemCardView(item, quantityAction)" />
+            }
+        </ul>
+        @if (items.NextCount > 0)
+        {
+            @* A plain link (rule 18): the next page is the same address with a bigger n, landing on the first new card. *@
+            var next = items.Items[visible.Count];
+            <div class="pick-more">
+                <a class="btn btn--outline" href="@((list with { Limit = items.ShownLimit + ItemPaging.PageSize }).Href(Anchors.Link(Anchors.ItemCard(next.Slug))))">@string.Format(t.More, items.NextCount)</a>
+            </div>
+        }
+    }
+</div>

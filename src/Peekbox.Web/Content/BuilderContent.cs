@@ -11,7 +11,9 @@ public sealed record BuilderContent(
     string StepsLabel,
     string StepDone,
     BuilderBudgetText Budget,
-    BuilderPackagingText Packaging)
+    BuilderPackagingText Packaging,
+    BuilderItemsText Items,
+    BuilderBoxText Box)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -43,3 +45,22 @@ public sealed record BuilderBudgetText(
 // The packaging choices (F33). OverBudget is under a choice whose fee does not fit in the budget, {0} how far over it
 // would take the box (mockup app.js packs: "… vượt ngân sách X").
 public sealed record BuilderPackagingText(string OverBudget);
+
+// Step 2 (/builder/chon-mon, 2026-12-20 redesign): the head, the category tabs, the search, the sort, the filters, the
+// count line and the item cards. Sorts follow ItemSort's order; Prices follow ItemFacets.PriceRanges.
+public sealed record BuilderItemsText(
+    string Title, string Facts, string ChangeLink, string ReadyLink,
+    string CategoriesLabel, string AllCategories, string SearchLabel, string SearchPlaceholder, string SortLabel, IReadOnlyList<string> Sorts,
+    string Price, string Brand, string Origin, IReadOnlyList<string> Prices, string Fit, string FitShort, string InDate,
+    string Filters, string FiltersTitle, string FiltersUsed, string FilterReset, string FilterShow, string FilterApply, string FilterClose,
+    string Count, string CountPaged, string Hidden, string ShowHidden, string RemoveFilter, string More,
+    string NoMatch, string NoMatchSearch, string ClearFilters,
+    string Add, string AddLabel, string Over, string Late, string SoldOut,
+    string RowAll, string RowEnd, string RowInBox, string RowsHint, string UsedNote, string RowPrevious, string RowNext, string Expiry);
+
+// "Hộp của bạn" on step 2, as a slip beside the items (computer) or a sheet from the bar at the bottom (phone).
+public sealed record BuilderBoxText(
+    string Title, string Count, string Clear, string Close, string Empty, string From,
+    string PackagingLabel, string PackagingChange, string PackagingLocked, string PackagingFree, string PackagingSave, string PackagingNote,
+    string Total, string Left, string Over, string Late, string LineLate, string Next, string NextEmpty,
+    string BarLeft, string BarOver, string BarOpen, string BarLabel, string Undo);

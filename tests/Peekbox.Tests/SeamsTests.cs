@@ -116,14 +116,21 @@ public class SeamsTests
         var code = Read(Path.Combine(RepoRoot.WebProject, "Scripts", "builder.ts"));
         var applyPage = Regex.Match(code, @"function applyPage\(fresh: Document\): void \{([\s\S]*?)\n\}").Groups[1].Value;
 
-        foreach (var part in new[] { "'.box-bar'", "'.builder-steps'", "'.cart-link'", "'#packaging-lock'", "'#dong-goi'" })
+        foreach (var part in new[] { "'.box-bar'", "'.cart-link'" })
         {
             Assert.Contains($"swap({part}, fresh", applyPage);
         }
 
-        // "Hộp của bạn" goes through swapPanel, which swaps it and keeps the phone's sheet open.
+        // "Hộp của bạn" goes through swapPanel, which swaps it and keeps the phone's sheet open; the packaging (the lock note
+        // or the tiles) is inside it since the 2026-12-20 redesign.
         Assert.Contains("swapPanel(fresh)", applyPage);
         Assert.Contains("swap('#hop-cua-ban', fresh)", Regex.Match(code, @"function swapPanel\(fresh: Document\): void \{([\s\S]*?)\n\}").Groups[1].Value);
+
+        // A packaging choice swaps only the totals and the one-line choice, so the tile that was clicked keeps its focus.
+        var packaging = code[code.IndexOf("// ---- Packaging (F33) ----", StringComparison.Ordinal)..];
+        Assert.Contains("swap('#hop-tong', fresh)", packaging);
+        Assert.Contains("swap('.box-pack__line', fresh)", packaging);
+        Assert.DoesNotContain("swapPanel(fresh)", packaging[..packaging.IndexOf("// ---- Rows", StringComparison.Ordinal)]);
     }
 
     [Fact]

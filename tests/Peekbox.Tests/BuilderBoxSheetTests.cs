@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Peekbox.Tests;
 
-// "Hộp của bạn" as the phone's sheet, its thumbnails and count, "Vừa ngân sách" and "Bạn đang sửa Hộp …"
-// (decisions 2026-11-17). Text and addresses are written out on purpose.
+// "Hộp của bạn" as the phone's sheet, its count, "Vừa ngân sách" and "Bạn đang sửa Hộp …" (decisions 2026-11-17; the slip of
+// the 2026-12-20 redesign has no thumbnails, as in the mockup). Text and addresses are written out on purpose.
 [Collection(DatabaseCollection.Name)]
 public class BuilderBoxSheetTests(PeekboxFixture fixture)
 {
@@ -22,35 +22,38 @@ public class BuilderBoxSheetTests(PeekboxFixture fixture)
         return visitor;
     }
 
-    private static string Panel(string html) => Regex.Match(html, @"<aside class=""card box-panel""[\s\S]*?</aside>").Value;
+    private static string Panel(string html) => Regex.Match(html, @"<aside class=""box-panel""[\s\S]*?</aside>").Value;
 
     [Fact]
     public async Task The_panel_is_a_popover_that_the_bar_opens_and_it_has_a_close_button()
     {
         var html = await (await SavedAsync("500000", "tra-sen", "hat-macca")).PageAsync("/builder/chon-mon");
-        Assert.Contains("<aside class=\"card box-panel\" id=\"hop-cua-ban\" aria-labelledby=\"box-title\" popover>", html);
-        Assert.Matches(@"<button type=""button"" class=""btn btn--outline box-bar__open"" popovertarget=""hop-cua-ban"">\s*<svg[\s\S]*?</svg>\s*Xem hộp \(2\)</button>", html);
+        Assert.Contains("<aside class=\"box-panel\" id=\"hop-cua-ban\" aria-labelledby=\"box-title\" popover>", html);
+        Assert.Contains("<button type=\"button\" class=\"btn btn--primary box-bar__open\" popovertarget=\"hop-cua-ban\">Xem hộp</button>", html);
         Assert.Contains("popovertarget=\"hop-cua-ban\" popovertargetaction=\"hide\" aria-label=\"Đóng\"", Panel(html));
     }
 
     [Fact]
-    public async Task The_panel_counts_the_items_shows_a_thumbnail_per_line_and_a_one_line_sum_for_the_sheet()
+    public async Task The_panel_counts_the_items_and_the_bar_sums_them_up_in_one_line()
     {
         var html = await (await SavedAsync("500000", "tra-sen", "hat-macca")).PageAsync("/builder/chon-mon");
         var panel = Panel(html);
         Assert.Contains("<span>Hộp của bạn</span><span class=\"box-panel__count\"> · 2 món</span></h2>", panel);
-        Assert.Matches(@"<li class=""box-line"" id=""hop-tra-sen""> <img class=""box-line__img"" src=""/images/products/tra-sen\.webp""", panel);
-        Assert.Contains("<p class=\"box-panel__compact\"><span>2 món · Còn lại <strong>130.000đ</strong></span><strong>370.000đ</strong></p>", panel);
+        Assert.Contains("<li class=\"box-line\" id=\"hop-tra-sen\">", panel);
+        Assert.Contains("<li class=\"box-line\" id=\"hop-hat-macca\">", panel);
+        // The phone's bar: the count and what is left, and the total (180.000 + 190.000).
+        Assert.Matches(@"<p class=""box-bar__sums"">\s*<span>Trong hộp: 2 món, còn 130\.000đ</span>\s*<strong class=""box-bar__total"">370\.000đ</strong>", html);
         // The toast is there for the script, hidden, and kept from screen readers (they hear the status).
         Assert.Contains("<p class=\"box-toast\" id=\"box-toast\" aria-hidden=\"true\" popover=\"manual\"></p>", html);
         // The undo card after a removal: also a manual popover, but not hidden from screen readers since it holds a button.
         Assert.Contains("<div class=\"box-toast box-undo\" id=\"box-undo\" popover=\"manual\">", html);
         Assert.Contains("<button type=\"button\" class=\"btn btn--outline box-undo__button\">Hoàn tác</button>", System.Net.WebUtility.HtmlDecode(html));
         Assert.DoesNotContain("id=\"box-undo\" aria-hidden", html);
-        // An empty box: no count, no "Xem hộp".
+        // An empty box: no count and no "Xóa hộp"; "Xem hộp" still opens the slip, which says how to start.
         var empty = await (await SavedAsync("500000")).PageAsync("/builder/chon-mon");
         Assert.Contains("<h2 class=\"box-panel__title\" id=\"box-title\"><span>Hộp của bạn</span></h2>", empty);
-        Assert.DoesNotContain("box-bar__open", empty);
+        Assert.DoesNotContain("box-panel__clear", empty);
+        Assert.Contains("Trong hộp: 0 món, còn 500.000đ", empty);
     }
 
     // "Vừa ngân sách": only the items that cost no more than what is left (320.000đ after Trà sen in 500.000đ).
@@ -60,14 +63,14 @@ public class BuilderBoxSheetTests(PeekboxFixture fixture)
         var visitor = await SavedAsync("500000", "tra-sen");
         var html = await visitor.PageAsync("/builder/chon-mon?fit=true&category=tra-ca-phe");
         Assert.Contains("<input type=\"checkbox\" id=\"fit-budget\" name=\"fit\" value=\"true\" checked=\"checked\">", html);
-        Assert.Contains("Chỉ món vừa ngân sách còn lại <strong>320.000đ</strong>", html);
+        Assert.Contains("Còn <strong>320.000đ</strong> để chọn thêm món", Panel(html));   // the amount it uses, on the slip
         var names = Regex.Matches(html, @"<a class=""item-card__link""[^>]*>([^<]+)</a>").Select(m => m.Groups[1].Value).ToList();
         Assert.Contains("Trà sen", names);                      // 180.000đ
         Assert.Contains("Cà phê Arabica Cầu Đất", names);       // 180.000đ
         Assert.DoesNotContain("Trà ô long hộp gỗ", names);      // 450.000đ
         Assert.DoesNotContain("Cà phê chồn", names);            // 650.000đ
 
-        // The panel's links and the add forms keep it.
+        // The tabs and the add forms keep it.
         Assert.Contains("href=\"/builder/chon-mon?category=socola&fit=true#chon-mon\"", html);
         Assert.Contains("action=\"/builder/quantity?category=tra-ca-phe&fit=true\"", html);
         var response = await visitor.PostAsync("/builder/quantity?category=tra-ca-phe&fit=true", new() { ["slug"] = "tra-lai", ["quantity"] = "1", ["category"] = "tra-ca-phe", ["fit"] = "true" });

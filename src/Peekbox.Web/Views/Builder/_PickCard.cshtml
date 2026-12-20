@@ -1,0 +1,57 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model ItemCardView
+@{
+    var t = Text.Items;
+    var item = Model.Item;
+    var inBox = item.Quantity > 0;
+    // Why one cannot be added, in the order the server checks it (Pricing.StatusOf). Empty when it can.
+    var reason = item.SoldOut || item.Next == ItemStatus.SoldOut ? t.SoldOut
+        : !item.InDate || item.Next == ItemStatus.ExpiredForDate ? t.Late
+        : !inBox && item.Next == ItemStatus.OverBudget ? string.Format(t.Over, Vnd.Format(item.OverByVnd))
+        : "";
+    var off = !inBox && reason != "";
+    // The month when in date, the day when it is too early (that is the number that matters then).
+    var expiry = item.ExpiryDate is { } e ? string.Format(t.Expiry, item.InDate ? VnDate.Month(e) : VnDate.Day(e)) : VnDate.NoExpiry;
+}
+@* One item of step 2 (F16, F20, F23; 2026-12-20 mockup "card"): the photo with its add control on its corner, the name and
+   the price, the weight, origin and expiry, and why it cannot be added. builder.ts swaps the card's class, its
+   .item-card__foot and its .item-card__tag after a change, so these three always exist. *@
+<li class="item-card pick-card@(inBox ? " item-card--in-box" : "")@(off ? " pick-card--off" : "")" id="@Anchors.ItemCard(item.Slug)">
+    <div class="pick-card__media">
+        @* The photo's link is for the mouse only: the name's link is the one screen readers and Tab meet. *@
+        <a class="item-card__photo" href="@SiteLinks.Item(item.Slug)" tabindex="-1" aria-hidden="true"><img class="item-card__img" src="@item.ImagePath" alt="" width="508" height="508" loading="lazy"></a>
+        <div class="item-card__foot">
+            @if (inBox)
+            {
+                <partial name="_QuantityControl" model="new QuantityControl(Model.QuantityAction, item.Slug, item.Name, item.Quantity, item.Next, item.OverByVnd, item.SoldOut)" />
+            }
+            else if (off)
+            {
+                @* As drawn: a sold out item says so on the button; any other reason greys out "+ Thêm" and is written under the card. *@
+                @if (item.SoldOut || item.Next == ItemStatus.SoldOut)
+                {
+                    <button type="button" class="qty-add qty-add--word" disabled>@t.SoldOut</button>
+                }
+                else
+                {
+                    <button type="button" class="qty-add" disabled aria-label="@string.Format(t.AddLabel, item.Name)" aria-describedby="@Anchors.ItemCard(item.Slug)-vi-sao"><span aria-hidden="true">+</span><span class="qty-add__word" aria-hidden="true"> @t.Add</span></button>
+                }
+            }
+            else
+            {
+                <form class="qty-add-form" method="post" action="@Model.QuantityAction" asp-antiforgery="true">
+                    <input type="hidden" name="slug" value="@item.Slug">
+                    <button type="submit" class="qty-add" name="quantity" value="1" aria-label="@string.Format(t.AddLabel, item.Name)" data-qty-step="add"><span aria-hidden="true">+</span><span class="qty-add__word" aria-hidden="true"> @t.Add</span></button>
+                </form>
+            }
+        </div>
+    </div>
+    <div class="pick-card__row">
+        <h3 class="item-card__name"><a class="item-card__link" href="@SiteLinks.Item(item.Slug)">@item.Name</a></h3>
+        <p class="item-card__price">@Vnd.Format(item.PriceVnd)</p>
+    </div>
+    <p class="pick-card__meta">@item.WeightGrams g, @item.Origin, <span class="pick-card__expiry@(item.InDate ? "" : " is-late")">@expiry</span></p>
+    <p class="item-card__tag pick-card__no" id="@Anchors.ItemCard(item.Slug)-vi-sao">@reason</p>
+</li>

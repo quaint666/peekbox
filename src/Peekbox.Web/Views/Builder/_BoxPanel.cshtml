@@ -1,0 +1,135 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model BuilderViewModel
+@{
+    var b = Text.Box;
+    var box = Model.Box!;
+    var quantityAction = ItemListQuery.Of(Model.Items!).Href(path: SiteLinks.QuantityPath);
+    var late = box.Lines.Where(l => !l.InDate).Select(l => l.Name).ToList();
+    // The meter: goods and packaging against the budget, full (and red, from the class) when over.
+    var spent = box.Quote.GoodsVnd + box.CountedPackagingVnd;
+}
+@* "Hộp của bạn" (F20, F21, F33; 2026-12-20 mockup: the slip beside the items). Every number comes from the server
+   (Pricing); this view only formats them. From 900 px it stays beside the items; on a phone it is a popover that "Xem
+   hộp" on the bar opens as a sheet (decision 2026-11-17). builder.ts swaps the whole panel after "Thêm", − or +, and only
+   #hop-tong after a packaging choice, so the tiles keep focus. *@
+<aside class="box-panel" id="hop-cua-ban" aria-labelledby="box-title" popover>
+    <div class="slip-shadow">
+        <div class="slip box-slip">
+            <div class="box-panel__head">
+                <h2 class="box-panel__title" id="box-title"><span>@b.Title</span>@if (box.Count > 0) {<span class="box-panel__count">@string.Format(b.Count, box.Count)</span>}</h2>
+                <div class="box-panel__tools">
+                    @if (box.Count > 0)
+                    {
+                        <button type="button" class="box-panel__clear" popovertarget="xoa-hop-builder">@b.Clear</button>
+                    }
+                    <button type="button" class="icon-btn box-panel__close" popovertarget="hop-cua-ban" popovertargetaction="hide" aria-label="@b.Close"><partial name="_Icon" model='"close"' /></button>
+                </div>
+            </div>
+            @if (box.Count > 0)
+            {
+                @* Inside the panel, so that on a phone the question opens over the sheet without closing it. *@
+                <partial name="_ConfirmClear" model='new ConfirmClear("xoa-hop-builder", ReturnTo.Builder)' />
+            }
+            @if (box.StartedFrom is { } from)
+            {
+                <p class="box-panel__from">@foreach (var part in TextParts.Of(b.From)) {if (part.Slot is null) {@part.Text} else {<strong>@from</strong>}}</p>
+            }
+
+            @if (box.Lines.Count > 0)
+            {
+                <ul class="box-lines" data-edges>
+                    @foreach (var line in box.Lines)
+                    {
+                        <li class="box-line" id="hop-@line.Slug">
+                            <span class="box-line__name">@line.Name</span>
+                            <span class="box-line__price">@Vnd.Format(line.LineVnd)</span>
+                            <span class="box-line__meta">@line.WeightGrams g, @line.Origin<br>@* A line that expires before the delivery day says the day, as before the redesign. *@
+                                @if (line.InDate || line.ExpiryDate is not { } lateDay) {@VnDate.Expiry(line.ExpiryDate)} else {<span class="is-late">@string.Format(b.LineLate, VnDate.Day(lateDay))</span>}</span>
+                            <partial name="_QuantityControl" model="new QuantityControl(quantityAction, line.Slug, line.Name, line.Quantity, line.NextStatus, 0, false)" />
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="box-panel__empty">@b.Empty</p>
+            }
+
+            @if (box.Lines.Count == 0)
+            {
+                @* The packaging is chosen once the box holds an item (the server clears it when the last one goes). *@
+                <p class="box-panel__locked" id="packaging-lock">@b.PackagingLocked</p>
+            }
+            else
+            {
+                var current = box.Packaging!;
+                @* A plain form: builder.ts sends it as soon as the choice changes; without scripts "Lưu" does. "Xem lại hộp
+                   quà" below belongs to it too (form="dong-goi-form"), so the choice on screen is saved before step 3. *@
+                <section class="box-pack" id="@Anchors.Packaging" aria-labelledby="dong-goi-ten">
+                    @* A short window (decision 2026-12-20, Q7 option 1) shows one line, and "Đổi" opens the tiles. It is a
+                       checkbox outside the form, so it is never sent; elsewhere it is hidden and the tiles always show. *@
+                    <input type="checkbox" class="box-pack__toggle visually-hidden" id="dong-goi-mo">
+                    <p class="box-pack__line"><span>@b.PackagingLabel: <strong>@current.Name</strong></span><label class="box-pack__change" for="dong-goi-mo">@b.PackagingChange</label></p>
+                    <form id="dong-goi-form" method="post" action="@SiteLinks.PackagingPath" asp-antiforgery="true">
+                        <fieldset class="box-pack__set">
+                            <legend class="visually-hidden" id="dong-goi-ten">@b.PackagingLabel</legend>
+                            <div class="box-pack__tiles">
+                                @foreach (var option in Model.Packagings)
+                                {
+                                    @* A choice whose fee does not fit in the budget is off, with how far over it would go (decision
+                                       2026-12-20, mockup packs); the server refuses it too (Box.PackagingFits). *@
+                                    var chosen = option.Id == current.Id;
+                                    var off = !chosen && !box.PackagingFits(option);
+                                    <label class="packaging-option@(off ? " packaging-option--off" : "")" for="dong-goi-@option.Id">
+                                        <input class="visually-hidden" type="radio" id="dong-goi-@option.Id" name="packaging" value="@option.Id" checked="@chosen" disabled="@off" aria-describedby="@(off ? $"dong-goi-{option.Id}-vuot" : null)">
+                                        <img class="packaging-option__img" src="@option.ImagePath" alt="" width="600" height="448" loading="lazy">
+                                        <span class="packaging-option__name">@option.Name</span>
+                                        <span class="packaging-option__fee">@(option.FeeVnd == 0 ? b.PackagingFree : "+" + Vnd.Format(option.FeeVnd))</span>
+                                        @if (off)
+                                        {
+                                            <span class="packaging-option__over" id="dong-goi-@option.Id-vuot">@string.Format(Text.Packaging.OverBudget, Vnd.Format(box.PackagingOverVnd(option)))</span>
+                                        }
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                        <noscript><button type="submit" class="btn btn--outline box-pack__save">@b.PackagingSave</button></noscript>
+                    </form>
+                </section>
+            }
+
+            @* What a packaging choice changes: builder.ts swaps this part alone after one. *@
+            <div class="box-total" id="hop-tong">
+                <p class="box-total__note">@b.PackagingNote</p>
+                <dl class="box-sums">
+                    <div class="box-sums__row box-sums__row--total"><dt>@b.Total</dt><dd>@Vnd.Format(box.Lines.Count > 0 ? box.Quote.TotalVnd : 0)</dd></div>
+                </dl>
+                <meter class="box-meter@(box.Quote.OverBudget ? " is-over" : "")" min="0" max="@Math.Max(box.BudgetVnd, 1)" value="@Math.Min(spent, box.BudgetVnd)" aria-hidden="true"></meter>
+                @if (box.Quote.OverBudget)
+                {
+                    <p class="box-sums__row box-sums__row--over">@foreach (var part in TextParts.Of(b.Over)) {if (part.Slot is null) {@part.Text} else {<strong>@Vnd.Format(box.LeftOrOverVnd)</strong>}}</p>
+                }
+                else
+                {
+                    <p class="box-sums__row box-sums__row--left">@foreach (var part in TextParts.Of(b.Left)) {if (part.Slot is null) {@part.Text} else {<strong>@Vnd.Format(box.LeftOrOverVnd)</strong>}}</p>
+                }
+                @if (late.Count > 0)
+                {
+                    <p class="box-total__late">@string.Format(b.Late, string.Join(", ", late))</p>
+                }
+                @if (box.Lines.Count > 0)
+                {
+                    @* F24: saves the packaging on screen, then opens the review page. *@
+                    <button type="submit" class="btn btn--primary box-panel__next" form="dong-goi-form" name="next" value="@ReturnTo.Review.Value()">@b.Next</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn--primary box-panel__next" disabled aria-describedby="next-empty">@b.Next</button>
+                    <p class="box-panel__soon" id="next-empty">@b.NextEmpty</p>
+                }
+            </div>
+        </div>
+    </div>
+</aside>

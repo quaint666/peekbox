@@ -44,8 +44,6 @@
 .start__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) 28px; }
 .start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
-/* The green note after "Dùng hộp này" when no delivery date is saved yet. */
-.ok-note { padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); }
 
 @media (max-width: 860px) {
   .start { padding: var(--space-5) 0; }

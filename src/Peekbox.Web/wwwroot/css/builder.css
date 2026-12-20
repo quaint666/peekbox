@@ -1,4 +1,5 @@
-/* BUILDER: layout of the /builder page only. */
+/* BUILDER: step 3 (/builder/review) and the cards of the item list page (Views/Items/Index). Step 1 is builder-budget.css, step 2
+   builder-items.css, the new step strip builder-steps.css. */
 .builder { display: flex; flex-direction: column; gap: var(--space-4); }  /* phone gap 16 (mockup 20) */
 .builder__head { display: flex; flex-direction: column; gap: var(--space-4); }
 .builder__title { margin: 0; font-size: var(--text-2xl); }  /* phone title 28 (mockup 26) */
@@ -38,175 +39,6 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .builder-step__num { color: var(--color-text); }
 .builder-step__num::after { content: '.'; }
 
-/* Step 1 (decision 2026-11-17): phone, one column; from 900 px the fields on one line and the notes under them. */
-.budget-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); }
-.budget-card__fields { display: flex; flex-direction: column; gap: var(--space-4); }
-.budget-card .input { font-size: var(--text-lg); font-weight: 600; }   /* phone: 18 px, so "10.000.000đ" fits beside "Chọn nhanh"; 20 px from 900 px */
-.budget-card .field__error { margin: 0; }
-.budget-card__pick { display: flex; gap: var(--space-2); }
-.budget-card__pick .input { flex: 1; min-width: 0; padding-inline: var(--space-3); }   /* phone: room for "10.000.000đ" beside the button */
-.budget-card__pick .picker-button { gap: 6px; padding: 0 10px; }
-/* So the longest amount ("10.000.000đ") fits beside "Chọn nhanh": phones up to 419 px drop the chevron (the wallet icon
-   and the label stay), and under 380 px the button goes under the field. Measured in Chromium and Firefox (Firefox's
-   text is a little wider: at 360 px it was cut by 10 px). */
-@media (max-width: 419px) {
-    .picker-button .icon:last-child { display: none; }
-}
-@media (max-width: 379px) {
-    .budget-card__pick { flex-wrap: wrap; }
-    .budget-card__pick .picker-button { flex: 1 1 100%; justify-content: center; }
-}
-.budget-card__save { min-height: 48px; }
-.budget-card__unsaved { margin: 0; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); line-height: 1.5; }
-.budget-card__hint { font-size: var(--text-sm); }
-
-/* "Chọn nhanh" and "Danh mục": buttons that look like the fields next to them and open a panel (a popover, so Escape, a
-   tap outside and ✕ close it without a script). Phone: the panel is a sheet from the bottom. Wide: under its button
-   where the browser can anchor it, centred where it cannot (Firefox). */
-.picker-button { flex: none; gap: var(--space-2); min-height: 48px; padding: 0 14px; border-color: var(--color-input-border); color: var(--color-text); font-weight: 600; }
-.picker-button .icon { width: 18px; height: 18px; }
-.picker-button:popover-open, .picker-button[aria-expanded='true'] { background: var(--color-tint); }
-.picker-panel {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    max-width: none;
-    max-height: 85dvh;
-    margin: 0;
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    overflow-y: auto;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: var(--shadow-pop);
-}
-.picker-panel::backdrop { background: var(--color-backdrop); }
-.picker-panel:popover-open { display: flex; flex-direction: column; gap: var(--space-3); }
-.picker-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.picker-panel__title { margin: 0; font-size: var(--text-md); font-weight: 600; }
-.picker-panel__amounts, .picker-panel__categories { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.picker-tile {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px var(--space-2);
-    min-height: 48px;
-    height: 100%;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-text);
-    text-decoration: none;
-}
-.picker-tile--amount { justify-content: center; font-weight: 700; }
-.picker-tile[aria-current='true'] { padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px); border: 2px solid var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); }
-.picker-tile__name { flex: 1 1 60%; font-weight: 600; }
-.picker-tile__count { order: 3; flex-basis: 100%; font-size: var(--text-xs); color: var(--color-muted); }
-.picker-tile__in-box { padding: 0 var(--space-2); border-radius: 999px; background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); font-weight: 700; }
-.picker-tile:active, .category-control:active { background: var(--color-tint); }
-@media (hover: hover) {
-    .picker-tile:hover, .category-control:hover { border-color: var(--color-primary-text); }
-    .picker-tile:active, .category-control:active { background: var(--color-tint); }
-}
-
-.item-filters__category { min-width: 0; }
-.category-control {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: 48px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--color-input-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: inherit;
-    font-size: var(--text-base);
-    cursor: pointer;
-}
-/* One line: "Quà không phải đồ ăn" ends in "…" when it does not fit (the whole name is in the panel and in the button's title). */
-.category-control > span, .category-control__open > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
-.category-control .icon { flex: none; width: 18px; height: 18px; }
-/* Chosen (state 35): green, the name, and a separate ✕ that goes straight back to "Tất cả". */
-.category-control--chosen { padding: 0; overflow: hidden; border-color: var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); cursor: default; }
-.category-control__open { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; min-height: 46px; padding: 0 var(--space-3); border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-.category-control__clear { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tap-min); align-self: stretch; border-left: 1px solid var(--color-primary); color: inherit; }
-.category-control__open:focus-visible, .category-control__clear:focus-visible { outline-offset: -4px; }
-
-/* After "Dùng hộp này": what went into the box. */
-.used-hamper {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-}
-.used-hamper .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
-
-/* Shown until the budget and the date are saved (mockup 02). */
-.lock-note {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border: 1px dashed var(--color-input-border);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-}
-.lock-note .icon { flex: none; width: 18px; height: 18px; }
-
-/* Items (mockup state 26). Phone: chips scroll sideways, cards are a row with a small photo. */
-.items { display: flex; flex-direction: column; gap: var(--space-4); }
-.item-filters { display: flex; flex-direction: column; gap: var(--space-4); }
-/* Phone: search on its own line, then "Danh mục" and "Sắp xếp" as two equal halves (decision 2026-11-17). */
-.item-filters__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'search search' 'category sort' 'apply apply'; gap: var(--space-4) var(--space-3); }
-.item-filters__search { grid-area: search; }
-.item-filters__category { grid-area: category; }
-.item-filters__sort { grid-area: sort; min-width: 0; }
-/* Without scripts the "Lọc" button joins the grid. Only then: with scripts on, a <noscript> shown as contents prints its
-   markup as text. */
-@media (scripting: none) {
-    .item-filters__row noscript { display: contents; }
-}
-.item-filters__apply { grid-area: apply; }
-.item-filters__apply { align-self: flex-start; }
-.search-input { position: relative; }
-.search-input .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
-.search-input .input { padding-left: 42px; }  /* room for the icon, as in the mockup */
-/* Phone: the search box stays under the step strip while it has words or the cursor, so the list can be read and changed
-   without scrolling back (decision 2026-11-20). builder.ts adds .is-pinned and keeps the box's place in the page with a
-   height. Pinned, the box is its 48px (.input) with --space-3 above and below; the list scrolls to just under it. */
-:root { --search-pin-height: calc(48px + 2 * var(--space-3)); }
-.search-pin { display: flex; flex-direction: column; gap: 6px; }   /* 6px, as .field */
-.search-pin.is-pinned {
-    position: fixed;
-    top: calc(var(--site-header-height) + var(--builder-steps-height));
-    left: var(--space-4);
-    right: var(--space-4);
-    z-index: var(--z-steps);
-    box-sizing: border-box;
-    height: var(--search-pin-height);
-    padding: var(--space-3) 0;
-    border-image: linear-gradient(to top, var(--color-border) 1px, var(--color-bg) 1px) fill 0 / 0 / 0 100vmax;
-}
-#ket-qua { scroll-margin-top: var(--search-pin-height); }
-.no-match { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
-.no-match__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-.no-match__text { margin: 0; color: var(--color-muted); }
-.item-filters__check { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; font-size: var(--text-sm); line-height: 1.4; }
-.item-filters__check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
-.item-filters__check label { display: flex; align-items: center; min-height: var(--tap-min); }  /* the label is the tap target: the box itself is 20 px. The text is in a span, so its spaces stay. */
-.items__results { display: flex; flex-direction: column; gap: var(--space-4); }
-.items__count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
-.items__count a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
-
 .item-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
 .item-card { display: grid; grid-template-columns: 92px 1fr; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-md); }  /* 92 px photo: phone mockup */
 .item-card__img { width: 92px; height: 92px; object-fit: cover; border-radius: var(--radius-sm); }
@@ -225,112 +57,6 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .item-card__tag--ok { background: var(--color-tint); color: var(--color-on-tint); }
 .item-card__tag--muted { background: var(--color-border-soft); color: var(--color-muted); }
 .item-card__tag--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
-.item-grid--row .item-card__tag { position: absolute; left: var(--space-2); top: var(--space-2); max-width: calc(100% - 2 * var(--space-2)); box-shadow: var(--shadow-card); }
-
-/* "Tất cả": one sideways row per category (decision 2026-11-17). Phone cards are narrow and upright, without the brand
-   and origin line (the item page has it). */
-.item-row { display: flex; flex-direction: column; gap: var(--space-3); }
-.item-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.item-row__title { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; font-size: var(--text-lg); }
-.item-row__count { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
-.item-row__in-box { padding: 0 var(--space-2); border-radius: 999px; background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); font-weight: 700; }
-.item-row .row-buttons { display: none; }   /* a phone swipes the rows; the hint says so (decision 2026-11-17) */
-.item-row__all { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-size: var(--text-sm); font-weight: 600; }
-.item-grid--row {
-    display: flex;
-    gap: var(--space-3);
-    padding: 2px 2px var(--space-2);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;   /* the snap line is the padding edge, so the row starts at 0 and ← is off */
-    overscroll-behavior-x: contain;
-}
-.item-grid--row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-    .item-grid--row { scroll-behavior: smooth; }
-}
-.item-grid--row > li { flex: none; width: 148px; scroll-snap-align: start; }
-.item-grid--row .item-card { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
-.item-grid--row .item-card__img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
-.item-grid--row .item-card__photo { border-radius: 0; }
-.item-grid--row .item-card__body { flex: 1; padding: var(--space-3); }
-.item-grid--row .item-card__name { font-size: var(--text-md); }
-.item-grid--row .item-card__meta { display: none; }
-.item-grid--row .item-card__foot { flex-direction: column; align-items: stretch; }
-.item-grid--row .qty-add, .item-grid--row .qty { width: 100%; }
-.item-grid--row .qty { justify-content: space-between; }   /* − n + to the two ends; "Thêm" keeps the button's own centring */
-.item-row__end a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    height: 100%;
-    min-height: 200px;
-    padding: var(--space-4);
-    border: 2px dashed var(--color-input-border);
-    border-radius: var(--radius-md);
-    color: var(--color-primary-text);
-    font-weight: 600;
-    text-align: center;
-}
-.item-row__position { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--color-muted); }
-.item-row__bar { width: 160px; height: 4px; border-radius: 2px; background: var(--color-border-soft); overflow: hidden; }
-.item-row__fill { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--color-primary); }
-.rows-hint.is-quiet { visibility: hidden; }   /* the place stays, so nothing moves */
-.rows-hint { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-sm); }
-
-/* "Hộp gợi ý" (F15): ready hampers for the saved budget, by occasion. */
-.suggest { display: flex; flex-direction: column; gap: var(--space-3); }
-.suggest__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.suggest__title { margin: 0; font-size: var(--text-lg); }
-.suggest__occasions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.suggest__chip { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
-.suggest__chip--tet { --chip-fill: var(--accent-tet); }
-.suggest__chip--teachers { --chip-fill: var(--accent-teachers); }
-.suggest__chip--women { --chip-fill: var(--accent-women); }
-.suggest__chip--valentine { --chip-fill: var(--accent-valentine); }
-.suggest__chip--midautumn { --chip-fill: var(--accent-midautumn); }
-.suggest__chip--christmas { --chip-fill: var(--accent-christmas); }
-.suggest__chip[aria-current='true'] { border-color: var(--chip-fill); background: var(--chip-fill); color: var(--color-on-primary); }
-.suggest__text { font-size: var(--text-sm); }
-.suggest__text a { color: var(--color-primary-text); font-weight: 600; }
-.suggest__row { display: flex; gap: var(--space-3); margin: 0; padding: 2px 2px var(--space-2); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; overscroll-behavior-x: contain; }
-.suggest__row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-    .suggest__row { scroll-behavior: smooth; }
-}
-.suggest-card { flex: none; width: 78%; scroll-snap-align: start; display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
-.suggest-card__photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; background: var(--color-border-soft); filter: var(--photo-filter); }
-.suggest-card__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) 14px 14px; }
-.suggest-card__who { padding: 2px var(--space-2); border-radius: 999px; background: var(--color-border-soft); font-size: var(--text-2xs); font-weight: 600; }
-.suggest-card__who--tet { background: var(--occasion-soft-tet); }
-.suggest-card__who--teachers { background: var(--occasion-soft-teachers); }
-.suggest-card__who--women { background: var(--occasion-soft-women); }
-.suggest-card__who--valentine { background: var(--occasion-soft-valentine); }
-.suggest-card__who--midautumn { background: var(--occasion-soft-midautumn); }
-.suggest-card__who--christmas { background: var(--occasion-soft-christmas); }
-.suggest-card__name { margin: 0; font-size: var(--text-md); }
-.suggest-card__name a { color: inherit; text-decoration: none; }
-/* The whole card is one link, as on the occasion page: the name's ::after covers it and the buttons paint above. */
-.suggest-card { position: relative; }
-.suggest-card__media { position: relative; overflow: hidden; }
-.suggest-card__name a::after { content: ''; position: absolute; inset: 0; }
-.suggest-card__name a:focus-visible { outline: none; }
-.suggest-card:has(.suggest-card__name a:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.suggest-card form, .suggest-card .hamper__sold, .suggest-card .hamper__use { position: relative; }
-@media (hover: hover) {
-    .suggest-card:hover .suggest-card__name a { text-decoration: underline; }
-    .suggest-card:hover .card-go { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .card-go { transition: background-color 150ms ease-out, color 150ms ease-out; }
-}
-.suggest-card form { display: flex; align-self: stretch; margin-top: auto; }
-.suggest-card .hamper__use { width: 100%; margin-top: var(--space-2); }
-/* Outlined here, as drawn: the main button of the page is "Tiếp tục" in the box panel. */
-.suggest-card .hamper__use.btn--primary { background: transparent; color: var(--color-primary-text); border-color: var(--color-primary-text); }
-.suggest-card .hamper__sold { margin: 0; font-size: var(--text-xs); color: var(--color-danger-text); }
 
 /* The photo and the name are links to the item page. Pointing at either lifts the card, as the occasion cards on the
    home page do (design-notes, "Item card (builder)"): a primary border, a deeper shadow and a green, underlined name;
@@ -349,32 +75,21 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
     .item-card:has(.item-card__photo:hover, .item-card__link:hover) .item-card__img { transform: scale(var(--card-zoom)); }
 }
 
-/* The ring of an added card is drawn on a layer of its own, inside the card's edge: it does not share the card's own
-   animation (the entrance after a search) and is not cut off in the rows, which hide what overflows. */
-.item-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-
-/* Motion on the cards (decision 2026-11-20). A: a photo fades in once, as the heroes do. C: after a search the cards that
-   come in rise a little and fade in one after another (builder.ts puts .is-entering on #ket-qua; the first seven are
-   staggered, the rest come in with the eighth). B: a card that got one more of its item shows a ring once (.is-added),
-   the − n + control that appears pops in (.is-new), and the header's cart and the phone's "Xem hộp" button grow once (.is-bump); builder.ts adds
-   these after the new numbers are on screen. All of it only for visitors who have not asked for less motion. */
-@keyframes card-added { from { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--color-primary) 45%, transparent); } to { box-shadow: inset 0 0 0 0 transparent; } }
-@keyframes qty-pop { from { opacity: 0; transform: scale(0.9); } }
-@keyframes count-bump { 40% { transform: scale(1.06); } }
+/* A photo fades in once, as the heroes do (decision 2026-11-20), for visitors who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
     .item-card__img { animation: photo-in var(--motion-photo) ease-out; }
-    .items__results.is-entering .item-card__img { animation: none; }
-    .items__results.is-entering .item-card { animation: card-in var(--motion-enter) ease-out backwards; animation-delay: calc(var(--i, 7) * var(--motion-stagger)); }
-    .items__results.is-entering .item-card:nth-child(1) { --i: 0; }
-    .items__results.is-entering .item-card:nth-child(2) { --i: 1; }
-    .items__results.is-entering .item-card:nth-child(3) { --i: 2; }
-    .items__results.is-entering .item-card:nth-child(4) { --i: 3; }
-    .items__results.is-entering .item-card:nth-child(5) { --i: 4; }
-    .items__results.is-entering .item-card:nth-child(6) { --i: 5; }
-    .items__results.is-entering .item-card:nth-child(7) { --i: 6; }
-    .item-card.is-added::after { animation: card-added var(--motion-ring) ease-out; }
-    .qty.is-new { animation: qty-pop var(--motion-fast) ease-out; }
-    .is-bump { animation: count-bump var(--motion-bump) ease-out; }
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
 }
 
 /* The add control (mockups 26, 27 and state 04): "Thêm", the − n + pill, or a disabled button that says why. */
@@ -412,88 +127,6 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
     .qty__btn:active:not(:disabled) { background: var(--color-border-soft); }
 }
 
-/* Step 3, packaging (F33, mockup 27): three cards, each a label around its radio. The chosen one has the sage tint and a
-   2 px primary border; the others the card colour (as drawn in the dark mockup). */
-.packaging { display: flex; flex-direction: column; padding: var(--space-5); border-radius: var(--radius-lg); }
-.packaging__set { margin: 0; padding: 0; border: 0; min-width: 0; }
-.packaging__set legend { padding: 0; margin-bottom: var(--space-4); }
-.packaging__title { margin: 0; font-size: var(--text-xl); font-weight: 600; }
-.packaging__options { display: grid; gap: var(--space-4); }
-.packaging__save { align-self: flex-start; margin-top: var(--space-4); }
-.packaging-option {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    background: var(--color-surface);
-    cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease;
-}
-.packaging-option:has(input:checked) { padding: 11px; border: 2px solid var(--color-primary); background: var(--color-tint); }  /* 11 + 2 = 12 + 1: the card keeps its size */
-.packaging-option:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.packaging-option__img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; }
-.packaging-option__head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); font-weight: 600; }  /* 15px */
-.packaging-option__head input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
-.packaging-option__head input:focus-visible { outline: none; }   /* the whole card is ringed instead */
-.packaging-option__fee { font-size: var(--text-md); font-weight: 700; }
-/* A choice whose fee does not fit in the budget (decision 2026-12-20): faded and not clickable, as the mockup's tiles
-   (opacity .5), with how far over it would go in the danger text colour, which has a dark value. */
-.packaging-option--off { cursor: not-allowed; }
-.packaging-option--off > :not(.packaging-option__over) { opacity: 0.5; }
-.packaging-option__over { font-size: var(--text-xs); font-weight: 600; color: var(--color-danger-text); }
-@media (hover: hover) {
-    .packaging-option:hover:not(:has(input:checked), .packaging-option--off) { border-color: var(--color-muted); }
-}
-
-/* The items and "Hộp của bạn" side by side from 900 px; on a phone the panel is replaced by the bar below. */
-.builder-main { display: flex; flex-direction: column; gap: var(--space-5); }
-/* "Hộp của bạn" is a popover (decision 2026-11-17): on a phone it opens as a sheet from "Xem hộp"; from 900 px it is
-   shown beside the items whether open or not (the author rules below win over the browser's popover rules). */
-.box-panel { display: none; }
-.box-panel:popover-open {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    max-width: none;
-    max-height: 85dvh;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    color: var(--color-text);   /* not the browser's popover colours */
-    box-shadow: var(--shadow-pop);
-}
-.box-panel::backdrop { background: var(--color-backdrop); }
-.box-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.box-panel__tools { display: flex; align-items: center; gap: var(--space-2); }
-/* "Xóa hộp": a quiet text button in the box's head, away from the green "Tiếp tục"; it asks first (_ConfirmClear). */
-.box-panel__clear { min-height: var(--tap-min); padding: 0 var(--space-2); border: 0; background: none; color: var(--color-muted); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
-.box-panel__clear:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-@media (hover: hover) { .box-panel__clear:hover { color: var(--color-danger-text); } }
-.box-panel__count { font-size: var(--text-md); font-weight: 400; color: var(--color-muted); }
-.box-panel__from { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); line-height: 1.5; }
-/* The sheet: the lines scroll, the sums are one line (the block, the meter and the in-date note stay for wide screens). */
-.box-panel .box-lines { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
-.box-panel__compact { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); font-size: var(--text-sm); }
-.box-panel__compact > strong { font-size: var(--text-xl); }
-.box-panel:popover-open .box-sums, .box-panel:popover-open .box-panel__note:not(.box-panel__note--warn) { display: none; }
-
-.box-panel__title { margin: 0; font-size: var(--text-xl); }
-.box-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.box-line { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-2); align-items: start; padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border-soft); }
-.box-line > :not(.box-line__img) { grid-column: 2; }
-.box-line > .badge { justify-self: start; }
-.box-line__img { grid-row: 1 / span 3; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; filter: var(--photo-filter); }   /* a thumbnail to recognise the item at a glance */
-.box-line__head { display: flex; justify-content: space-between; gap: var(--space-3); align-self: stretch; margin: 0; font-size: var(--text-md); }  /* 15px: from the mockup */
-.box-line__name { font-weight: 600; }
-.box-line__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); align-self: stretch; }
-.box-line__meta { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }  /* 13px: from the mockup */
 .box-sums { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
 .box-sums__row { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
 .box-sums__row dt, .box-sums__row dd { margin: 0; }
@@ -510,68 +143,7 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
 .budget-meter::-webkit-meter-optimum-value { border-radius: 5px; background: var(--color-primary); }
 .budget-meter::-moz-meter-bar { border-radius: 5px; background: var(--color-primary); }
 
-.date-days { display: flex; flex-direction: column; gap: var(--space-2); }
-.date-days__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.date-days__day { min-height: var(--tap-min); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-.date-days__day[aria-current='date'] { border-color: var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); }
-.date-days__day:disabled { border-style: dashed; background: transparent; color: var(--color-muted); font-weight: 400; cursor: not-allowed; }
-.date-days__note { margin: 0; }
-@media (hover: hover) { .date-days__day:hover:not(:disabled) { background: var(--color-tint); } }
 .box-panel__note { margin: 0; padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); line-height: 1.5; }  /* 14px, 13px: from the mockup */
-.box-panel__note--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
-.box-panel__next { width: 100%; min-height: 48px; }  /* 48px: the mockup's big button */
-.box-panel__soon { margin: 0; font-size: var(--text-2xs); line-height: 1.5; color: var(--color-muted); }  /* 12px: as the mockup's small print */
-
-/* Phone: the box as a bar that stays at the bottom of the screen while the builder scrolls. */
-.box-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-bar);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;   /* from the mockup */
-    margin-inline: calc(-1 * var(--space-4));   /* edge to edge: undo the page gutter */
-    padding: 14px var(--space-4) 20px;   /* 14px and 20px: from the mockup */
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-bar);
-}
-.box-bar__sums { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
-.box-bar__open { gap: var(--space-1); min-height: var(--tap-min); padding: 0 var(--space-3); }
-.box-bar__open .icon { width: 18px; height: 18px; }
-.box-bar__open ~ span { order: 3; flex-basis: 100%; }   /* "Còn lại …" under the button and the total */
-
-/* The toast after "Thêm", − or + (builder.ts): what changed and what is left, on two lines, for a few seconds. It follows the
-   theme: a white card on the light page, a dark card on the dark one, both with an edge and a shadow so it stands off the page. */
-.box-toast {
-    position: fixed;
-    inset: auto auto var(--space-5) 50%;   /* undoes the browser's centring of a popover */
-    width: max-content;
-    max-width: calc(100vw - 2 * var(--space-4));
-    margin: 0;
-    padding: var(--space-3) var(--space-5);
-    transform: translateX(-50%);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: var(--shadow-pop);
-    font-size: var(--text-md);
-    line-height: 1.4;
-    text-align: center;
-    white-space: pre-line;   /* the newline in the message starts the second line ("Còn lại …") */
-    text-wrap: balance;
-}
-@media (max-width: 899px) {
-    .box-toast { bottom: calc(var(--space-6) * 5); }   /* above the phone's box bar and the sheet's button */
-}
-/* The same card with "Hoàn tác" beside the words (the last one of an item taken out). */
-.box-undo:popover-open { display: flex; align-items: center; gap: var(--space-4); text-align: start; }   /* only while open: a display here would show it always */
-.box-undo__text { white-space: pre-line; }
-.box-undo__button { flex: none; min-height: var(--tap-min); }
-.box-bar__total { font-size: var(--text-xl); }
-.box-bar .budget-meter, .box-bar .budget-meter::-webkit-meter-bar { height: 8px; }
-.box-bar__next { min-height: 48px; }
 
 @media (min-width: 900px) {
     .builder { gap: var(--space-5); }  /* 24 (mockup 28) */
@@ -594,78 +166,10 @@ html:has(.builder-steps) { scroll-padding-top: calc(var(--site-header-height) + 
     .builder-step[aria-current='step'] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
     .builder-step--done { background: var(--color-tint); border-color: var(--color-primary); color: var(--color-on-tint); }
     .builder-step[aria-current='step'] .builder-step__num, .builder-step--done .builder-step__num { color: inherit; }
-    .item-filters__row { grid-template-columns: 200px minmax(0, 1fr) 180px auto; grid-template-areas: 'category search sort apply'; align-items: end; }   /* 200 and 180: the mockup at 1440 px */
     .item-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-5); }
     .item-card { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
     .item-card__img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
     .item-card__photo { border-radius: 0; }
     .item-card__body { flex: 1; padding: var(--space-4); }
     .item-card__tag { position: absolute; left: var(--space-3); top: var(--space-3); max-width: calc(100% - 2 * var(--space-3)); box-shadow: var(--shadow-card); }
-    .builder-main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }  /* 390 and 28: measured on mockup 27 at 1440 px */
-    .builder-main .item-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }   /* three a row at 1440, two at 900 */
-    .packaging__options { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }   /* three a row, as in mockup 27 */
-    /* Beside the items, never taller than the screen: the lines scroll inside it, so the sums and "Tiếp tục" stay in view
-       (decision 2026-11-17). Undoes the browser's popover placement. */
-    .box-panel, .box-panel:popover-open {
-        position: sticky;
-        inset: auto;   /* before "top": the shorthand would reset it */
-        top: calc(var(--site-header-height) + var(--builder-steps-height) + var(--space-4));
-        width: auto;
-        max-height: calc(100dvh - var(--site-header-height) - var(--builder-steps-height) - 2 * var(--space-4));
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;   /* 18px: from the mockup */
-        padding: var(--space-5);
-        overflow: hidden;
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-card);
-    }
-    .box-panel .box-lines { mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent); padding-right: var(--space-1); }   /* fades where it scrolls */
-    .box-panel__close, .box-panel__compact { display: none; }
-    .box-bar { display: none; }
-    .budget-card { padding: 22px var(--space-5); border-radius: var(--radius-lg); }   /* 22 px: the two-line mockup */
-    .budget-card__fields { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) 20px; }
-    .budget-card__budget { flex: 3 1 360px; }
-    .budget-card .input { font-size: var(--text-xl); }
-    .budget-card__pick .input { padding-inline: var(--space-4); }
-    .budget-card__pick .picker-button { gap: var(--space-2); padding: 0 14px; }
-    .budget-card__date { flex: 2 1 220px; }
-    /* A field with an error grows a line; the others stay at the top so the inputs line up. */
-    .budget-card__fields:has(.field__error) { align-items: flex-start; }
-    .budget-card__fields:has(.field__error) .budget-card__save { align-self: flex-start; margin-top: 29px; }   /* label height plus gap, measured */
-    .item-row__head { flex-wrap: nowrap; }
-    .item-row .row-buttons:not([hidden]) { display: flex; }
-    .item-grid--row { gap: var(--space-4); mask-image: linear-gradient(to right, black calc(100% - 64px), transparent);   /* the fade at the edge; only the alpha counts */ }
-    .item-grid--row > li { width: 232px; }
-    .item-grid--row .item-card__meta { display: block; }
-    .item-grid--row .item-card__foot { flex-direction: row; align-items: center; }
-    .item-grid--row .qty-add, .item-grid--row .qty { width: auto; }
-    .suggest-card { width: calc((100% - 2 * var(--space-3)) / 3); }
-    .rows-hint { display: none; }
-}
-
-/* A short desktop window (a laptop with the browser's toolbars): the header and the steps bar already take 140 px, so the
-   panel gives the lines the room. Padding and gaps shrink, the sums become the one-line total of the phone sheet with the budget meter under it, and the
-   two notes that only reassure go (a warning about an item that expires first stays). Measured: at 900 px high the lines had room for 2.4 items, at 800 px
-   for 1.4, at 680 px for a fifth of one. */
-@media (min-width: 900px) and (max-height: 960px) {
-    .box-panel, .box-panel:popover-open { gap: var(--space-3); padding: var(--space-4); }
-    .box-panel__compact { display: flex; }
-    .box-panel .box-sums__row, .box-panel__from, .box-panel__note:not(.box-panel__note--warn) { display: none; }   /* the budget meter of .box-sums stays under the total */
-}
-
-/* Wide: a panel opens under its button where the browser can anchor it; elsewhere the browser centres it. */
-@media (min-width: 900px) {
-    .picker-panel { inset: 0; width: min(600px, 100vw - 2 * var(--space-4)); height: fit-content; max-height: 80dvh; margin: auto; border-radius: var(--radius-lg); }
-    .picker-panel--budget { width: min(440px, 100vw - 2 * var(--space-4)); }
-    .picker-panel::backdrop { background: transparent; }
-    .picker-panel__amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .picker-panel__categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@supports (position-area: block-end) {
-    @media (min-width: 900px) {
-        .picker-panel { inset: auto; margin: var(--space-2) 0 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; }
-    }
 }

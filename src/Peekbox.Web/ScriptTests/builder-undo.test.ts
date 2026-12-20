@@ -13,7 +13,7 @@ const card = (count: number): string => `
 const empty = `<li class="item-card" id="mon-tra-sen"><h3 class="item-card__name">Trà sen</h3><div class="item-card__foot">
   <form class="qty-add-form" method="post" action="${ACTION}"><input type="hidden" name="slug" value="tra-sen">
   <button type="submit" name="quantity" value="1" data-qty-step="add">Thêm</button></form></div></li>`;
-const page = (inner: string): string => `<main>${inner}</main><aside id="hop-cua-ban"><dl><div class="box-sums__row--left"><dd>200.000đ</dd></div></dl></aside>`;
+const page = (inner: string): string => `<main>${inner}</main><aside id="hop-cua-ban"><p class="box-sums__row box-sums__row--left">Còn <strong>200.000đ</strong> để chọn thêm món</p></aside>`;
 const html = `${page(card(1))}<p id="box-status" role="status"></p>
   <p class="box-toast" id="box-toast" popover="manual" aria-hidden="true"></p>
   <div class="box-toast box-undo" id="box-undo" popover="manual"><span class="box-undo__text"></span><button type="button" class="box-undo__button">Hoàn tác</button></div>`;

@@ -13,14 +13,8 @@ public sealed record BuilderViewModel
 
     public DateProblem DateProblem { get; init; }
 
-    // The budget in use (saved), and an amount picked from "Chọn nhanh" that is in the field but not saved: then the
-    // amber note says so (state 36). Picking never saves (decision 2026-11-17).
-    public long? SavedBudgetVnd { get; init; }
-
-    public long? PickedBudgetVnd { get; init; }
-
-    // "Hộp gợi ý" (F15): ready hampers for the saved budget; null while the items are locked or under the lowest budget.
-    public Suggestions? Suggestions { get; init; }
+    // The occasion page that "Xem hộp quà có sẵn" opens (the season's, as on step 1).
+    public string ReadyOccasion { get; init; } = "";
 
     // The next days from the earliest one, each free or "Kín" (wave 5); empty when the page is shown after a post with errors.
     public IReadOnlyList<DayChoice> Days { get; init; } = [];
@@ -42,13 +36,7 @@ public sealed record BuilderViewModel
     public IReadOnlyList<PackagingOption> Packagings { get; init; } = [];
 }
 
-// The builder's "Hộp gợi ý": the occasions as chips (Chosen is filled in its colour), and the hampers of that occasion
-// at the highest budget that fits the saved one ("Hộp đến 500.000đ").
 // The ready hamper the visitor just used: its name and how many items (quantities added up) went into the box.
 public sealed record UsedHamper(string Name, int Count);
 
-public sealed record Suggestions(IReadOnlyList<OccasionLink> Occasions, OccasionLink Chosen, long BudgetVnd, IReadOnlyList<ReadyHamperCard> Hampers);
 
-// One card of the builder's strip of ready hampers, "Hộp gợi ý": the hamper, the colour of its occasion, the box the
-// visitor has (for "Thay hộp?") and which strip it is in (so the two never share an id).
-public sealed record SuggestCard(ReadyHamperCard Card, string Accent, Box? Box, string Place);

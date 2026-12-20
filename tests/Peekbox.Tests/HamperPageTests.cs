@@ -43,12 +43,13 @@ public class HamperPageTests(PeekboxFixture fixture)
     }
 
     // "from" picks the breadcrumb. An occasion the hamper is not in, or an address, is not believed: the first occasion is used.
+    // "builder" is now one of those unknown words: the builder's "Hộp gợi ý" strip that sent it was removed (2026-12-20).
     [Theory]
     [InlineData("/hop/an-khang", "<a href=\"/dip/tet\">Tết</a>")]
     [InlineData("/hop/an-khang?from=tet", "<a href=\"/dip/tet\">Tết</a>")]
     [InlineData("/hop/an-khang?from=valentine", "<a href=\"/dip/tet\">Tết</a>")]
     [InlineData("/hop/an-khang?from=https://example.com", "<a href=\"/dip/tet\">Tết</a>")]
-    [InlineData("/hop/an-khang?from=builder", "<a href=\"/builder/chon-mon#goi-y\">Tạo hộp quà</a>")]
+    [InlineData("/hop/an-khang?from=builder", "<a href=\"/dip/tet\">Tết</a>")]
     public async Task The_breadcrumb_follows_where_the_visitor_came_from(string path, string crumb)
     {
         var html = await NewVisitor().PageAsync(path);
@@ -91,7 +92,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet", ["detail"] = "true" });
         Assert.Equal("/hop/sum-vay?from=tet", response.Headers.Location?.OriginalString);
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "builder", ["detail"] = "true" });
-        Assert.Equal("/hop/sum-vay?from=builder", response.Headers.Location?.OriginalString);
+        Assert.Equal("/hop/sum-vay", response.Headers.Location?.OriginalString);   // no longer a place of its own
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "https://example.com", ["detail"] = "true" });
         Assert.Equal("/hop/sum-vay", response.Headers.Location?.OriginalString);
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
@@ -140,14 +141,21 @@ public class HamperPageTests(PeekboxFixture fixture)
         Assert.Contains(".hamper { position: relative; }", css);
     }
 
+    // Step 2 has no "Hộp gợi ý" strip any more (2026-12-20 redesign): the ready hampers are one link away, to the same occasion
+    // page as step 1's "Hoặc chọn một hộp có sẵn" (both from BuilderController.SeasonOccasion).
     [Fact]
-    public async Task The_cards_of_the_builders_hamper_strip_link_to_the_page_with_from_builder()
+    public async Task Step_2_links_to_the_ready_hampers_of_the_season_instead_of_a_strip()
     {
         var visitor = NewVisitor();
+        var stepOne = await visitor.PageAsync("/builder");
+        var season = Regex.Match(stepOne, @"<a class=""start__link"" href=""(/dip/[a-z0-9-]+)"">").Groups[1].Value;
+        Assert.NotEqual("", season);
+
         await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = Iso(TestDates.Delivery) });
         var html = await visitor.PageAsync("/builder/chon-mon");
-        var strip = Regex.Match(html, @"<section class=""suggest""[\s\S]*?</section>").Value;
-        Assert.Matches(@"<h3 class=""suggest-card__name""><a href=""/hop/[a-z0-9-]+\?from=builder"">", strip);
-        Assert.DoesNotContain("href=\"/dip/tet#hop-", strip);
+        Assert.Contains($"<a class=\"pick__link\" href=\"{season}\">Xem hộp quà có sẵn</a>", html);
+        Assert.DoesNotContain("Hộp gợi ý", html);
+        Assert.DoesNotContain("from=builder", html);
+        Assert.DoesNotContain("Dùng hộp này", html);
     }
 }

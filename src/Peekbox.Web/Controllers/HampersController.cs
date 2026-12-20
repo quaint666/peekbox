@@ -11,7 +11,7 @@ public class HampersController(ReadyHampers readyHampers, HamperService hampers)
     private const int RelatedCount = 6;
 
     // The page of one ready hamper (/hop/an-khang): its photo, price and every item (F15). "from" is the occasion the visitor
-    // came from, or "builder"; anything else, or an occasion the hamper is not in, falls back to the hamper's first occasion.
+    // came from; anything else, or an occasion the hamper is not in, falls back to the hamper's first occasion.
     [HttpGet(SiteLinks.HampersPath + "/{slug}")]
     [HttpHead(SiteLinks.HampersPath + "/{slug}")]
     public async Task<IActionResult> Index(string slug, string? from, CancellationToken cancellationToken)
@@ -22,7 +22,6 @@ public class HampersController(ReadyHampers readyHampers, HamperService hampers)
             return NotFound();
         }
 
-        var fromBuilder = from == OccasionsController.FromBuilder;
         var occasionId = from is not null && card.OccasionIds.Contains(from) ? from : card.OccasionIds[0];
         var page = await readyHampers.PageAsync(occasionId, cancellationToken);
         if (page is null)
@@ -39,6 +38,6 @@ public class HampersController(ReadyHampers readyHampers, HamperService hampers)
             .ToList();
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
-        return View(new HamperViewModel(card, page.Occasion, related, box, fromBuilder));
+        return View(new HamperViewModel(card, page.Occasion, related, box));
     }
 }

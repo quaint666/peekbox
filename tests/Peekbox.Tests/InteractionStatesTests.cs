@@ -101,8 +101,10 @@ public class InteractionStatesTests
     [InlineData(".icon-btn", true, true)]
     [InlineData(".cart-link", true, true)]
     [InlineData(".site-nav a", true, false)]
-    [InlineData(".picker-tile", true, true)]
-    [InlineData(".category-control", true, true)]
+    [InlineData(".filter-chip", true, true)]
+    [InlineData(".qty-add", true, true)]
+    [InlineData(".filter-pin", false, true)]
+    [InlineData(".cat-tabs__tab", true, false)]
     public void Each_control_has_its_hover_and_pressed_look(string control, bool hover, bool pressed)
     {
         var selectors = Rules().SelectMany(r => r.Selector.Split(',').Select(s => s.Trim())).ToList();

@@ -68,7 +68,8 @@ public class BreadcrumbTests(PeekboxFixture fixture)
             ("/legal", ["Trang chủ>/", "Điều khoản và bảo mật|"]),
             ("/dip/trung-thu", ["Trang chủ>/", "Trung thu|"]),
             ("/hop/an-khang", ["Trang chủ>/", "Tết>/dip/tet", "Hộp An Khang|"]),
-            ("/hop/an-khang?from=builder", ["Trang chủ>/", "Tạo hộp quà>/builder/chon-mon#goi-y", "Hộp An Khang|"]),
+            // "from=builder" was the builder's "Hộp gợi ý" strip, removed 2026-12-20: the word is ignored like any unknown one.
+            ("/hop/an-khang?from=builder", ["Trang chủ>/", "Tết>/dip/tet", "Hộp An Khang|"]),
             ("/items/tra-sen", ["Trang chủ>/", "Tạo hộp quà>/builder", "*>/builder/chon-mon?category=tra-ca-phe#chon-mon", "Trà sen|"]),
         };
 
@@ -109,6 +110,17 @@ public class BreadcrumbTests(PeekboxFixture fixture)
         var missing = await visitor.GetAsync("/no-such-page");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Empty(Nav.Matches(await visitor.TextAsync(missing)));
+    }
+
+    [Fact]
+    public async Task Step_2_of_the_builder_has_no_trail_either()
+    {
+        // The step strip already says where the buyer is (user 2026-12-20: "theres already 3 steps showed with huge text and
+        // icons, so i think breadcrumb is unnecessary for the builder").
+        var visitor = await WithBoxAsync();
+        var html = await visitor.PageAsync("/builder/chon-mon");
+        Assert.Contains("<nav class=\"steps\"", html);
+        Assert.Empty(Nav.Matches(html));
     }
 
     [Fact]

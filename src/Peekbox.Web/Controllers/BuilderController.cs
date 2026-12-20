@@ -11,7 +11,7 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers;
 
-public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, ReadyHampers readyHampers, RateLimits rateLimits, DeliveryCapacity capacity, HomeContent home, CurrentBanner banner) : Controller
+public class BuilderController(BuilderLimits limits, HamperService hampers, ItemCatalog catalog, RateLimits rateLimits, DeliveryCapacity capacity, HomeContent home, CurrentBanner banner) : Controller
 {
     // Step 1 (/builder, 2026-12-19 redesign): the budget and the delivery date. The fields show what is
     // saved (found by the cookie), or are empty: nothing is filled in for the visitor. HEAD as well, as link checkers and uptime monitors ask.
@@ -35,7 +35,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // The parts of step 1 that come from the data: the next days with "Kín" and the occasion of "Hoặc chọn một hộp có sẵn".
     private async Task<BudgetPage> BudgetPageAsync(BudgetPage page, CancellationToken cancellationToken)
     {
-        var season = home.Occasions.FirstOrDefault(o => o.Id == banner.Active?.OccasionId)?.Id ?? home.SeasonOccasion;
+        var season = SeasonOccasion();
         return page with
         {
             ShownBudgetVnd = limits.ParseBudget(page.BudgetText, out var amount) == BudgetProblem.None ? amount : null,
@@ -48,12 +48,16 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         };
     }
 
+    // The occasion the ready-hamper links of steps 1 and 2 open: the banner's, else the season's (home.json).
+    private string SeasonOccasion() => home.Occasions.FirstOrDefault(o => o.Id == banner.Active?.OccasionId)?.Id ?? home.SeasonOccasion;
+
     // Step 2 (/builder/chon-mon): the items. Without a saved budget and a date that can still be delivered there is
     // nothing to choose from yet: back to step 1. The filter form sends the category, the "only items in date" checkbox,
-    // the search words (q) and the sort in the address; dip is the occasion of "Hộp gợi ý".
+    // the search words (q), the sort, the ticked prices, brands and origins, and n (how many a grid shows) in the address
+    // (ItemListQuery writes it).
     [HttpGet(SiteLinks.BuilderItemsPath)]
     [HttpHead(SiteLinks.BuilderItemsPath)]
-    public async Task<IActionResult> Index(string? category, string? q, string? sort, string? dip, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Index(string? category, string? q, string? sort, string[]? price, string[]? brand, string[]? origin, int? n, bool inDate = true, bool fit = false, CancellationToken cancellationToken = default)
     {
         var usedJson = TempData[OccasionsController.UsedHamperKey] as string;
         var used = usedJson is null ? null : System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(usedJson);
@@ -71,11 +75,11 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         var model = await WithItemsAsync(hamper, new BuilderViewModel
         {
             BudgetText = Vnd.Format(hamper.BudgetVnd),
-            SavedBudgetVnd = hamper.BudgetVnd,
             DeliveryDateText = hamper.DeliveryDate?.ToString(BuilderLimits.DateFormat, CultureInfo.InvariantCulture) ?? "",
             UsedHamper = used,
-        }, new ItemFilter(category, inDate, q, sort, fit), cancellationToken);
-        return View(model.Box is null ? model : model with { Suggestions = await SuggestionsAsync(model.Box.BudgetVnd, dip, cancellationToken) });
+            ReadyOccasion = SeasonOccasion(),
+        }, new ItemFilter(category, inDate, q, sort, fit, price, brand, origin, n), cancellationToken);
+        return View(model);
     }
 
     // How many day chips the builder shows, from the earliest day that can be delivered.
@@ -83,21 +87,6 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
     private async Task<IReadOnlyList<DayChoice>> DaysAsync(CancellationToken cancellationToken) =>
         await capacity.DaysAsync(limits.Earliest, DayChips, cancellationToken);
-
-    // "Hộp gợi ý": the hampers of one occasion (the first when dip is not one) at the highest of its budgets that fits the
-    // saved one, so 5 triệu on 20/11 (which stops at 2 triệu) shows the 2 triệu hampers. Null under the lowest budget.
-    private async Task<Suggestions?> SuggestionsAsync(long budgetVnd, string? dip, CancellationToken cancellationToken)
-    {
-        var occasions = await readyHampers.OccasionsAsync(cancellationToken);
-        if (occasions.Count == 0 || budgetVnd < BudgetTiers.All[0])
-        {
-            return null;
-        }
-
-        var chosen = occasions.FirstOrDefault(o => o.Id == dip) ?? occasions[0];
-        var group = (await readyHampers.PageAsync(chosen.Id, cancellationToken))?.Groups.LastOrDefault(g => g.BudgetVnd <= budgetVnd);
-        return group is null ? null : new Suggestions(occasions, chosen, group.BudgetVnd, group.Hampers);
-    }
 
     private bool ItemsOpen(Hamper? hamper) => limits.ItemsOpen(hamper?.DeliveryDate);
 
@@ -179,7 +168,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // button the page showed as off, or a made-up request, changes nothing. An amount that is not a number is refused:
     // bound as 0, it would take the item out.
     [HttpPost(SiteLinks.QuantityPath)]
-    public async Task<IActionResult> Quantity(string? slug, [BindRequired] int quantity, string? category, string? q, string? sort, ReturnTo from = ReturnTo.Builder, bool inDate = true, bool fit = false, string? on = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Quantity(string? slug, [BindRequired] int quantity, string? category, string? q, string? sort, string[]? price, string[]? brand, string[]? origin, int? n, ReturnTo from = ReturnTo.Builder, bool inDate = true, bool fit = false, string? on = null, CancellationToken cancellationToken = default)
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         if (hamper is not null && ItemsOpen(hamper) && !string.IsNullOrEmpty(slug))
@@ -216,10 +205,9 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             return LocalRedirect(SiteLinks.Cart.Href);
         }
 
-        var back = new Dictionary<string, string?> { ["category"] = category, ["q"] = q, ["sort"] = sort, ["inDate"] = inDate ? null : "false", ["fit"] = fit ? "true" : null }
-            .Where(p => !string.IsNullOrEmpty(p.Value));
+        // Back to the same list, the same filters and as many cards (n), at the card that changed.
         var anchor = Anchors.Link(string.IsNullOrEmpty(slug) ? Anchors.Items : Anchors.ItemCard(slug));
-        return LocalRedirect(QueryHelpers.AddQueryString(SiteLinks.BuilderItemsPath, back) + anchor);
+        return LocalRedirect(ItemListQuery.Sent(category, q, sort, inDate, fit, price, brand, origin, n).Href(anchor));
     }
 
     // "Chọn món cho hộp quà" ends here (the quick amounts only fill the field). A wrong value saves nothing: the page

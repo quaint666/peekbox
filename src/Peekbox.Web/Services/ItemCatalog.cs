@@ -45,18 +45,35 @@ public static class ItemSorts
 }
 
 // What the visitor asked for: the address of /builder, as the filter form sends it.
-// FitBudget: "Vừa ngân sách", only the items that cost no more than what is left of the budget.
-public sealed record ItemFilter(string? Category = null, bool OnlyInDate = true, string? Search = null, string? Sort = null, bool FitBudget = false);
+// FitBudget: "Vừa ngân sách", only the items that cost no more than what is left of the budget. Prices, Brands and Origins
+// are the ticked values of the three filters (ItemFacets), as the address sends them; Shown is the address's n (ItemPaging).
+public sealed record ItemFilter(string? Category = null, bool OnlyInDate = true, string? Search = null, string? Sort = null, bool FitBudget = false,
+    IReadOnlyList<string?>? Prices = null, IReadOnlyList<string?>? Brands = null, IReadOnlyList<string?>? Origins = null, int? Shown = null);
 
 // What the item list of /builder shows. Category and Search are null when not used (an unknown category is dropped).
-// HiddenCount is how many matching items the "only items in date" checkbox hides (0 when it is off).
+// HiddenCount is how many matching items the "only items in date" checkbox hides (0 when it is off). Items is every match;
+// a grid shows the first ShownCount of them (ItemPaging).
 public sealed record ItemList(
     IReadOnlyList<CategoryChip> Categories, string? Category, bool OnlyInDate, string? Search, ItemSort Sort,
     IReadOnlyList<ItemCard> Items, int HiddenCount, bool FitBudget = false)
 {
-    // "Tất cả" with no search and the default order shows one sideways row per category (decision 2026-11-17); anything
-    // else is one grid, since a sort across categories only makes sense as one list.
-    public bool AsRows => Category is null && Search is null && Sort == ItemSort.Default;
+    public FacetPicks Picks { get; init; } = FacetPicks.None;
+
+    public IReadOnlyList<FacetGroup> Facets { get; init; } = [];
+
+    // The address's n, cleaned (ItemPaging.Limit): how many cards a grid shows at most.
+    public int ShownLimit { get; init; } = ItemPaging.PageSize;
+
+    // "Tất cả" with no search, the default order and no price, brand or origin ticked shows one sideways row per category
+    // (decision 2026-11-17); anything else is one grid, since a sort or a filter across categories only makes sense as one
+    // list (decision 2026-12-20). "Vừa ngân sách" and "Còn hạn khi giao" keep the rows.
+    public bool AsRows => Category is null && Search is null && Sort == ItemSort.Default && !Picks.Any;
+
+    // The cards on the page: every match in rows, the first pages in a grid.
+    public IReadOnlyList<ItemCard> Visible => AsRows || ShownLimit >= Items.Count ? Items : Items.Take(ShownLimit).ToList();
+
+    // How many "Xem thêm" adds (0: no link).
+    public int NextCount => AsRows ? 0 : ItemPaging.Next(Items.Count, Visible.Count);
 
     public int TotalCount => Categories.Sum(c => c.Count);
 
@@ -85,6 +102,10 @@ public sealed class ItemCatalog(PeekboxDbContext db)
 
         // An unknown category in the address (a typo, an old link) shows every item instead of an empty page.
         var category = categories.Any(c => c.Id == filter.Category) ? filter.Category : null;
+        var names = await db.Products.AsNoTracking().Select(p => new { p.Brand, p.Origin }).Distinct().ToListAsync(cancellationToken);
+        var allBrands = ItemFacets.SortedNames(names.Select(n => n.Brand));
+        var allOrigins = ItemFacets.SortedNames(names.Select(n => n.Origin));
+        var picks = ItemFacets.Clean(filter.Prices, filter.Brands, filter.Origins, allBrands, allOrigins);
         // Spaces typed twice or a pasted line break would otherwise match nothing ("bánh  quy"). Any other control character
         // counts as a space too: a NUL in the address (?q=%00) would make Postgres refuse the query and the page a 500.
         var spaced = filter.Search is null ? null : string.Concat(filter.Search.Select(c => char.IsControl(c) ? ' ' : c));
@@ -132,15 +153,22 @@ public sealed class ItemCatalog(PeekboxDbContext db)
             Next: box.StatusOf(new PricedItem(p.Slug, p.PriceVnd, p.ExpiryDate, p.Stock)),
             OverByVnd: box.OverByVnd(p.PriceVnd))).ToList();
 
-        var shown = filter.OnlyInDate ? all.Where(i => i.InDate).ToList() : all;
-        var hidden = all.Count - shown.Count;
+        var listed = filter.OnlyInDate ? all.Where(i => i.InDate).ToList() : all;
         if (filter.FitBudget)
         {
             // Costing exactly what is left fits, as in Pricing.StatusOf; the packaging is kept aside first (decision 2026-12-20).
-            shown = shown.Where(i => i.PriceVnd <= box.LeftForItemsVnd).ToList();
+            listed = listed.Where(i => i.PriceVnd <= box.LeftForItemsVnd).ToList();
         }
 
-        return new ItemList(categories, category, filter.OnlyInDate, search, sort, shown, hidden, filter.FitBudget);
+        // The three filters count on what the others let through, then narrow it (ItemFacets).
+        var shown = listed.Where(i => ItemFacets.Passes(i, picks)).ToList();
+        var hidden = filter.OnlyInDate ? all.Count(i => !i.InDate && ItemFacets.Passes(i, picks)) : 0;
+        return new ItemList(categories, category, filter.OnlyInDate, search, sort, shown, hidden, filter.FitBudget)
+        {
+            Picks = picks,
+            Facets = ItemFacets.Groups(listed, picks, allBrands, allOrigins),
+            ShownLimit = ItemPaging.Limit(shown.Count, filter.Shown),
+        };
     }
 
     // "Hay đi cùng" (F65): other items of the same category, the ones closest in price first. Sold out items and items that

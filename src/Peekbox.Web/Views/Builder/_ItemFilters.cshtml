@@ -1,0 +1,124 @@
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model BuilderViewModel
+@{
+    var t = Text.Items;
+    var items = Model.Items!;
+    var list = ItemListQuery.Of(items);
+    // The "Lọc" badge counts the filters the visitor turned on; "Còn hạn khi giao" is on by default and is not counted
+    // (user 2026-12-20).
+    var used = items.Picks.Prices.Count + items.Picks.Brands.Count + items.Picks.Origins.Count + (items.FitBudget ? 1 : 0);
+}
+@* The category tabs (links, each keeping the other filters) and the filter form of step 2 (2026-12-20 mockup; phone: the
+   user's idea 1). Rule 18: every part is a link or this plain GET form; builder.ts sends it in the background and swaps in
+   the list and these counts. *@
+<nav class="cat-tabs" aria-label="@t.CategoriesLabel">
+    <ul class="cat-tabs__list">
+        <li><a class="cat-tabs__tab" href="@((list with { Category = null }).FirstPage().Href(Anchors.Link(Anchors.Items)))" aria-current="@(items.Category is null ? "true" : null)">@t.AllCategories</a></li>
+        @foreach (var chip in items.Categories)
+        {
+            <li><a class="cat-tabs__tab" href="@((list with { Category = chip.Id }).FirstPage().Href(Anchors.Link(Anchors.Items)))" aria-current="@(chip.Id == items.Category ? "true" : null)">@chip.Name</a></li>
+        }
+    </ul>
+</nav>
+
+<form class="item-filters" method="get" action="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">
+    @* Enter in the search box presses the first submit button of the form: this hidden one. *@
+    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">@t.SearchLabel</button>
+
+    <div class="item-filters__bar">
+        <div class="item-filters__search">
+            @* The wrapper is what builder.ts pins under the step strip on a phone while the visitor searches. *@
+            <div class="search-pin">
+                <label class="visually-hidden" for="item-search">@t.SearchLabel</label>
+                <div class="search-input">
+                    <partial name="_Icon" model='"search"' />
+                    <input class="input" id="item-search" name="q" type="search" value="@items.Search" maxlength="@ItemCatalog.SearchMaxLength" placeholder="@t.SearchPlaceholder" autocomplete="off">
+                </div>
+            </div>
+        </div>
+        <div class="item-filters__sort">
+            <label class="visually-hidden" for="item-sort">@t.SortLabel</label>
+            @* On a phone the select is drawn as a square with this icon (filter-phone idea 1); it is still the select. *@
+            <partial name="_Icon" model='"sort"' />
+            <select class="input" id="item-sort" name="sort">
+                @for (var i = 0; i < ItemSorts.All.Count; i++)
+                {
+                    <option value="@ItemSorts.ToQuery(ItemSorts.All[i])" selected="@(ItemSorts.All[i] == items.Sort)">@t.Sorts[i]</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="item-filters__row" id="bo-loc">
+        @* On a phone this row scrolls sideways; a filter's panel is placed against .item-filters__row, outside the scrolling
+           part, so the row does not cut it off. *@
+        <div class="item-filters__chips" data-edges>
+            @* "Vừa ngân sách": only the items that cost no more than what is left. Off unless ticked, so no hidden "false". *@
+            <label class="filter-chip filter-chip--check" for="fit-budget">
+                <input type="checkbox" id="fit-budget" name="fit" value="true" checked="@items.FitBudget">
+                <span class="filter-chip__long">@t.Fit</span><span class="filter-chip__short">@t.FitShort</span>
+            </label>
+            @* The framework's checkbox pattern, written by hand: a ticked box sends "true" before the hidden "false", and model
+               binding takes the first. *@
+            <label class="filter-chip filter-chip--check" for="in-date">
+                <input type="checkbox" id="in-date" name="inDate" value="true" checked="@items.OnlyInDate">
+                <span>@t.InDate</span>
+            </label>
+            <input type="hidden" name="inDate" value="false">
+            @foreach (var group in items.Facets)
+            {
+                var view = new FacetListView(group, "loc", t);
+                <details class="facet" id="loc-@view.Field" data-facet="@view.Field">
+                    <summary class="filter-chip facet__summary@(group.PickedCount > 0 ? " is-on" : "")">
+                        <span>@view.Title@(group.PickedCount > 0 ? $" ({group.PickedCount})" : "")</span><partial name="_Icon" model='"chevron-down"' />
+                    </summary>
+                    <div class="facet__panel">
+                        <partial name="_FacetList" model="view" />
+                        <div class="facet__foot">
+                            <a class="btn btn--outline" href="@list.Cleared(group.Kind).Href(Anchors.Link(Anchors.Items))">@t.FilterReset</a>
+                            <button type="submit" class="btn btn--primary">@string.Format(t.FilterShow, items.Items.Count)</button>
+                        </div>
+                    </div>
+                </details>
+            }
+        </div>
+        <button type="button" class="filter-pin@(used > 0 ? " is-on" : "")" popovertarget="bo-loc-tat-ca" aria-label="@t.FiltersTitle@(used > 0 ? $", {string.Format(t.FiltersUsed, used)}" : "")">
+            <partial name="_Icon" model='"filter"' /><span>@t.Filters</span>@if (used > 0) {<span class="filter-pin__badge" aria-hidden="true">@used</span>}
+        </button>
+    </div>
+    <noscript><button type="submit" class="btn btn--outline item-filters__apply">@t.Filters</button></noscript>
+    @* The chosen category, so a search, a sort or a tick keeps it. A change of any filter starts again at 24 (no n). *@
+    <input type="hidden" name="category" value="@items.Category">
+</form>
+
+@* "Lọc" on a phone: every filter in one sheet, applied at once with its own button (a separate form: ticking here sends
+   nothing until "Xem kết quả"). *@
+<div class="filter-sheet" id="bo-loc-tat-ca" popover role="dialog" aria-labelledby="bo-loc-tat-ca-ten">
+    <form method="get" action="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">
+        <div class="filter-sheet__head">
+            <h2 class="filter-sheet__title" id="bo-loc-tat-ca-ten">@t.FiltersTitle</h2>
+            <button type="button" class="icon-btn" popovertarget="bo-loc-tat-ca" popovertargetaction="hide" aria-label="@t.FilterClose"><partial name="_Icon" model='"close"' /></button>
+        </div>
+        <div class="filter-sheet__body">
+            <label class="filter-sheet__check" for="tat-ca-fit"><input type="checkbox" id="tat-ca-fit" name="fit" value="true" checked="@items.FitBudget"><span>@t.Fit</span></label>
+            <label class="filter-sheet__check" for="tat-ca-in-date"><input type="checkbox" id="tat-ca-in-date" name="inDate" value="true" checked="@items.OnlyInDate"><span>@t.InDate</span></label>
+            <input type="hidden" name="inDate" value="false">
+            @foreach (var group in items.Facets)
+            {
+                var view = new FacetListView(group, "tat-ca", t);
+                <fieldset class="filter-sheet__group">
+                    <legend class="filter-sheet__legend">@view.Title</legend>
+                    <partial name="_FacetList" model="view" />
+                </fieldset>
+            }
+        </div>
+        <div class="filter-sheet__foot">
+            <a class="btn btn--outline" href="@((list with { Prices = [], Brands = [], Origins = [], FitBudget = false }).FirstPage().Href(Anchors.Link(Anchors.Items)))">@t.FilterReset</a>
+            <button type="submit" class="btn btn--primary">@t.FilterApply</button>
+        </div>
+        <input type="hidden" name="category" value="@items.Category">
+        <input type="hidden" name="q" value="@items.Search">
+        <input type="hidden" name="sort" value="@ItemSorts.ToQuery(items.Sort)">
+    </form>
+</div>

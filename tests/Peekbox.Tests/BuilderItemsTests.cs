@@ -75,15 +75,19 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Regex.Matches(html, @"<h3 class=""item-card__name""><a class=""item-card__link"" href=""[^""]*"">([^<]*)</a></h3>").Select(m => m.Groups[1].Value).ToList();
 
     private static string CurrentStep(string html) =>
-        Regex.Match(html, @"<li class=""builder-step"" aria-current=""step""><span class=""builder-step__num"">(\d)</span>").Groups[1].Value;
+        Regex.Match(html, @"<li class=""steps__step is-current""><span aria-current=""step""><i>(\d)</i>").Groups[1].Value;
 
-    // Found on a 360 px phone (2026-11-20): "Quà không phải đồ ăn" in the chosen pill wrapped onto three lines and the pill
-    // grew to 104 px. The name stays on one line with an ellipsis, in the chosen pill as in the plain one.
+    // The count line of the list, as the visitor reads it.
+    private static string Count(string html) => Regex.Match(html, @"<div class=""items__count"">\s*<span>([^<]*)</span>").Groups[1].Value;
+
+    // A category name stays on one line in its tab; on a phone the row of tabs scrolls sideways instead of wrapping
+    // (2026-12-20 redesign: tabs replace the "Danh mục" button, which once wrapped "Quà không phải đồ ăn" onto three lines).
     [Fact]
-    public async Task A_long_category_name_stays_on_one_line_in_the_chosen_pill()
+    public async Task A_long_category_name_stays_on_one_line_in_its_tab()
     {
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder.css"), TestContext.Current.CancellationToken);
-        Assert.Matches(@"\.category-control > span, \.category-control__open > span \{[^}]*overflow: hidden; text-overflow: ellipsis; white-space: nowrap;", css);
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder-items.css"), TestContext.Current.CancellationToken);
+        Assert.Matches(@"\.cat-tabs__tab \{[^}]*white-space: nowrap;", css);
+        Assert.Matches(@"\.cat-tabs__list \{ flex-wrap: nowrap;[^}]*overflow-x: auto;", css);
     }
 
     [Fact]
@@ -121,63 +125,60 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.Equal(123, names.Count);
         Assert.DoesNotContain("Bánh quy bơ", names);
         Assert.DoesNotContain("Kẹo lạc", names);
-        Assert.Contains("Hiện 123 món trong 11 danh mục. 2 món hết hạn trước ngày giao đang được ẩn.", html);
+        Assert.Equal("123 món. 2 món hết hạn trước ngày giao đang được ẩn.", Count(html));
         Assert.Matches(@"<a href=""/builder/chon-mon\?inDate=false#chon-mon"">Hiện cả 2 món</a>", html);
-        Assert.Contains("Chỉ món đủ hạn cho ngày giao <strong>15/01/2027</strong>", html);
-        // Trà sen, 31/12/2027: "Đủ hạn" on its photo, the month on one line under the name (H, 2026-11-17).
+        Assert.Contains("<input type=\"checkbox\" id=\"in-date\" name=\"inDate\" value=\"true\" checked=\"checked\">", html);
+        // The head says the budget and the day (another year than today's: with its year).
+        Assert.Contains("Ngân sách <strong>500.000đ</strong>, giao <strong>Thứ Sáu 15/01/2027</strong>", html);
+        // Trà sen, 31/12/2027: the month in its line of facts, nothing under it (it can be added).
         var traSen = Regex.Match(html, @"id=""mon-tra-sen"">[\s\S]*?</li>").Value;
-        Assert.Contains("<span class=\"item-card__tag item-card__tag--ok\">Đủ hạn</span>", traSen);
-        Assert.Contains("<span class=\"badge\">HSD 12/2027</span>", traSen);
+        Assert.Contains("<span class=\"pick-card__expiry\">HSD 12/2027</span>", traSen);
+        Assert.Contains("<p class=\"item-card__tag pick-card__no\" id=\"mon-tra-sen-vi-sao\"></p>", traSen);
         Assert.Equal("2", CurrentStep(html));
-        Assert.Contains("<li class=\"builder-step builder-step--done\"><span class=\"builder-step__num\">1</span>", html);
+        Assert.Contains("<li class=\"steps__step is-done\"><a href=\"/builder\" aria-label=\"Ngân sách, đã xong\">", html);
     }
 
     [Fact]
-    public async Task Turning_the_checkbox_off_shows_all_125_with_an_amber_badge_on_the_two()
+    public async Task Turning_the_checkbox_off_shows_all_125_and_says_why_the_two_cannot_go_in()
     {
         var token = await SavedHamperAsync(Delivery);
         var html = await PageAsync(token, "?inDate=false");
 
         Assert.Equal(125, CardNames(html).Count);
-        Assert.Contains("Hiện 125 món trong 11 danh mục.", html);
+        Assert.Equal("125 món.", Count(html));
         Assert.DoesNotContain("đang được ẩn", html);
-        // The two that expire too early: an amber status on the photo and the exact day on the amber line.
-        Assert.Equal(2, Regex.Matches(html, @"<span class=""item-card__tag item-card__tag--warn"">Hết hạn trước ngày giao</span>").Count);
-        Assert.Contains("<span class=\"badge badge--warn\">HSD 10/01/2027</span>", html);
-        Assert.Contains("<span class=\"badge badge--warn\">HSD 18/01/2027</span>", html);
+        // The two that expire too early: the exact day in red in their facts, and why under the card.
+        Assert.Equal(2, Regex.Matches(html, @"<p class=""item-card__tag pick-card__no"" id=""mon-[a-z-]+-vi-sao"">Hết hạn trước ngày giao</p>").Count);
+        Assert.Contains("<span class=\"pick-card__expiry is-late\">HSD 10/01/2027</span>", html);
+        Assert.Contains("<span class=\"pick-card__expiry is-late\">HSD 18/01/2027</span>", html);
         Assert.DoesNotMatch(@"<input[^>]*id=""in-date""[^>]*checked", html);
 
         // A ticked checkbox sends "true" and its hidden "false" (the framework's checkbox); the first value wins.
         Assert.Equal(123, CardNames(await PageAsync(token, "?inDate=true&inDate=false")).Count);
     }
 
-    // "Danh mục" (decision 2026-11-17): a button that opens a panel of links, "Tất cả" and the categories in file order,
-    // each with its item count; the current one is marked. A chosen category shows its name on the control and a ✕ that
-    // goes back to "Tất cả" keeping the other filters.
+    // The categories are tabs (2026-12-20 redesign, replacing the "Danh mục" panel of 2026-11-17): "Tất cả" and the
+    // categories in file order, each a link that keeps the other filters; the current one is marked.
     [Fact]
-    public async Task The_category_panel_lists_Tat_ca_and_the_categories_in_file_order_and_one_filters_the_items()
+    public async Task The_tabs_list_Tat_ca_and_the_categories_in_file_order_and_one_filters_the_items()
     {
         var token = await SavedHamperAsync(Delivery);
 
         var all = await PageAsync(token);
-        var tiles = Regex.Matches(all, @"<a class=""picker-tile"" href=""([^""]*)""( aria-current=""true"")?><span class=""picker-tile__name"">([^<]*)</span><span class=""picker-tile__count"">(\d+) món</span>")
-            .Select(m => (Href: m.Groups[1].Value, Current: m.Groups[2].Success, Label: m.Groups[3].Value, Count: m.Groups[4].Value)).ToList();
+        var tabs = Regex.Matches(all, @"<a class=""cat-tabs__tab"" href=""([^""]*)""( aria-current=""true"")?>([^<]*)</a>")
+            .Select(m => (Href: m.Groups[1].Value, Current: m.Groups[2].Success, Label: m.Groups[3].Value)).ToList();
         Assert.Equal(["Tất cả", "Bánh", "Trà và cà phê", "Hạt và trái cây sấy", "Mứt và kẹo", "Mật ong và đặc sản", "Socola", "Sức khỏe",
-            "Đặc sản mặn", "Nhu yếu phẩm Tết", "Đồ uống", "Quà không phải đồ ăn"], tiles.Select(t => t.Label));
-        Assert.True(tiles[0].Current);
-        Assert.Equal(("/builder/chon-mon#chon-mon", "125"), (tiles[0].Href, tiles[0].Count));
-        Assert.Equal(("/builder/chon-mon?category=banh#chon-mon", "18"), (tiles[1].Href, tiles[1].Count));
-        Assert.Contains("<span id=\"danh-muc-gia-tri\">Tất cả</span>", all);
+            "Đặc sản mặn", "Nhu yếu phẩm Tết", "Đồ uống", "Quà không phải đồ ăn"], tabs.Select(t => t.Label));
+        Assert.True(tabs[0].Current);
+        Assert.Single(tabs, t => t.Current);
+        Assert.Equal("/builder/chon-mon#chon-mon", tabs[0].Href);
+        Assert.Equal("/builder/chon-mon?category=banh#chon-mon", tabs[1].Href);
 
         // Bánh in date for 15/01/2027: Bánh quy bơ (10/01) is out; the other seventeen are in.
         var banh = await PageAsync(token, "?category=banh");
         Assert.Equal(new[] { "Bánh cốm", "Bánh đậu xanh", "Bánh gừng", "Bánh in", "Bánh ngói hạnh nhân", "Bánh pía mini", "Bánh quy bơ hộp thiếc", "Bánh quy yến mạch", "Bánh trung thu nướng thập cẩm", "Bánh trung thu hạt sen trứng muối", "Bánh trung thu dẻo trà xanh", "Bánh trung thu chay hạt", "Bánh trung thu tuyết xoài", "Bánh quy gừng Giáng sinh", "Bánh trái cây Giáng sinh", "Bánh quy phủ socola", "Bánh quy trái tim" }.Order(StringComparer.Ordinal), CardNames(banh).Order(StringComparer.Ordinal));
-        Assert.Contains("Bánh: hiện 17 món. 1 món hết hạn trước ngày giao đang được ẩn.", banh);
-        Assert.Contains("<a class=\"picker-tile\" href=\"/builder/chon-mon?category=banh#chon-mon\" aria-current=\"true\">", banh);
-        Assert.Contains("<span id=\"danh-muc-gia-tri\">Bánh</span>", banh);
-        // The chosen name is on one line (an ellipsis when it is long, builder.css) and the whole name is the button's title.
-        Assert.Contains("<button type=\"button\" class=\"category-control__open\" title=\"Bánh\" popovertarget=\"danh-muc\"", banh);
-        Assert.Matches(@"<a class=""category-control__clear"" href=""/builder/chon-mon#chon-mon"" aria-label=""Bỏ danh mục Bánh, xem tất cả"">", banh);
+        Assert.Equal("17 món. 1 món hết hạn trước ngày giao đang được ẩn.", Count(banh));
+        Assert.Contains("<a class=\"cat-tabs__tab\" href=\"/builder/chon-mon?category=banh#chon-mon\" aria-current=\"true\">Bánh</a>", banh);
         Assert.Matches(@"<a href=""/builder/chon-mon\?category=banh&inDate=false#chon-mon"">Hiện cả 1 món</a>", banh);   // decoded: &amp; became &
 
         // An unknown category (a typo, an old link) shows the items of every category.
@@ -185,7 +186,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task A_sold_out_item_shows_Het_hang_as_its_status_and_keeps_its_expiry_line()
+    public async Task A_sold_out_item_says_Het_hang_on_its_button_and_keeps_its_expiry()
     {
         var token = await SavedHamperAsync(Delivery);
         var stockBefore = await fixture.WithDbAsync(db => db.Products.Where(p => p.Slug == "tra-sen").Select(p => p.Stock).SingleAsync());
@@ -193,13 +194,13 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         try
         {
             var html = await PageAsync(token);
-            var card = Regex.Match(html, @"<li class=""card item-card item-card--sold-out"" id=""mon-tra-sen"">[\s\S]*?</li>").Value;
+            var card = Regex.Match(html, @"<li class=""item-card pick-card pick-card--off"" id=""mon-tra-sen"">[\s\S]*?</li>").Value;
 
             Assert.Contains("Trà sen", card);
-            Assert.Contains("<span class=\"item-card__tag item-card__tag--muted\">Hết hàng</span>", card);
-            Assert.Contains("<button type=\"button\" class=\"btn btn--primary qty-add\" disabled>Hết hàng</button>", card);
-            Assert.Contains("<span class=\"badge\">HSD 12/2027</span>", card);
-            Assert.Single(Regex.Matches(html, "item-card--sold-out"));
+            Assert.Contains("<button type=\"button\" class=\"qty-add qty-add--word\" disabled>Hết hàng</button>", card);
+            Assert.Contains(">Hết hàng</p>", card);
+            Assert.Contains("<span class=\"pick-card__expiry\">HSD 12/2027</span>", card);
+            Assert.Single(Regex.Matches(html, "qty-add--word"));
         }
         finally
         {
@@ -251,11 +252,11 @@ public class BuilderItemsTests(PeekboxFixture fixture)
             var html = await PageAsync(token, query);
             var open = html.IndexOf("<div class=\"items__results\" id=\"ket-qua\">", StringComparison.Ordinal);
             Assert.True(open >= 0, $"{query}: no #ket-qua");
-            var block = html[open..html.IndexOf("id=\"packaging-lock\"", open, StringComparison.Ordinal)];
+            var block = html[open..html.IndexOf("id=\"hop-cua-ban\"", open, StringComparison.Ordinal)];
             Assert.Contains("class=\"items__count\"", block);
             Assert.DoesNotContain("id=\"item-search\"", block);
-            // The box and its label sit in one wrapper, which builder.ts pins under the step strip on a phone.
-            Assert.Matches(@"<div class=""search-pin"">\s*<label class=""field__label"" for=""item-search"">Tìm món</label>[\s\S]*?id=""item-search""", html);
+            // The box and its label sit in one wrapper, which builder.ts pins under the header on a phone.
+            Assert.Matches(@"<div class=""search-pin"">\s*<label class=""visually-hidden"" for=""item-search"">Tìm món</label>[\s\S]*?id=""item-search""", html);
             Assert.DoesNotContain("<form", block.Replace("<form class=\"qty", "").Replace("<form class=\"qty-add-form", ""));
             Assert.Single(Regex.Matches(html, "id=\"ket-qua\""));
         }
@@ -263,7 +264,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         // The cards of a search are in the block, and the block of one search is not the block of another.
         var mut = await PageAsync(token, "?q=mut");
         Assert.Equal(Sorted(["Mứt dâu", "Mứt dừa", "Mứt gừng", "Mứt hạt sen", "Mứt me", "Mứt vỏ bưởi"]), Sorted(CardNames(mut)));
-        Assert.Contains("Không có món nào khớp", await PageAsync(token, "?q=khong+co+mon+nay"));
+        Assert.Contains("Chưa tìm thấy món nào khớp", await PageAsync(token, "?q=khong+co+mon+nay"));
     }
 
     [Fact]
@@ -279,21 +280,21 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.Contains("value=\"mut\"", await PageAsync(token, "?q=++mut++"));   // the box shows the words, trimmed
     }
 
-    // An item with no expiry date (not food) shows a grey "Không có hạn dùng" pill instead of an expiry, stays in the
-    // list with the in-date box ticked, and comes last when sorting by expiry.
+    // An item with no expiry date (not food) says "Không có hạn dùng" instead of an expiry, stays in the list with the in-date
+    // box ticked, and comes last when sorting by expiry. A grid shows 24 at a time: n asks for all of them.
     [Fact]
     public async Task An_item_with_no_expiry_date_shows_so_stays_listed_and_sorts_last_by_expiry()
     {
         var token = await SavedHamperAsync(Delivery);
 
-        var gifts = await PageAsync(token, "?category=qua-khong-an");
+        var gifts = await PageAsync(token, "?category=qua-khong-an&n=48");
         Assert.Equal(27, CardNames(gifts).Count);
-        Assert.Contains("Quà không phải đồ ăn: hiện 27 món.", gifts);
-        Assert.Equal(27, Regex.Matches(gifts, @"<span class=""item-card__tag item-card__tag--muted"">Không có hạn dùng</span>").Count);
-        // The badge's text (">HSD 12/2027<"); a bare "HSD" can turn up inside a random anti-forgery token.
-        Assert.DoesNotContain(">HSD ", Regex.Match(gifts, @"<ul class=""item-grid""[\s\S]*?</ul>").Value);
+        Assert.Equal("27 món.", Count(gifts));
+        Assert.Equal(27, Regex.Matches(gifts, @"<span class=""pick-card__expiry"">Không có hạn dùng</span>").Count);
+        // The expiry's text (">HSD 12/2027<"); a bare "HSD" can turn up inside a random anti-forgery token.
+        Assert.DoesNotContain(">HSD ", Regex.Match(gifts, @"<ul class=""pick-grid""[\s\S]*?</ul>").Value);
 
-        var byExpiry = CardNames(await PageAsync(token, "?sort=expiry"));
+        var byExpiry = CardNames(await PageAsync(token, "?sort=expiry&n=9999"));
         Assert.Equal(123, byExpiry.Count);
         Assert.Equal(["Nến thơm", "Tinh dầu sả chanh", "Sổ tay và bút", "Khăn lụa", "Ấm chén Bát Tràng", "Ly sứ", "Lịch Tết 2027", "Bao lì xì", "Thiệp viết tay", "Đèn ông sao", "Vòng thông mini", "Xà phòng thảo mộc (bộ 3)", "Kem dưỡng tay hoa nhài", "Túi vải thêu hoa", "Bút máy", "Hộp bút gỗ", "Ly giữ nhiệt", "Thẻ đánh dấu sách bằng gỗ", "Trống ếch đồ chơi", "Đèn kéo quân", "Nến thơm quế", "Tất Giáng sinh", "Hộp nhạc gỗ", "Bó hoa hồng sấy", "Nến thơm hoa hồng", "Bộ ly đôi", "Gấu bông nhỏ"], byExpiry.TakeLast(27));
     }
@@ -307,11 +308,11 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         {
             var html = await PageAsync(token, query);
             Assert.Empty(CardNames(html));
-            Assert.Contains("class=\"card no-match\"", html);
+            Assert.Contains("class=\"no-match\"", html);
             Assert.Contains("Xóa bộ lọc", html);
         }
 
-        Assert.Contains("Không có món nào khớp \"%\"", await PageAsync(token, "?q=%25"));
+        Assert.Contains("Chưa tìm thấy món nào khớp “%”", await PageAsync(token, "?q=%25"));
         Assert.Contains($"value=\"{new string('a', ItemCatalog.SearchMaxLength)}\"", await PageAsync(token, "?q=" + new string('a', 150)));
     }
 
@@ -352,9 +353,9 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var html = await PageAsync(token, "?category=banh&q=bánh&sort=price-asc");
         var form = Regex.Match(html, @"<form class=""item-filters""[\s\S]*?</form>").Value;
         Assert.Contains("<input type=\"hidden\" name=\"category\" value=\"banh\">", form);
-        // The panel's links and the ✕ keep the search and the sort.
-        Assert.Contains("href=\"/builder/chon-mon?category=socola&q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
-        Assert.Contains("<a class=\"category-control__clear\" href=\"/builder/chon-mon?q=b%C3%A1nh&sort=price-asc#chon-mon\"", html);
+        // The tabs keep the search and the sort, "Tất cả" too.
+        Assert.Contains("<a class=\"cat-tabs__tab\" href=\"/builder/chon-mon?category=socola&q=b%C3%A1nh&sort=price-asc#chon-mon\">Socola</a>", html);
+        Assert.Contains("<a class=\"cat-tabs__tab\" href=\"/builder/chon-mon?q=b%C3%A1nh&sort=price-asc#chon-mon\">Tất cả</a>", html);
     }
 
     [Fact]
@@ -362,12 +363,12 @@ public class BuilderItemsTests(PeekboxFixture fixture)
     {
         var html = await PageAsync(await SavedHamperAsync(Delivery), "?q=banh&sort=price-asc");
 
-        Assert.Contains("Hiện 18 món. 1 món hết hạn trước ngày giao đang được ẩn.", html);
+        Assert.Equal("18 món. 1 món hết hạn trước ngày giao đang được ẩn.", Count(html));
         Assert.Matches(@"<a href=""/builder/chon-mon\?q=banh&sort=price-asc&inDate=false#chon-mon"">Hiện cả 1 món</a>", html);
 
         var form = Regex.Match(html, @"<form class=""item-filters""[^>]*>([\s\S]*?)</form>").Groups[1].Value;
         var firstButton = Regex.Match(form, @"<button[^>]*>[^<]*</button>").Value;
-        Assert.Equal("<button type=\"submit\" class=\"visually-hidden\" tabindex=\"-1\" aria-hidden=\"true\">Tìm</button>", firstButton);
+        Assert.Equal("<button type=\"submit\" class=\"visually-hidden\" tabindex=\"-1\" aria-hidden=\"true\">Tìm món</button>", firstButton);
     }
 
     // ---------- A saved date that has passed ----------
@@ -409,7 +410,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         var token = await SavedHamperAsync(Delivery);
 
         Assert.Equal(123, CardNames(await PageAsync(token, "?category=BANH")).Count);       // ids are lower case: unknown, so all
-        Assert.Matches(@"<option value="""" selected=""selected"">Mặc định</option>", await PageAsync(token, "?sort=PRICE-ASC"));
+        Assert.Matches(@"<option value="""" selected=""selected"">Theo danh mục</option>", await PageAsync(token, "?sort=PRICE-ASC"));
     }
 
     [Fact]
