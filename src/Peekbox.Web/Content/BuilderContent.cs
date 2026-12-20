@@ -58,7 +58,8 @@ public sealed record BuilderItemsText(
     string Count, string CountPaged, string Hidden, string ShowHidden, string RemoveFilter, string More,
     string NoMatch, string NoMatchSearch, string ClearFilters,
     string Add, string AddLabel, string Over, string Late, string SoldOut,
-    string RowAll, string RowEnd, string RowInBox, string RowsHint, string UsedNote, string RowPrevious, string RowNext, string Expiry);
+    string RowAll, string RowEnd, string RowInBox, string RowsHint, string UsedNote, string RowPrevious, string RowNext, string Expiry,
+    string SuggestLabel, string SuggestItems, string SuggestCategories, string SuggestCount, string SuggestMore);
 
 // "Hộp của bạn" on step 2, as a slip beside the items (computer) or a sheet from the bar at the bottom (phone).
 public sealed record BuilderBoxText(

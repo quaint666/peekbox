@@ -111,7 +111,12 @@
     "used_note": "Đã thêm {0} món từ hộp “{1}”. Bạn có thể sửa tiếp bên dưới.",
     "row_previous": "{0}: món trước",
     "row_next": "{0}: món sau",
-    "expiry": "HSD {0}"
+    "expiry": "HSD {0}",
+    "suggest_label": "Gợi ý tìm kiếm",
+    "suggest_items": "Món",
+    "suggest_categories": "Danh mục",
+    "suggest_count": "{0} gợi ý, bấm mũi tên xuống để chọn.",
+    "suggest_more": "Xem thêm gợi ý"
   },
   "box": {
     "title": "Hộp của bạn",
