@@ -214,9 +214,9 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
     white-space: pre-line;   /* the newline in the message starts the second line ("Còn lại …") */
     text-wrap: balance;
 }
-.box-undo:popover-open { display: flex; align-items: center; gap: var(--space-4); text-align: start; }   /* only while open */
-.box-undo__text { white-space: pre-line; }
-.box-undo__button { flex: none; min-height: var(--tap-min); }
+.box-undo { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-sm); }
+.box-undo:popover-open { display: flex; align-items: center; gap: 14px; text-align: start; }   /* only while open; 14: mockup #undo */
+.box-undo__button { flex: none; min-height: var(--tap-min); padding-inline: 14px; border-radius: var(--radius-sm); font-weight: 600; white-space: nowrap; }   /* 14: mockup #undo button */
 
 /* Search pinned under the header on a phone while it is used (decision 2026-11-20; builder.ts adds .is-pinned). */
 :root { --search-pin-height: calc(52px + 2 * var(--space-3)); }
@@ -408,6 +408,6 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
     .box-bar__sums { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
     .box-bar__total { display: block; font-size: var(--text-xl); line-height: 1.2; color: var(--color-text); }
     .box-bar__open { padding: 0 18px; white-space: nowrap; }
-    .box-toast { bottom: calc(var(--space-6) * 3); }   /* above the phone's bar */
+    .box-toast { bottom: calc(var(--floating-lift, 0px) + var(--space-3)); }   /* above the phone's bar, whatever its height (layout.ts) */
     .search-pin.is-pinned { left: 20px; right: 20px; }
 }

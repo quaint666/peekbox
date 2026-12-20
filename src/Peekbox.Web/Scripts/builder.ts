@@ -467,10 +467,6 @@ function message(name: string, before: number, asked: number, now: number): stri
     return `Không thêm được ${name}\n${money}`;
   }
 
-  if (now === 0) {
-    return `Đã bỏ ${name} khỏi hộp\n${money}`;
-  }
-
   const count = now > 1 ? ` (${now} trong hộp)` : '';
   return now > before ? `Đã thêm ${name}${count}\n${money}` : `Đã bớt ${name}${count}\n${money}`;
 }
@@ -504,6 +500,12 @@ function offerUndo(text: string, name: string, restore: () => void): void {
   if (!undo || !undoText || !undoButton) {
     showToast(text);
     return;
+  }
+
+  // The toast of an earlier add sits at the same place and would peek out from under the card.
+  window.clearTimeout(toastTimer);
+  if (toast?.matches(':popover-open')) {
+    toast.hidePopover();
   }
 
   undoText.textContent = text;
@@ -541,14 +543,16 @@ function change(body: FormData, action: string, slug: string, place: Place, step
       applyPage(fresh);
       refocus(place, slug, step);
       const now = quantityIn(document, slug);
-      const text = message(name, before, asked, now);
-      if (before > 0 && asked === 0 && now === 0) {
+      const removed = before > 0 && asked === 0 && now === 0;
+      // A removal is one line: the panel and the phone bar already show the money.
+      const text = removed ? `Đã bỏ ${name} khỏi hộp.` : message(name, before, asked, now);
+      if (removed) {
         // The box as it was, to put back: the same form with the amount that was in it.
         const again = new FormData();
         for (const [key, value] of body.entries()) {
           again.append(key, key === 'quantity' ? String(before) : value);
         }
-        say(text.replace(/\n/g, '. '));
+        say(text);
         offerUndo(text, name, () => {
           if (!sending) {
             change(again, action, slug, place, 'add', null, () => showToast('Không hoàn tác được. Hãy bấm “Thêm” ở món đó.'));
