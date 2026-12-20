@@ -3,8 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Peekbox.Tests;
 
-// The builder's item list as rows, the cards in the box, and "Hộp gợi ý" (decisions 2026-11-17). Addresses and text are
-// written out on purpose.
+// The builder's item list as rows and the cards in the box (decisions 2026-11-17, restyled 2026-12-20). "Hộp gợi ý", the
+// strip of ready hampers, was removed on 2026-12-20: step 2 links to the occasion page instead (HamperPageTests). Addresses
+// and text are written out on purpose.
 [Collection(DatabaseCollection.Name)]
 public class BuilderRowsTests(PeekboxFixture fixture)
 {
@@ -22,13 +23,14 @@ public class BuilderRowsTests(PeekboxFixture fixture)
         Regex.Matches(html, @"<section class=""item-row"" id=""hang-([^""]+)""").Select(m => m.Groups[1].Value).ToList();
 
     [Fact]
-    public async Task Tat_ca_shows_one_row_per_category_in_panel_order_and_anything_else_shows_the_grid()
+    public async Task Tat_ca_shows_one_row_per_category_in_tab_order()
     {
         var visitor = await SavedAsync("500000");
         var html = await visitor.PageAsync("/builder/chon-mon");
         Assert.Equal(["banh", "tra-ca-phe", "hat-trai-cay-say", "mut-keo", "mat-ong-dac-san", "socola", "suc-khoe", "dac-san-man", "nhu-yeu-pham-tet", "do-uong", "qua-khong-an"], Rows(html));
-        Assert.Contains("Hiện 123 món trong 11 danh mục.", html);
-        Assert.DoesNotContain("<ul class=\"item-grid\">", html);
+        Assert.Contains("<span>123 món. 2 món hết hạn trước ngày giao đang được ẩn.</span>", html);
+        Assert.DoesNotContain("<ul class=\"pick-grid\">", html);
+        Assert.DoesNotContain("pick-more", html);   // rows are never paged
 
         // A row: its count, "Xem tất cả" and the end tile both open the category, the ← → for the script, the position.
         var banh = Regex.Match(html, @"<section class=""item-row"" id=""hang-banh""[\s\S]*?</section>").Value;
@@ -36,77 +38,54 @@ public class BuilderRowsTests(PeekboxFixture fixture)
         Assert.Equal(2, Regex.Matches(banh, @"href=""/builder/chon-mon\?category=banh#chon-mon""").Count);
         Assert.Contains("Xem tất cả Bánh", banh);
         Assert.Contains("<div class=\"row-buttons\" hidden>", banh);
-        Assert.Equal(17, Regex.Matches(banh, @"<li class=""card item-card").Count);
+        Assert.Contains("aria-label=\"Bánh: món trước\"", banh);
+        Assert.Equal(17, Regex.Matches(banh, @"<li class=""item-card pick-card").Count);
         Assert.Contains("id=\"vuot-hint\" hidden>Vuốt sang trái để xem thêm món trong mỗi danh mục</p>", html);
+    }
 
-        foreach (var query in new[] { "?category=banh", "?q=tra", "?sort=price-asc" })
-        {
-            var page = await visitor.PageAsync("/builder/chon-mon" + query);
-            Assert.Empty(Rows(page));
-            Assert.Contains("<ul class=\"item-grid\">", page);
-        }
+    // Rows only for "Tất cả" as it opens; a category, a search, another order or a ticked price, brand or origin shows the
+    // grid. "Vừa ngân sách" and "Còn hạn khi giao" keep the rows (user 2026-12-20, Q10: "new filters go to grid").
+    [Theory]
+    [InlineData("?category=banh", false)]
+    [InlineData("?q=tra", false)]
+    [InlineData("?sort=price-asc", false)]
+    [InlineData("?price=under-100k", false)]
+    [InlineData("?brand=Tr%C3%A0%20Hi%C3%AAn%20X%C6%B0a", false)]
+    [InlineData("?origin=L%C3%A2m%20%C4%90%E1%BB%93ng", false)]
+    [InlineData("?fit=true", true)]
+    [InlineData("?inDate=false", true)]
+    public async Task Which_lists_are_rows_and_which_are_a_grid(string query, bool rows)
+    {
+        var visitor = await SavedAsync("500000");
+        var page = await visitor.PageAsync("/builder/chon-mon" + query);
+        Assert.Equal(rows, Rows(page).Count > 0);
+        Assert.Equal(!rows, page.Contains("<ul class=\"pick-grid\">"));
     }
 
     [Fact]
-    public async Task A_card_in_the_box_is_marked_and_its_row_and_tile_count_it()
+    public async Task A_card_in_the_box_is_marked_and_its_row_counts_it()
     {
         var visitor = await SavedAsync("500000");
         await visitor.PostAsync("/builder/quantity", new() { ["slug"] = "tra-sen", ["quantity"] = "1" });
         var html = await visitor.PageAsync("/builder/chon-mon");
 
-        var card = Regex.Match(html, @"<li class=""card item-card[^""]*"" id=""mon-tra-sen"">[\s\S]*?</h3>").Value;
+        var card = Regex.Match(html, @"<li class=""item-card pick-card[^""]*"" id=""mon-tra-sen"">[\s\S]*?</li>").Value;
         Assert.Contains("item-card--in-box", card);
-        Assert.Contains("<span class=\"item-card__tag\">✓ Trong hộp</span>", card);
-        Assert.DoesNotContain("Đủ hạn", card);   // "Trong hộp" takes the status's place
-        Assert.DoesNotContain("item-card--in-box", Regex.Match(html, @"<li class=""card item-card[^""]*"" id=""mon-tra-o-long"">").Value);
+        Assert.Contains("<span class=\"qty__count\">1</span>", card);   // − 1 + takes the place of "+ Thêm"
+        Assert.DoesNotContain("item-card--in-box", Regex.Match(html, @"<li class=""item-card pick-card[^""]*"" id=""mon-tra-o-long"">").Value);
         Assert.Contains("<span class=\"item-row__in-box\">✓ 1 trong hộp</span>", Regex.Match(html, @"id=""hang-tra-ca-phe-ten"">[\s\S]*?</h3>").Value);
-        Assert.Contains("<span class=\"picker-tile__in-box\" aria-label=\"1 món trong hộp\">✓ 1</span>", html);
     }
 
-    [Theory]
-    [InlineData("500000", "", "500.000đ", new[] { "Hộp Sum Vầy", "Hộp Lộc Xuân", "Hộp Khỏe Xuân", "Hộp Ba Miền" })]
-    [InlineData("650000", "", "500.000đ", new[] { "Hộp Sum Vầy", "Hộp Lộc Xuân", "Hộp Khỏe Xuân", "Hộp Ba Miền" })]
-    [InlineData("500000", "20-11", "500.000đ", new[] { "Hộp Bục Giảng", "Hộp Mùa Thu", "Hộp Phấn Trắng" })]
-    // 20/11 stops at 2 triệu: 5 triệu shows its 2 triệu hampers.
-    [InlineData("5000000", "20-11", "2.000.000đ", new[] { "Hộp Trọn Năm", "Hộp Tri Ân Lớn", "Hộp Đưa Đò" })]
-    public async Task Hop_goi_y_shows_one_occasions_hampers_at_the_highest_budget_that_fits(string budget, string dip, string upTo, string[] names)
-    {
-        var visitor = await SavedAsync(budget);
-        var html = await visitor.PageAsync("/builder/chon-mon" + (dip.Length > 0 ? "?dip=" + dip : ""));
-        var strip = Regex.Match(html, @"<section class=""suggest""[\s\S]*?</section>").Value;
-
-        Assert.Equal(names, Regex.Matches(strip, @"<h3 class=""suggest-card__name""><a [^>]*>([^<]+)</a>").Select(m => m.Groups[1].Value));
-        Assert.Contains($"Hộp đến <strong>{upTo}</strong>, theo ngân sách của bạn.", strip);
-        var chosen = Regex.Match(strip, @"<a class=""suggest__chip [^""]+"" href=""([^""]+)"" aria-current=""true"">([^<]+)</a>");
-        Assert.Equal(dip.Length > 0 ? "20/11" : "Tết", chosen.Groups[2].Value);
-        Assert.Contains($"<a href=\"/dip/{(dip.Length > 0 ? dip : "tet")}\">Xem mọi mức ngân sách</a>", strip);
-        // The chips keep the list as it is; the default occasion stays out of the address.
-        Assert.Contains("href=\"/builder/chon-mon?dip=20-11#goi-y\"", strip);
-        Assert.Contains("href=\"/builder/chon-mon#goi-y\"", strip);
-    }
-
+    // An old address of the strip (?dip=…, #goi-y) still opens step 2, without a strip.
     [Fact]
-    public async Task Under_the_lowest_budget_there_is_no_strip()
-    {
-        var html = await (await SavedAsync("200000")).PageAsync("/builder/chon-mon");
-        Assert.DoesNotContain("<section class=\"suggest\"", html);
-    }
-
-    [Fact]
-    public async Task From_the_strip_an_empty_box_is_filled_and_a_full_one_asks_first_and_comes_back_to_the_strip()
+    public async Task The_strip_of_ready_hampers_is_gone_and_its_old_address_still_opens_the_items()
     {
         var visitor = await SavedAsync("500000");
-        var html = await visitor.PageAsync("/builder/chon-mon");
-        Assert.Matches(@"<input type=""hidden"" name=""slug"" value=""sum-vay""> <input type=""hidden"" name=""from"" value=""builder"">", html);
-
-        await visitor.PostAsync("/builder/quantity", new() { ["slug"] = "tra-lai", ["quantity"] = "1" });
-        html = await visitor.PageAsync("/builder/chon-mon");
-        Assert.Contains("popovertarget=\"thay-sum-vay\">Dùng hộp này</button>", html);
-        Assert.Contains("Hộp của bạn đang có 1 món. Dùng <strong>Hộp Sum Vầy</strong>", html);
-
-        var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "builder" });
-        Assert.Equal("/builder/chon-mon#goi-y", response.Headers.Location?.OriginalString);
-        response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "builder", ["replace"] = "true" });
-        Assert.Equal("/builder/chon-mon#chon-mon", response.Headers.Location?.OriginalString);
+        var response = await visitor.GetAsync("/builder/chon-mon?dip=20-11");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await visitor.TextAsync(response);
+        Assert.DoesNotContain("class=\"suggest", html);
+        Assert.DoesNotContain("id=\"goi-y\"", html);
+        Assert.Equal(11, Rows(html).Count);
     }
 }

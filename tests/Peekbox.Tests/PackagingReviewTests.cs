@@ -93,7 +93,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
 
     private static string Text(string html) => WebUtility.HtmlDecode(Regex.Replace(html, @"\s+", " "));
 
-    private static string Panel(string html) => Regex.Match(html, @"<aside class=""card box-panel""[\s\S]*?</aside>").Value;
+    private static string Panel(string html) => Regex.Match(html, @"<aside class=""box-panel""[\s\S]*?</aside>").Value;
 
     private static string Summary(string html) => Regex.Match(html, @"<aside class=""card review-summary""[\s\S]*?</aside>").Value;
 
@@ -105,7 +105,6 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     {
         var html = Text(await (await VisitorAsync(("tra-sen", 1))).PageAsync("/builder/chon-mon"));
 
-        Assert.Contains("<li class=\"builder-step\" aria-current=\"step\"><span class=\"builder-step__num\">3</span><span>Đóng gói</span></li>", html);
         Assert.DoesNotContain("id=\"packaging-lock\"", html);
         Assert.Contains("<form id=\"dong-goi-form\" method=\"post\" action=\"/builder/packaging\">", html);
         Assert.Contains("value=\"kraft\" checked=\"checked\">", html);
@@ -113,9 +112,9 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Contains("<span class=\"packaging-option__fee\">Miễn phí</span>", html);
         Assert.Contains("<span class=\"packaging-option__fee\">+40.000đ</span>", html);
         Assert.Contains("<span class=\"packaging-option__fee\">+70.000đ</span>", html);
-        Assert.Contains("<div class=\"box-sums__row\"><dt>Đóng gói: Hộp giấy kraft</dt><dd>0đ</dd></div>", Panel(html));
-        Assert.Contains("<button type=\"submit\" class=\"btn btn--primary box-panel__next\" form=\"dong-goi-form\" name=\"next\" value=\"review\">Tiếp tục: xem lại hộp quà</button>", html);
-        Assert.Contains("<button type=\"submit\" class=\"btn btn--primary box-bar__next\" form=\"dong-goi-form\" name=\"next\" value=\"review\">Xem lại hộp quà</button>", html);
+        Assert.Contains("<p class=\"box-pack__line\"><span>Cách gói quà: <strong>Hộp giấy kraft</strong></span>", Panel(html));
+        Assert.Contains("<dt>Tổng tiền cả hộp</dt><dd>180.000đ</dd>", Panel(html));   // kraft is free
+        Assert.Contains("<button type=\"submit\" class=\"btn btn--primary box-panel__next\" form=\"dong-goi-form\" name=\"next\" value=\"review\">Xem lại hộp quà</button>", html);
     }
 
     [Fact]
@@ -131,9 +130,9 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         var html = Text(await visitor.PageAsync("/builder/chon-mon"));
         Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
         var panel = Panel(html);
-        Assert.Contains("<dt>Đóng gói: Hộp cứng có nơ</dt><dd>40.000đ</dd>", panel);
-        Assert.Contains("<dt>Còn lại</dt><dd>280.000đ</dd>", panel);                     // 500.000 − 180.000 − 40.000: the budget covers the packaging too
-        Assert.Contains("<dt>Tổng cộng (đã gồm thuế)</dt><dd>220.000đ</dd>", panel);     // 180.000 + 40.000
+        Assert.Contains("Cách gói quà: <strong>Hộp cứng có nơ</strong>", panel);
+        Assert.Contains("Còn <strong>280.000đ</strong> để chọn thêm món", panel);   // 500.000 − 180.000 − 40.000: the budget covers the packaging too
+        Assert.Contains("<dt>Tổng tiền cả hộp</dt><dd>220.000đ</dd>", panel);       // 180.000 + 40.000
     }
 
     private Task SetBudgetAsync(Visitor visitor, long budgetVnd) =>
@@ -209,7 +208,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     }
 
     // 2 × Trà sen and the rattan basket: 430.000, so 70.000 is left. Mứt gừng (90.000) fitted when the budget covered the
-    // goods only (140.000 left); now it is over by 20.000: its button says so, the server refuses it, and "Vừa ngân sách" hides it.
+    // goods only (140.000 left); now it is over by 20.000: its card says so, the server refuses it, and "Vừa ngân sách" hides it.
     [Fact]
     public async Task The_packaging_takes_its_share_before_an_item_is_added()
     {
@@ -221,9 +220,9 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Equal([("tra-sen", 2)], await LinesOfAsync(visitor));
 
         var html = Text(await visitor.PageAsync("/builder/chon-mon"));
-        Assert.Matches(@"id=""mon-mut-gung""((?!</li>)[\s\S])*?>Vượt 20\.000đ</button>", html);
+        Assert.Contains("id=\"mon-mut-gung-vi-sao\">Vượt ngân sách 20.000đ</p>", html);
         var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
-        Assert.Contains("Chỉ món vừa ngân sách còn lại <strong>70.000đ</strong>", fit);
+        Assert.Contains("Còn <strong>70.000đ</strong> để chọn thêm món", Panel(fit));
         Assert.DoesNotContain("id=\"mon-mut-gung\"", fit);
     }
 
@@ -240,7 +239,8 @@ public class PackagingReviewTests(PeekboxFixture fixture)
 
         Assert.Null(await PackagingOfAsync(visitor));
         var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
-        Assert.Contains("Chỉ món vừa ngân sách còn lại <strong>500.000đ</strong>", fit);
+        Assert.Contains("Còn <strong>500.000đ</strong> để chọn thêm món", Panel(fit));
+        Assert.Contains("id=\"packaging-lock\"", fit);
     }
 
     [Fact]

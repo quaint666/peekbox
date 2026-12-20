@@ -52,6 +52,8 @@ public static class Icons
         ["chevron-right"] = "M9 6l6 6-6 6",
         // "Danh mục" on the builder: four tiles.
         ["grid"] = "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+        ["filter"] = "M3 5h18l-7 8v6l-4-2v-4z",   // "Lọc" on step 2 (the 2026-12-20 phone filter mockup)
+        ["sort"] = "M7 4v16 M3 8l4-4 4 4 M17 20V4 M13 16l4 4 4-4",   // the phone's sort button on step 2 (filter-phone idea 1)
         // A link that leaves the site (Bloomy, on the occasion pages).
         ["external"] = "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
         ["link"] = "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",

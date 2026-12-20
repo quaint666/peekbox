@@ -61,12 +61,18 @@ public class StickyHeaderTests
     [Fact]
     public void The_builder_panel_compacts_on_a_short_desktop_window()
     {
-        // With the header (76 px) and the steps bar (64 px) both sticky, the panel on a 800 px high window left 1.4 items
-        // of room (measured in Chromium, Firefox and WebKit); this block gives the lines the room back.
-        var css = File.ReadAllText(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder.css"));
-        var block = Regex.Match(css, @"@media \(min-width: 900px\) and \(max-height: 960px\) \{(?<body>.*?)\n\}", RegexOptions.Singleline);
-        Assert.True(block.Success, "builder.css has no short-desktop block");
-        Assert.Contains(".box-panel__compact { display: flex; }", block.Groups["body"].Value);
-        Assert.Matches(@"\.box-sums__row[^{]*\{ display: none; \}", block.Groups["body"].Value);   // the rows go, the meter (.box-sums__bar) stays
+        // Measured 2026-12-20 in Chromium, Firefox and WebKit with 8 items: with the slip capped to the screen and the lines
+        // taking the room left, "Xem lại hộp quà" stayed on screen at every height from 640 to 1000 px, with the packaging
+        // tiles from 760 px; below that the tiles fold into one line (Q7 option 1). The old panel needed 960 px.
+        var css = File.ReadAllText(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "builder-items.css"));
+        var wide = Regex.Match(css, @"@media \(min-width: 900px\) \{(?<body>.*?)\n\}", RegexOptions.Singleline).Groups["body"].Value;
+        Assert.Contains(".box-slip { max-height: calc(100dvh - var(--site-header-height) - 2 * var(--space-5)); }", wide);
+        Assert.Contains(".box-slip > .box-lines { flex: 0 1 auto; min-height: 80px; }", wide);
+
+        var block = Regex.Match(css, @"@media \(min-width: 900px\) and \(max-height: 759px\) \{(?<body>.*?)\n\}", RegexOptions.Singleline);
+        Assert.True(block.Success, "builder-items.css has no short-desktop block");
+        Assert.Contains(".box-pack__line { display: flex;", block.Groups["body"].Value);
+        Assert.Contains(".box-pack:not(:has(.box-pack__toggle:checked)) .box-pack__set { display: none; }", block.Groups["body"].Value);
+        Assert.Contains(".box-total__note { display: none; }", block.Groups["body"].Value);
     }
 }

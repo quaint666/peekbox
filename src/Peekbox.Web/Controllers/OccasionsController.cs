@@ -8,9 +8,6 @@ namespace Peekbox.Web.Controllers;
 
 public class OccasionsController(ReadyHampers readyHampers, HamperService hampers, BuilderLimits limits, RateLimits rateLimits) : Controller
 {
-    // The "from" of the builder's "Hộp gợi ý" (an occasion id otherwise).
-    public const string FromBuilder = "builder";
-
     // TempData key: read once by BuilderController.Index, which says what was put in the box.
     public const string UsedHamperKey = "UsedHamper";
 
@@ -43,14 +40,12 @@ public class OccasionsController(ReadyHampers readyHampers, HamperService hamper
             return NotFound();
         }
 
-        // From the builder's "Hộp gợi ý" (from=builder) the visitor goes back there; from an occasion page, to the card;
-        // from the hamper's own page (detail), to that page with the same "from".
-        var known = from == FromBuilder || card.OccasionIds.Contains(from);
+        // From an occasion page the visitor goes back to the card; from the hamper's own page (detail), to that page with
+        // the same "from".
+        var known = card.OccasionIds.Contains(from);
         var back = detail
             ? SiteLinks.Hamper(card.Slug, known ? from : null)
-            : from == FromBuilder
-                ? SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Suggestions)
-                : SiteLinks.Occasion(card.OccasionIds.Contains(from) ? from! : card.OccasionIds[0]) + Anchors.Link(Anchors.HamperCard(card.Slug));
+            : SiteLinks.Occasion(known ? from! : card.OccasionIds[0]) + Anchors.Link(Anchors.HamperCard(card.Slug));
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var hasItems = hamper is not null && (await hampers.BoxAsync(hamper, cancellationToken)).Lines.Count > 0;
         if (card.SoldOut.Count > 0 || (hasItems && !replace))

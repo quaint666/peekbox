@@ -1,8 +1,8 @@
-// The builder page in the browser. The page works without this file: the item filters are a plain GET form (without
-// scripts a "Lọc" button sends it), and "Thêm", − and + are plain POST forms that reload the page. This file sends the
-// filters as soon as the checkbox or the sort menu changes, filters the list while the visitor types in the search
-// box (a moment after the last letter, no Enter needed), and sends the add forms in the background so the page does
-// not jump.
+// Step 2 of the builder in the browser (rule 18: the server owns the state, scripts make it smoother). The page works
+// without this file: the item filters are a plain GET form (without scripts a "Lọc" button sends it), and "Thêm", − and
+// + are plain POST forms that reload the page. This file asks for the same list in the background as soon as a tick or
+// the sort menu changes, or a moment after the last letter typed in the search box, and swaps in the server's answer;
+// it sends the add forms in the background so the page does not jump.
 
 import { markBusy } from './lib/busy.js';
 import { fetchPage } from './lib/page.js';
@@ -22,7 +22,7 @@ filters?.addEventListener('keydown', (event) => {
 
   if (event.key === 'Enter') {
     event.preventDefault();
-    filters.requestSubmit();
+    searchNow();
   } else if (event.key !== 'Tab' && event.key !== 'Shift') {
     changedByKeys = true;
   }
@@ -42,30 +42,39 @@ filters?.addEventListener('change', (event) => {
   }
 
   if ((target instanceof HTMLInputElement && target.type === 'checkbox') || target instanceof HTMLSelectElement) {
-    filters.requestSubmit();
+    searchNow();
   }
+});
+
+// "Xem n món" under a list, and Enter: the same answer in the background, then the open list closes. If the background
+// request fails the form is sent the plain way.
+filters?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  closeFacets();
+  searchNow(true);
 });
 
 filters?.addEventListener('focusout', (event) => {
   const target = event.target;
   if (target instanceof HTMLSelectElement && target.dataset['pending'] === 'true') {
-    filters.requestSubmit();
+    delete target.dataset['pending'];
+    searchNow();
   }
 });
 
-// ---- Live search ----
-// While the visitor types in "Tìm món", the same GET the form would send is fetched in the background and the block of
-// results (#ket-qua: the count, the "no match" card and the rows or the grid) is swapped for the one in the answer. The
-// server does the matching, so "banh" finds "Bánh gừng" exactly as it does after Enter, and this file never works out
-// anything. Without this file Enter and the "Lọc" button send the form the plain way.
+// ---- Live list ----
+// While the visitor types in "Tìm món", and when a tick or the sort changes, the same GET the form would send is fetched in
+// the background. From the answer come the block of results (#ket-qua: the count, the ticked values, the "no match" card
+// and the rows or the grid) and every count of the filters (applyList). The server does the matching and the counting, so
+// "banh" finds "Bánh gừng" exactly as it does after Enter, and this file never works out anything.
 const SEARCH_DELAY_MS = 250;
 const search = document.getElementById('item-search');
 let searchTimer = 0;
 let searchSerial = 0;
 let searchRequest: AbortController | null = null;
 
-// The box stays under the step strip on a phone while it has words or the cursor, from the moment its place has gone up
-// under the strip until the end of the list has too (the CSS is .search-pin.is-pinned). The box keeps its place in the page
+// The box stays under the header on a phone while it has words or the cursor, from the moment its place has gone up
+// under the header until the end of the list has too (the CSS is .search-pin.is-pinned). The box keeps its place in the page
 // with a height, so pinning moves nothing else.
 const phone = window.matchMedia('(max-width: 899px)');
 const searchField = document.querySelector<HTMLElement>('.item-filters__search');
@@ -94,14 +103,14 @@ function setPinned(on: boolean): void {
 
 function updatePin(): void {
   pinFrame = 0;
-  const steps = document.querySelector('.builder-steps');
+  const header = document.querySelector('.site-header');
   const results = document.getElementById('ket-qua');
-  if (!searchField || !(search instanceof HTMLInputElement) || !steps || !results || !phone.matches) {
+  if (!searchField || !(search instanceof HTMLInputElement) || !header || !results || !phone.matches) {
     setPinned(false);
     return;
   }
 
-  const top = steps.getBoundingClientRect().bottom;
+  const top = header.getBoundingClientRect().bottom;
   const used = search.value !== '' || document.activeElement === search;
   setPinned(used && searchField.getBoundingClientRect().top < top && results.getBoundingClientRect().bottom > top);
 }
@@ -118,7 +127,46 @@ function stopSearch(): void {
   searchSerial += 1;
 }
 
-function searchNow(): void {
+// The parts of the filters whose counts depend on the list: each list's button, values and foot (the open one stays open,
+// and a tick that had focus gets it back), the category tabs (their links keep the filters), the "Lọc" button and its
+// sheet (unless open). The chip row itself stays, so it keeps its sideways scroll.
+function applyList(fresh: Document): void {
+  for (const facet of document.querySelectorAll<HTMLDetailsElement>('details.facet')) {
+    const next = fresh.getElementById(facet.id);
+    if (!next) {
+      continue;
+    }
+
+    const focused = document.activeElement instanceof HTMLInputElement && facet.contains(document.activeElement) ? document.activeElement : null;
+    for (const part of ['.facet__summary', '.facet-list', '.facet__foot']) {
+      const old = facet.querySelector(part);
+      const replacement = next.querySelector(part);
+      if (old && replacement) {
+        old.replaceWith(document.importNode(replacement, true));
+      }
+    }
+
+    if (focused) {
+      facet.querySelector<HTMLInputElement>(`input[name="${CSS.escape(focused.name)}"][value="${CSS.escape(focused.value)}"]`)?.focus();
+    }
+  }
+
+  swap('.cat-tabs', fresh);
+  swap('.filter-pin', fresh);
+  if (document.querySelector('#bo-loc-tat-ca:popover-open') === null) {
+    swap('#bo-loc-tat-ca', fresh);
+  }
+}
+
+function closeFacets(except?: Element): void {
+  for (const open of document.querySelectorAll<HTMLDetailsElement>('details.facet[open]')) {
+    if (open !== except) {
+      open.open = false;
+    }
+  }
+}
+
+function searchNow(plainOnFail = false): void {
   if (!filters) {
     return;
   }
@@ -140,9 +188,11 @@ function searchNow(): void {
       }
 
       swap('#ket-qua', fresh);
+      applyList(fresh);
+      updateEdges();
       const shown = document.getElementById('ket-qua');
       if (shown) {
-        shown.classList.add('is-entering');   // the cards come in softly (builder.css)
+        shown.classList.add('is-entering');   // the cards come in softly (builder-items.css)
         wireRows(shown, writePosition);
         wireHint();
         say(shown.querySelector('.items__count span')?.textContent?.trim() ?? '');
@@ -157,8 +207,12 @@ function searchNow(): void {
       // The address now says what is on screen, so reload and Back keep the search.
       window.history.replaceState(null, '', url);
     })
-    .catch(() => {
-      // Cancelled, timed out or the server said no: the list stays as it was. Enter still sends the form.
+    .catch((error: unknown) => {
+      // Cancelled, timed out or the server said no: the list stays as it was. A button pressed on purpose sends the
+      // form the plain way instead, so the page the server makes says what happened.
+      if (plainOnFail && !(error instanceof DOMException && error.name === 'AbortError')) {
+        filters.submit();
+      }
     });
 }
 
@@ -195,7 +249,7 @@ if (search instanceof HTMLInputElement) {
   search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      searchNow();
+      searchNow(true);
       // The keyboard's search key: on a touch screen the keyboard goes away so the list can be seen.
       if (window.matchMedia('(pointer: coarse)').matches) {
         search.blur();
@@ -287,32 +341,17 @@ function applyPage(fresh: Document): void {
     }
   }
 
-  // The "✓ n" of each row's title and of the "Danh mục" panel.
+  // The "✓ n" of each row's title.
   for (const title of fresh.querySelectorAll('.item-row__title')) {
     if (title.id) {
       swap(`#${CSS.escape(title.id)}`, fresh);
     }
   }
-  swap('#danh-muc .picker-panel__categories', fresh);
 
-  swapPanel(fresh);
+  swapPanel(fresh);   // with the packaging: the lock note while the box is empty, the tiles once it is not
   swap('.box-bar', fresh);
-  swap('.builder-steps', fresh);   // step 2 becomes step 3 with the first item, and back to 2 when the last one is taken out
   swap('.cart-link', fresh);   // the header's count: the first item puts the hamper in the cart, the last takes it out
-  // Step 3: the lock note while the box is empty, the packaging choices once it is not. Only one is on a page; the new
-  // one goes where the old one was.
-  const before = document.querySelector('#packaging-lock, #dong-goi')?.previousElementSibling ?? null;
-  swap('#packaging-lock', fresh, before);
-  swap('#dong-goi', fresh, before);
-
-  // "Hộp gợi ý": "Dùng hộp này" asks first once the box holds an item, and the question counts the items.
-  const strip = document.getElementById('goi-y');
-  const freshStrip = fresh.getElementById('goi-y');
-  if (strip && freshStrip) {
-    const copy = document.importNode(freshStrip, true);
-    strip.replaceWith(copy);
-    wireRows(copy);
-  }
+  updateEdges();
 }
 
 // Focus goes back to the same button; when it is gone or off (− at 1 brings "Thêm" back, + turns off at the stock or
@@ -407,7 +446,7 @@ function celebrate(place: Place, slug: string, before: number, now: number): voi
 // What changed, in words: "Đã thêm Trà sen" and, on the next line, "Còn lại 320.000đ". The amount left is read from the new
 // panel the server sent. Two lines, not one line with a dot between them: a dot can end up alone at the start of the second line.
 function message(name: string, before: number, asked: number, now: number): string {
-  const left = document.querySelector('#hop-cua-ban .box-sums__row--left dd, #hop-cua-ban .box-sums__row--over dd')?.textContent?.trim() ?? '';
+  const left = document.querySelector('#hop-cua-ban .box-sums__row--left strong, #hop-cua-ban .box-sums__row--over strong')?.textContent?.trim() ?? '';
   const over = document.querySelector('#hop-cua-ban .box-sums__row--over') !== null;
   const money = over ? `Vượt ngân sách ${left}` : `Còn lại ${left}`;
   if (now !== asked) {
@@ -534,9 +573,9 @@ document.addEventListener('submit', (event) => {
 });
 
 // ---- Packaging (F33) ----
-// A new choice is saved at once, in the background, and "Hộp của bạn" and the phone bar are swapped in from the page
-// the server sends back (the total includes the packaging fee). The radios themselves are not swapped, so focus and the
-// arrow keys stay where they are. Listened for on the document: the section is replaced when the box changes.
+// A new choice is saved at once, in the background, and the totals of "Hộp của bạn" (#hop-tong), its one-line choice on a
+// short window and the phone bar are swapped in from the page the server sends back (the total includes the packaging
+// fee). The tiles themselves are not swapped, so focus and the arrow keys stay where they are. Listened for on the document: the section is replaced when the box changes.
 // Saves go one at a time, in the order chosen, and a choice already replaced by a newer one is not sent: sent side by
 // side, two saves could reach the server in either order and leave saved a packaging that the screen does not show.
 let packagingAsked = 0;
@@ -598,7 +637,8 @@ document.addEventListener('change', (event) => {
     try {
       const { page: fresh } = await fetchPage(form.action, { method: 'POST', body });
       if (asked === packagingAsked) {
-        swapPanel(fresh);
+        swap('#hop-tong', fresh);
+        swap('.box-pack__line', fresh);
         swap('.box-bar', fresh);
         const name = syncPackaging(fresh);
         const total = document.querySelector('#hop-cua-ban .box-sums__row--total dd')?.textContent?.trim() ?? '';
@@ -613,45 +653,8 @@ document.addEventListener('change', (event) => {
   });
 });
 
-// ---- "Chọn nhanh" (decision 2026-11-17) ----
-// An amount only fills the field; a toast says the budget in use stays the saved one until "Lưu" (an amber note in the card
-// would push the whole page down: decision 2026-12-01). The tile is a link that does the same without a script
-// (/builder?chon=…), and the amber note is then in the page the server sends. Both texts come from the server on the tile:
-// the browser only copies them.
-const budget = document.querySelector<HTMLInputElement>('#budget');
-const unsaved = document.getElementById('chua-luu');
-const quick = document.getElementById('chon-nhanh');
-
-quick?.addEventListener('click', (event) => {
-  const tile = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a.picker-tile--amount') : null;
-  if (!tile || !budget || !unsaved) {
-    return;
-  }
-
-  event.preventDefault();
-  budget.value = tile.dataset['amount'] ?? '';
-  unsaved.hidden = true;
-  announce(tile.dataset['note'] ?? '');
-  for (const other of quick.querySelectorAll('a.picker-tile--amount')) {
-    if (other === tile) {
-      other.setAttribute('aria-current', 'true');
-    } else {
-      other.removeAttribute('aria-current');
-    }
-  }
-  quick.hidePopover();
-  budget.focus();
-});
-
-// Typing in the field makes a note about a picked amount (one the server sent) untrue: it goes.
-budget?.addEventListener('input', () => {
-  if (unsaved) {
-    unsaved.hidden = true;
-  }
-});
-
 // ---- Rows (decision 2026-11-17) ----
-// The ← → buttons of every row (the categories and "Hộp gợi ý"); under a category row, the position: "1–3 / 8 món",
+// The ← → buttons of every category row; under it, the position: "1–3 / 8 món",
 // and "· đã xem hết" at the end, with the bar.
 function writePosition(row: HTMLElement, position: RowPosition): void {
   const text = row.querySelector('[data-row-text]');
@@ -705,3 +708,81 @@ function wireHint(): void {
 }
 
 wireHint();
+
+// ---- Open lists ----
+// One list of the filters open at a time; a click outside or Escape closes it (a <details> does neither by itself). On a
+// phone the row first goes up under the header, as on Shopee, so the whole panel and its buttons fit above the bar.
+document.addEventListener('toggle', (event) => {
+  const facet = event.target;
+  if (facet instanceof HTMLDetailsElement && facet.matches('details.facet') && facet.open) {
+    closeFacets(facet);
+    if (phone.matches) {
+      facet.closest('.item-filters__row')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+}, true);
+
+document.addEventListener('click', (event) => {
+  const inside = event.target instanceof Element ? event.target.closest('details.facet') : null;
+  closeFacets(inside ?? undefined);
+});
+
+document.addEventListener('keydown', (event) => {
+  const open = document.querySelector<HTMLDetailsElement>('details.facet[open]');
+  if (event.key === 'Escape' && open) {
+    open.open = false;
+    open.querySelector<HTMLElement>('summary')?.focus();
+  }
+});
+
+// ---- Edges (2026-12-20) ----
+// A list that scrolls fades only at an edge where more is hidden: the phone's chip row at its sides, the lines of "Hộp của
+// bạn" at the top and the bottom. The CSS draws the fade from .has-more-start / .has-more-end.
+function updateEdge(element: HTMLElement): void {
+  const sideways = element.scrollWidth > element.clientWidth + 1;
+  const start = sideways ? element.scrollLeft : element.scrollTop;
+  const room = sideways ? element.scrollWidth - element.clientWidth : element.scrollHeight - element.clientHeight;
+  element.classList.toggle('has-more-start', start > 1);
+  element.classList.toggle('has-more-end', room - start > 1);
+}
+
+function updateEdges(): void {
+  for (const element of document.querySelectorAll<HTMLElement>('[data-edges]')) {
+    updateEdge(element);
+  }
+}
+
+// Scroll events do not bubble: caught on the way down, for lists swapped in later too.
+document.addEventListener('scroll', (event) => {
+  if (event.target instanceof HTMLElement && event.target.matches('[data-edges]')) {
+    updateEdge(event.target);
+  }
+}, { capture: true, passive: true });
+window.addEventListener('resize', updateEdges);
+updateEdges();
+
+// ---- The chip row's nudge ----
+// The first time the phone shows the chip row, it slides 64 px to the left and back once, so the buyer sees it scrolls.
+// Remembered in the browser; not for visitors who asked for less motion.
+const NUDGE_KEY = 'peekbox-chip-nudge-seen';
+const chips = document.querySelector<HTMLElement>('.item-filters__chips');
+
+function nudgeSeen(): boolean {
+  try {
+    return window.localStorage.getItem(NUDGE_KEY) === '1';
+  } catch {
+    return true;   // nothing to remember it in: no nudge on every visit
+  }
+}
+
+if (chips && phone.matches && !nudgeSeen() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && chips.scrollWidth > chips.clientWidth) {
+  window.setTimeout(() => {
+    chips.scrollTo({ left: 64, behavior: 'smooth' });
+    window.setTimeout(() => chips.scrollTo({ left: 0, behavior: 'smooth' }), 450);
+    try {
+      window.localStorage.setItem(NUDGE_KEY, '1');
+    } catch {
+      // nothing to remember it in
+    }
+  }, 600);
+}

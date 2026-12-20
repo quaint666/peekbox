@@ -25,14 +25,14 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F13 | Banner "you have an unfinished hamper": continue or start over. Built on the home page only: the builder already is the unfinished hamper, and its box has its own "Xóa hộp" | Home | S |
 | **Builder** | | | |
 | F14 | Set the budget (typed, or the seven quick amounts, 300.000đ to 10.000.000đ) and the delivery date | Builder | M |
-| F15 | Starter hampers per occasion; "use this hamper" fills the box, still checked for shelf life | Occasion pages, Builder | S |
-| F16 | Item cards: photo, name, brand, weight, origin, expiry badge, price | Builder | M |
+| F15 | Starter hampers per occasion; "use this hamper" fills the box, still checked for shelf life. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn"; its "Hộp gợi ý" strip was removed 2026-12-20) | Occasion pages | S |
+| F16 | Item cards: photo, name, price, weight, origin, expiry, and why it cannot go in when it cannot | Builder | M |
 | F17 | Search items, ignoring accents and case, with suggestions grouped as items and categories | Builder | S |
-| F18 | Category chips; checkbox "only items in date for the delivery date" (on by default) with a message saying how many are hidden | Builder | M |
+| F18 | Category tabs; filters by price range, brand and origin with counts; checkbox "only items in date for the delivery date" (on by default) with a message saying how many are hidden; a grid shows 24 items, "Xem thêm" 24 more (decision 2026-12-20) | Builder | M |
 | F19 | Sort: default, price up, price down, expiry latest, name A to Z | Builder | S |
 | F20 | Add an item, change its quantity, remove it | Builder | M |
-| F21 | Budget bar: goods total and what is left. An item that would exceed what is left is disabled and shows "Vượt X". Delivery is not counted | Builder | M |
-| F22 | Shelf-life check: expiry must be later than the delivery date plus the margin (7 days, fixed in `BuilderLimits.ShelfMarginDays`). Amber badge on cards | Builder | M |
+| F21 | Budget bar: goods total and what is left. An item that would exceed what is left is disabled and its card says "Vượt ngân sách X". Delivery is not counted | Builder | M |
+| F22 | Shelf-life check: expiry must be later than the delivery date plus the margin (7 days, fixed in `BuilderLimits.ShelfMarginDays`). An item too early shows its expiry day in red and "Hết hạn trước ngày giao" | Builder | M |
 | F23 | Sold-out items disabled | Builder | M |
 | F24 | "Continue" to packaging | Builder | M |
 | F25 | The hamper in progress is saved on the server and found again by a cookie | Builder | M |

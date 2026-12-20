@@ -1,0 +1,14 @@
+@model FacetListView
+@* The values of one filter as checkboxes with their counts (ItemFacets.Groups: a value with no item is left out unless it is
+   ticked). Inside a GET form: ticking sends the form (builder.ts), or "Xem … món" / "Lọc" does without scripts. *@
+<div class="facet-list">
+    @foreach (var value in Model.Group.Values)
+    {
+        var id = $"{Model.IdPrefix}-{Model.Field}-{Model.Group.Values.ToList().IndexOf(value)}";
+        <label class="facet-list__value" for="@id">
+            <input type="checkbox" id="@id" name="@Model.Field" value="@value.Value" checked="@value.Picked">
+            <span class="facet-list__name">@Model.Label(value.Value)</span>
+            <span class="facet-list__count">@value.Count</span>
+        </label>
+    }
+</div>

@@ -51,9 +51,9 @@ public class FloatingButtonsTests(PeekboxFixture fixture)
         var views = Directory.GetFiles(Path.Combine(RepoRoot.WebProject, "Views"), "*.cshtml", SearchOption.AllDirectories).Select(File.ReadAllText).ToList();
         var found = new List<string>();
 
-        foreach (var file in new[] { "builder.css", "cart.css", "checkout.css", "review.css", "hamper.css", "item.css" })
+        foreach (var file in new[] { "builder.css", "builder-items.css", "cart.css", "checkout.css", "review.css", "hamper.css", "item.css" })
         {
-            foreach (Match bar in Regex.Matches(Css(file), @"^\.(?<name>[a-z-]*bar)\s*\{[^}]*(position:\s*sticky|position:\s*fixed)[^}]*bottom:\s*0", RegexOptions.Multiline))
+            foreach (Match bar in Regex.Matches(Css(file), @"^\s*\.(?<name>[a-z-]*bar)\s*\{[^}]*(position:\s*sticky|position:\s*fixed)[^}]*bottom:\s*0", RegexOptions.Multiline))
             {
                 var name = bar.Groups["name"].Value;
                 found.Add(name);

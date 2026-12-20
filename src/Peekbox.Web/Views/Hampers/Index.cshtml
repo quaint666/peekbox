@@ -6,15 +6,10 @@
     var occasion = Model.Occasion;
     var earliest = card.EarliestExpiry;
     ViewData["Title"] = card.Name;
-    if (Model.FromBuilder)
-    {
-        ViewData["Nav"] = SiteLinks.Builder.Key;
-    }
-
     var summary = $"{card.Name}: {card.Count} món, {card.Packaging.Name}, {Vnd.Format(card.Quote.TotalVnd)} đã gồm thuế. {card.ForWhom}.";
     ViewData["Description"] = summary;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(
-        Model.FromBuilder ? Crumbs.To(SiteLinks.Builder.Label, SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Suggestions)) : Crumbs.To(occasion.Name, SiteLinks.Occasion(occasion.Id)),
+        Crumbs.To(occasion.Name, SiteLinks.Occasion(occasion.Id)),
         Crumbs.Here(card.Name));
 }
 
@@ -96,7 +91,7 @@
                     @foreach (var other in Model.Related)
                     {
                         <li class="hp-rel">
-                            <a class="hp-rel__link" href="@SiteLinks.Hamper(other.Slug, Model.FromBuilder ? null : occasion.Id)">
+                            <a class="hp-rel__link" href="@SiteLinks.Hamper(other.Slug, occasion.Id)">
                                 <img class="hp-rel__photo" src="@other.ImagePath" alt="" width="570" height="380" loading="lazy">
                                 <span class="hp-rel__body">
                                     <span class="hp-rel__who">@other.ForWhom</span>
