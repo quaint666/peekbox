@@ -73,9 +73,13 @@ document.addEventListener('keydown', (event) => {
 // the visitor asked for less motion, and the focus goes to the logo so the keyboard is at the top too (the button hides itself on
 // the way up). A bar that stays at the bottom of a phone screen (data-bottom-bar) must not be covered by the buttons: while it is
 // stuck to the bottom edge of the screen their lift is its height (--floating-lift). At the end of a page such a bar sits in the
-// page above the footer and is no longer in the way (lift 0); a wide screen hides it (height 0).
+// page above the footer and is no longer in the way (lift 0); a wide screen hides it (height 0). The bars are looked up at each
+// update, not once: a script may put a new bar in place of the old one (builder.ts swaps the phone bar after each change to the box).
 const toTop = document.querySelector<HTMLButtonElement>('[data-action="to-top"]');
-const bottomBars = document.querySelectorAll<HTMLElement>('[data-bottom-bar]');
+const BOTTOM_BAR = '[data-bottom-bar]';
+const hasBars = document.querySelector(BOTTOM_BAR) !== null;
+const barObserver = hasBars && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(askForUpdate) : null;
+const watchedBars = new Set<HTMLElement>();
 const SHOW_TOP_AFTER_PX = 600;
 let topFrame = 0;
 
@@ -83,11 +87,30 @@ function updateFloating(): void {
   topFrame = 0;
   if (toTop) toTop.hidden = window.scrollY <= SHOW_TOP_AFTER_PX;
   let lift = 0;
-  bottomBars.forEach((bar) => {
+  const bars = document.querySelectorAll<HTMLElement>(BOTTOM_BAR);
+  watchBars(bars);
+  bars.forEach((bar) => {
     const box = bar.getBoundingClientRect();
     if (box.height > 0 && box.bottom >= window.innerHeight - 2) lift = Math.max(lift, box.height);
   });
   document.documentElement.style.setProperty('--floating-lift', `${lift}px`);
+}
+
+// Each bar on the page is watched for a change of height; one taken off the page is let go.
+function watchBars(bars: NodeListOf<HTMLElement>): void {
+  if (!barObserver) return;
+  watchedBars.forEach((bar) => {
+    if (!bar.isConnected) {
+      barObserver.unobserve(bar);
+      watchedBars.delete(bar);
+    }
+  });
+  bars.forEach((bar) => {
+    if (!watchedBars.has(bar)) {
+      barObserver.observe(bar);
+      watchedBars.add(bar);
+    }
+  });
 }
 
 function askForUpdate(): void {
@@ -96,9 +119,9 @@ function askForUpdate(): void {
 
 window.addEventListener('scroll', askForUpdate, { passive: true });
 window.addEventListener('resize', askForUpdate);
-if (bottomBars.length > 0 && typeof ResizeObserver !== 'undefined') {
-  const observer = new ResizeObserver(askForUpdate);
-  bottomBars.forEach((bar) => observer.observe(bar));
+// Only a page that has a bar is watched for a new one (one animation frame per burst of changes).
+if (hasBars && typeof MutationObserver !== 'undefined') {
+  new MutationObserver(askForUpdate).observe(document.body, { childList: true, subtree: true });
 }
 toTop?.addEventListener('click', () => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
