@@ -1,0 +1,16 @@
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Box
+@* F35: items that expire before the delivery day keep the box out of the cart until they go or the date changes. *@
+@if (Model.OutOfDate is { Count: > 0 } late)
+{
+    <div class="alert alert--warn rv-late" id="@Anchors.ReviewLate" role="alert">
+        <p>@string.Format(Text.Box.Late, string.Join(", ", late.Select(l => l.Name)))</p>
+        <div class="rv-late__actions">
+            <form method="post" action="@SiteLinks.ReviewDropLatePath" asp-antiforgery="true">
+                <button type="submit" class="rv-link">@Text.Review.DropLate</button>
+            </form>
+            <a class="rv-link" href="@SiteLinks.Builder.Href">@Text.Review.ChangeDate</a>
+        </div>
+    </div>
+}

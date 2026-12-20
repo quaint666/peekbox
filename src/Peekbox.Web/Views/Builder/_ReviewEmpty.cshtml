@@ -1,0 +1,10 @@
+@using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.BuilderContent Text
+@model ReviewPage
+@* Nothing to review yet: the way to step 2, or to a ready box. *@
+<section class="rv-empty" aria-labelledby="rv-empty-title">
+    <h2 class="rv-card__title" id="rv-empty-title">@Text.Review.EmptyTitle</h2>
+    <p>@foreach (var part in TextParts.Of(Text.Review.EmptyText)) {if (part.Slot is null) {@part.Text} else {<strong>@Vnd.Format(Model.Box.BudgetVnd)</strong>}}</p>
+    <a class="btn btn--primary rv-empty__go" href="@SiteLinks.BuilderItemsPath">@Text.Budget.Submit</a>
+    <a class="rv-link" href="@SiteLinks.Occasion(Model.ReadyOccasion)">@Text.Budget.ReadyLink</a>
+</section>

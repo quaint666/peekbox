@@ -66,6 +66,7 @@ public class RoutesTests(PeekboxFixture fixture)
         "/blog GET,HEAD",
         "/blog/{slug} GET,HEAD",
         "/builder/review GET,HEAD",
+        "/builder/review/bo-mon-het-han POST",
         "/cart GET,HEAD",
         "/cart/add POST",
         "/cart/clear POST",

@@ -12,7 +12,12 @@ public static class Anchors
     public const string Coupon = "ma-giam-gia";    // the discount code field in the cart
     public const string Occasions = "cho-tung-dip"; // "Cho từng dịp" on the home page: the six occasion cards
 
-    public static string ItemCard(string slug) => "mon-" + slug;   // one card in the item list
+    public const string ReviewPackaging = "cach-goi";   // the packaging card on the review page
+    public const string ReviewLines = "cac-mon";        // the list of items on the review page
+    public const string ReviewLate = "het-han";         // the alert that names the late items
+    public static string AskRemove(string slug) => "bo-" + slug;   // one line's "Bỏ … khỏi hộp?" question
+
+    public static string ItemCard(string slug) => "mon-" + slug;   // one card in the item list, one line on the review page
 
     // On an occasion page: one budget's row, one hamper card, and the hamper's question popover.
     public static string Budget(long budgetVnd) => "ngan-sach-" + budgetVnd.ToString(System.Globalization.CultureInfo.InvariantCulture);

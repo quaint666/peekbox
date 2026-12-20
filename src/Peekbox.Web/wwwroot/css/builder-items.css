@@ -173,31 +173,14 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
 .box-line__meta { grid-column: 1; font-size: var(--text-sm); color: var(--color-muted); }
 .box-line .qty { grid-column: 2; align-self: end; }
 
-/* The three packaging tiles; a dear one is faded with how far over it would go. */
-.box-pack__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding: 14px 0; }
 .box-pack__set { margin: 0; padding: 0; border: 0; }
 .box-pack__line, .box-pack__toggle { display: none; }
-.packaging-option { display: flex; flex-direction: column; font-size: var(--text-sm); line-height: 1.35; cursor: pointer; }
-.packaging-option__img { width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 8px; object-fit: cover; }
-.packaging-option__fee { color: var(--color-muted); }
-.packaging-option:has(:checked) { font-weight: 600; color: var(--color-primary-text); }
-.packaging-option:has(:checked) .packaging-option__img { outline: 3px solid var(--color-primary-text); outline-offset: -3px; }
-.packaging-option:has(:focus-visible) .packaging-option__img { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.packaging-option--off { cursor: not-allowed; }
-.packaging-option--off > :not(.packaging-option__over) { opacity: 0.5; }
-.packaging-option__over { font-size: var(--text-xs); font-weight: 600; color: var(--color-danger-text); }
 .box-pack__save { margin-bottom: var(--space-3); }
 
 .box-total__note { font-size: var(--text-sm); color: var(--color-muted); }
 .box-sums { margin: 0; }
 .box-sums__row--total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-top: 14px; font-size: var(--text-xl); font-weight: 700; }
 .box-sums__row--total dd { margin: 0; font-variant-numeric: tabular-nums; }
-.box-meter { display: block; width: 100%; height: 8px; margin: 14px 0 var(--space-2); border: 0; border-radius: 4px; background: var(--color-border); appearance: none; }
-.box-meter::-webkit-meter-bar { height: 8px; border: 0; border-radius: 4px; background: var(--color-border); }
-.box-meter::-webkit-meter-optimum-value, .box-meter::-webkit-meter-suboptimum-value, .box-meter::-webkit-meter-even-less-good-value { border-radius: 4px; background: var(--color-primary); }
-.box-meter::-moz-meter-bar { border-radius: 4px; background: var(--color-primary); }
-.box-meter.is-over::-webkit-meter-optimum-value { background: var(--color-field-error); }
-.box-meter.is-over::-moz-meter-bar { background: var(--color-field-error); }
 .box-sums__row--left, .box-sums__row--over { margin: 0 0 var(--space-4); font-size: var(--text-sm); color: var(--color-muted); }
 .box-sums__row--left strong { color: var(--color-text); font-weight: 600; }
 .box-sums__row--over strong { color: var(--color-danger-text); }

@@ -13,8 +13,7 @@
     var items = Model.Items!;
     var box = Model.Box!;
     var day = Model.SavedDeliveryDate!.Value;
-    // "Chủ Nhật 27/12", as step 1 writes a day; a day of another year keeps its year.
-    var dayText = $"{Text.Budget.Weekdays[(int)day.DayOfWeek]} {(day.Year == Limits.Today.Year ? day.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture) : VnDate.Day(day))}";
+    var dayText = BuilderDay.Name(Text, day, Limits.Today);
 }
 
 @section Styles {
@@ -29,7 +28,7 @@
 @* Step 2 (/builder/chon-mon, 2026-12-20 redesign from peekbox-builder-final.html): the budget and the date, the items
    with their filters, and "Hộp của bạn" beside them (a sheet from the bar on a phone). *@
 <div class="container wide builder-page pick">
-    <partial name="_Steps" model="1" />
+    <partial name="_Steps" model="new StepsBar(1)" />
 
     <div class="pick__head">
         <h1 class="pick__title" tabindex="-1">@t.Title</h1>

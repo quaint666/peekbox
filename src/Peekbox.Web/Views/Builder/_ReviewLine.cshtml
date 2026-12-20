@@ -1,0 +1,57 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model BoxLine
+@{
+    var t = Text.Review;
+    var ask = Anchors.AskRemove(Model.Slug);
+    var action = SiteLinks.Quantity(ReturnTo.Review);
+}
+@* One line of the box. "−" at one and the bin ask first; the question is a popover, so it needs no script. *@
+<li class="rv-line" id="@Anchors.ItemCard(Model.Slug)">
+    <img class="rv-line__img" src="@Model.ImagePath" alt="" width="508" height="508" loading="lazy">
+    <div class="rv-line__info">
+        <h3 class="rv-line__name">@Model.Name</h3>
+        <p class="meta">@Model.Brand, @Model.WeightGrams g, @Model.Origin</p>
+        @if (Model.InDate || Model.ExpiryDate is not { } lateDay)
+        {
+            <p class="meta">@VnDate.Expiry(Model.ExpiryDate)</p>
+        }
+        else
+        {
+            <p class="meta is-late">@string.Format(t.LineLate, VnDate.Day(lateDay))</p>
+        }
+        @if (Model.Quantity > 1)
+        {
+            <p class="meta">@string.Format(t.Each, Vnd.Format(Model.PriceVnd))</p>
+        }
+    </div>
+    <div class="rv-line__end">
+        <form class="rv-qty" method="post" action="@action" asp-antiforgery="true">
+            <input type="hidden" name="slug" value="@Model.Slug">
+            @if (Model.Quantity > 1)
+            {
+                <button type="submit" class="rv-qty__btn" name="quantity" value="@(Model.Quantity - 1)" aria-label="@string.Format(t.Minus, Model.Name)">−</button>
+            }
+            else
+            {
+                <button type="button" class="rv-qty__btn" popovertarget="@ask" aria-label="@string.Format(t.Remove, Model.Name)">−</button>
+            }
+            <span class="rv-qty__count">@Model.Quantity</span>
+            <button type="submit" class="rv-qty__btn" name="quantity" value="@(Model.Quantity + 1)" aria-label="@string.Format(t.Plus, Model.Name)" disabled="@(Model.NextStatus != ItemStatus.Ok)">+</button>
+        </form>
+        <span class="rv-line__price">@Vnd.Format(Model.LineVnd)</span>
+        <button type="button" class="rv-del" popovertarget="@ask" aria-label="@string.Format(t.Remove, Model.Name)"><partial name="_Icon" model='"trash"' /></button>
+    </div>
+    <div class="confirm rv-ask" id="@ask" popover role="dialog" aria-labelledby="@ask-title" aria-describedby="@ask-text">
+        <h2 class="confirm__title" id="@ask-title">@string.Format(t.AskTitle, Model.Name)</h2>
+        <p class="confirm__text" id="@ask-text">@t.AskText</p>
+        <div class="confirm__actions">
+            <form method="post" action="@action" asp-antiforgery="true">
+                <input type="hidden" name="slug" value="@Model.Slug">
+                <button type="submit" class="btn btn--danger" name="quantity" value="0">@t.AskYes</button>
+            </form>
+            <button type="button" class="btn btn--outline" popovertarget="@ask" popovertargetaction="hide" autofocus>@t.AskNo</button>
+        </div>
+    </div>
+</li>

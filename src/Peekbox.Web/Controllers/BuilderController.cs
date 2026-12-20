@@ -137,7 +137,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
         if (change == PackagingChange.OverBudget)
         {
-            return LocalRedirect(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging));
+            return LocalRedirect(next == ReturnTo.Review ? SiteLinks.ReviewPath + Anchors.Link(Anchors.ReviewPackaging) : SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging));
         }
 
         HamperCookie.Write(Response, o.Hamper.Token);   // a change of the box starts the cookie's time again (HamperCookie)
@@ -145,19 +145,35 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
         return LocalRedirect(next == ReturnTo.Review ? SiteLinks.ReviewPath : SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging));
     }
 
-    // Step 4 (F34 to F36): the hamper read-only, with links back to change it (decision 2026-11-15). Without a hamper
-    // whose items can be chosen, or with an empty box, there is nothing to review: back to the builder.
+    // Step 3 (F34 to F36): the box, editable (decision 2026-12-21). Without a hamper whose items can be chosen there is
+    // nothing to review: back to step 1. An empty box has its own page.
     [HttpGet(SiteLinks.ReviewPath)]
     [HttpHead(SiteLinks.ReviewPath)]
     public async Task<IActionResult> Review(CancellationToken cancellationToken)
     {
         var open = await OpenBoxAsync(cancellationToken);
-        if (open is not { } o || o.Box.Lines.Count == 0)
+        if (open is not { } o)
         {
             return LocalRedirect(SiteLinks.Builder.Href);
         }
 
-        return View(o.Box);
+        return View(new ReviewPage(o.Box, SeasonOccasion(), limits.Today));
+    }
+
+    // "Bỏ món hết hạn" on the review page: every line that expires before the delivery day goes, without asking (the
+    // alert above the button names them).
+    [HttpPost(SiteLinks.ReviewDropLatePath)]
+    public async Task<IActionResult> DropLate(CancellationToken cancellationToken)
+    {
+        var open = await OpenBoxAsync(cancellationToken);
+        if (open is not { } o)
+        {
+            return LocalRedirect(SiteLinks.Builder.Href);
+        }
+
+        await hampers.RemoveLateAsync(o.Hamper, o.Box, cancellationToken);
+        HamperCookie.Write(Response, o.Hamper.Token);
+        return LocalRedirect(SiteLinks.ReviewPath);
     }
 
     // "Thêm", − and + on a card, in "Hộp của bạn" or on the item page (F20, F28), and "Bỏ món này" on the review page
@@ -193,11 +209,12 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             return LocalRedirect(SiteLinks.Item(slug) + Anchors.Link(Anchors.ItemBuy));
         }
 
-        // "Bỏ món này" on the review page or in the cart (F35, F37). An emptied box sends the review page on to the
-        // builder, and shows the empty cart.
+        // − + and remove on the review page or in the cart (F35, F37). The review page comes back at the same line, or at
+        // the list when the line went (0 or less takes it out). An emptied box shows that page's or the cart's empty state.
         if (from == ReturnTo.Review)
         {
-            return LocalRedirect(SiteLinks.ReviewPath);
+            var at = quantity > 0 && !string.IsNullOrEmpty(slug) ? Anchors.ItemCard(slug) : Anchors.ReviewLines;
+            return LocalRedirect(SiteLinks.ReviewPath + Anchors.Link(at));
         }
 
         if (from == ReturnTo.Cart)

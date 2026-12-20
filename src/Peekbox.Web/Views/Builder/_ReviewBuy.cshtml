@@ -1,0 +1,14 @@
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Box
+@* "Thêm vào giỏ hàng", in the total and in the phone bar. Off while an item is late (F35); the alert says why. *@
+@if (Model.OutOfDate.Count > 0)
+{
+    <button type="button" class="btn btn--primary rv-buy" disabled aria-describedby="@Anchors.ReviewLate">@Text.Review.Add</button>
+}
+else
+{
+    <form class="rv-buy-form" method="post" action="@SiteLinks.CartAddPath" asp-antiforgery="true">
+        <button type="submit" class="btn btn--primary rv-buy">@Text.Review.Add</button>
+    </form>
+}

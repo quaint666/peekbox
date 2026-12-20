@@ -50,9 +50,9 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F65 | "Hay đi cùng món này": up to 4 other items with an add button; items that would exceed the budget or expire before the delivery date are disabled as in the builder | Item | C |
 | F66 | Tabs for Mô tả, Thông tin chi tiết, Giao hàng và đổi trả. Ingredients, allergens and storage are NOT in a tab: they stay visible, and an allergen line sits next to the price | Item | S |
 | **Packaging and review** | | | |
-| F33 | Packaging choice: kraft box 0đ, hard box with bow +40.000đ, rattan basket +70.000đ [sample fees] | Review | M |
-| F34 | List of the items in the hamper; remove an item | Review | M |
-| F35 | Block when an item is expired for the date: red banner and disabled button until it is removed or the date changes | Review | M |
+| F33 | Packaging choice: kraft box 0đ, hard box with bow +40.000đ, rattan basket +70.000đ [sample fees]; chosen on step 2 and changed on the review page by pressing a picture | Review | M |
+| F34 | List of the items in the hamper on the review page: change the amount, or remove an item after it asks | Review | M |
+| F35 | Block when an item is expired for the date: a warning that names the items, with "Bỏ món hết hạn" (all of them at once) and "Đổi ngày giao"; the cart button is off until then | Review | M |
 | F36 | Summary: goods, packaging, total (tax included), budget left; add to cart | Review | M |
 | **Cart** | | | |
 | F37 | Show the hamper; edit or clear it | Cart | M |

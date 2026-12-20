@@ -1,0 +1,33 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Box
+@{
+    var t = Text.Review;
+    var b = Text.Box;
+    // The meter: goods and packaging against the budget, full (and red, from the class) when over.
+    var spent = Model.Quote.GoodsVnd + Model.CountedPackagingVnd;
+}
+@* F36: the total. Every number comes from the server (Pricing); this view only formats them. *@
+<aside class="rv-side" aria-labelledby="rv-total-title">
+    <div class="slip-shadow">
+        <div class="slip">
+            <h2 class="slip__title" id="rv-total-title">@t.SlipTitle</h2>
+            <p class="rv-sum"><span>@string.Format(Text.Items.Count, Model.Count)</span><span>@Vnd.Format(Model.Quote.GoodsVnd)</span></p>
+            <p class="rv-sum"><span>@Model.Packaging!.Name</span><span>@(Model.Quote.PackagingVnd == 0 ? b.PackagingFree : Vnd.Format(Model.Quote.PackagingVnd))</span></p>
+            <meter class="box-meter@(Model.Quote.OverBudget ? " is-over" : "")" min="0" max="@Math.Max(Model.BudgetVnd, 1)" value="@Math.Min(spent, Model.BudgetVnd)" aria-hidden="true"></meter>
+            @if (Model.Quote.OverBudget)
+            {
+                <p class="rv-left rv-left--over">@string.Format(b.Over, Vnd.Format(Model.LeftOrOverVnd))</p>
+            }
+            else
+            {
+                <p class="rv-left">@foreach (var part in TextParts.Of(b.Left)) {if (part.Slot is null) {@part.Text} else {<strong>@Vnd.Format(Model.LeftOrOverVnd)</strong>}}</p>
+            }
+            <p class="slip__total rv-total"><span>@b.Total</span><span>@Vnd.Format(Model.Quote.TotalVnd)</span></p>
+            <p class="meta">@t.Tax</p>
+            <p class="meta rv-note">@t.DeliveryNote</p>
+            <partial name="_ReviewBuy" model="Model" />
+        </div>
+    </div>
+</aside>

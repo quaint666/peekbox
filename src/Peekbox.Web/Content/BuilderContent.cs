@@ -10,10 +10,12 @@ public sealed record BuilderContent(
     IReadOnlyList<string> Steps,
     string StepsLabel,
     string StepDone,
+    string StepTodo,
     BuilderBudgetText Budget,
     BuilderPackagingText Packaging,
     BuilderItemsText Items,
-    BuilderBoxText Box)
+    BuilderBoxText Box,
+    BuilderReviewText Review)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -64,3 +66,11 @@ public sealed record BuilderBoxText(
     string PackagingLabel, string PackagingChange, string PackagingLocked, string PackagingFree, string PackagingSave, string PackagingNote,
     string Total, string Left, string Over, string Late, string LineLate, string Next, string NextEmpty,
     string BarLeft, string BarOver, string BarOpen, string BarLabel, string Undo);
+
+// Step 3 (/builder/review, 2026-12-21 redesign): the two cards, the lines, the total and the empty box. The other words
+// of the page are the ones step 2 already says (Box, Items, Budget).
+public sealed record BuilderReviewText(
+    string Title, string FactsTitle, string LinesTitle, string Back, string Each, string LineLate, string SlipTitle, string Tax,
+    string DeliveryNote, string Add, string DropLate, string ChangeDate, string EmptyTitle, string EmptyText,
+    string Minus, string Plus, string Remove, string AskTitle, string AskText, string AskYes, string AskNo, string BarLabel,
+    string PackOver);

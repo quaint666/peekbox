@@ -7,6 +7,7 @@
   ],
   "steps_label": "Các bước",
   "step_done": "{0}, đã xong",
+  "step_todo": "{0}, chưa xong",
   "budget": {
     "title": "Bạn muốn tặng hộp quà khoảng bao nhiêu tiền, giao vào ngày nào?",
     "lead": "Nhờ vậy bạn biết món nào hợp túi tiền và còn hạn đến ngày giao. Bạn có thể đổi lại bất cứ lúc nào.",
@@ -137,5 +138,30 @@
     "bar_open": "Xem hộp",
     "bar_label": "Tóm tắt hộp quà",
     "undo": "Hoàn tác"
+  },
+  "review": {
+    "title": "Xem lại hộp quà",
+    "facts_title": "Ngân sách và ngày giao",
+    "lines_title": "Các món trong hộp",
+    "back": "Quay lại đổi món",
+    "each": "{0} một món",
+    "line_late": "HSD {0}, hết hạn trước ngày giao",
+    "slip_title": "Tổng tiền",
+    "tax": "Đã gồm thuế",
+    "delivery_note": "Phí giao hàng được tính ở bước thanh toán, tùy phường và ngày giao bạn chọn.",
+    "add": "Thêm vào giỏ hàng",
+    "drop_late": "Bỏ món hết hạn",
+    "change_date": "Đổi ngày giao",
+    "empty_title": "Hộp quà đang trống",
+    "empty_text": "Bạn có {0} để chọn món.",
+    "minus": "Bớt {0}",
+    "plus": "Thêm {0}",
+    "remove": "Bỏ {0}",
+    "ask_title": "Bỏ {0} khỏi hộp?",
+    "ask_text": "Các món khác trong hộp vẫn được giữ.",
+    "ask_yes": "Bỏ món",
+    "ask_no": "Giữ lại",
+    "bar_label": "Tổng tiền hộp quà",
+    "pack_over": "{0} vượt ngân sách {1}"
   }
 }
