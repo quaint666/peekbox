@@ -1,156 +1,45 @@
-@using Peekbox.Web.Data
-@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CartContent Text
 @model CartViewModel
 @{
     ViewData["NoIndex"] = true;   // a page of one visitor's own (the cart) or a form (track): not for a search result
-    ViewData["Title"] = "Giỏ hàng";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(SiteLinks.Cart.Label));
+    ViewData["Title"] = Text.Title;
     ViewData["Nav"] = SiteLinks.Cart.Key;
+    ViewData["FullWidth"] = true;
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/review.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true">
 }
 @section Scripts {
     <script type="module" src="~/js/cart-fee.js" asp-append-version="true"></script>
 }
 
-@* The cart (F37, F39, F40; mockups 05 and state 01, as redrawn 2026-11-16). The cart is the visitor's hamper once it
-   holds an item; every number comes from the server (Pricing). *@
-<div class="cart">
-    <h1 class="cart__title">Giỏ hàng</h1>
+@* The cart (F37, F39, F40), redesigned 2026-12-22 (mockup round 2, "Box and slip"). The cart is the visitor's hamper once
+   it holds an item; every number comes from the server (Pricing). *@
+<div class="container wide cart">
+    <h1 class="cart__title">@Text.Title</h1>
 
     @if (Model.Box is not { } box)
     {
         <section class="card cart-empty" aria-labelledby="empty-title">
-            <span class="cart-empty__icon"><img class="logo--light" src="~/images/logo/peekbox-mark-sage.svg" alt="" width="48" height="44"><img class="logo--dark" src="~/images/logo/peekbox-mark-dark.svg" alt="" width="48" height="44"></span>
-            <h2 class="cart-empty__title" id="empty-title">Giỏ hàng đang trống</h2>
-            <p class="cart-empty__text">Hãy đặt ngân sách trước, rồi chọn từng món. Peekbox sẽ cho bạn thấy còn lại bao nhiêu sau mỗi món.</p>
-            <a class="btn btn--primary cart-empty__go" href="@SiteLinks.Builder.Href">Tạo hộp quà</a>
+            <span class="cart-empty__icon"><partial name="_Icon" model='"gift"' /></span>
+            <h2 class="cart-empty__title" id="empty-title">@Text.EmptyTitle</h2>
+            <p class="cart-empty__text">@Text.EmptyText <span class="cart-empty__end">@Text.EmptyTextEnd</span></p>
+            <a class="btn btn--primary cart-empty__go" href="@SiteLinks.Builder.Href">@Text.EmptyButton</a>
+            <a class="cart-link-text" href="@SiteLinks.Occasions.Href">@Text.EmptyLink</a>
         </section>
     }
     else
     {
-        var packaging = box.Packaging!;
-        var when = box.DeliveryDate is { } date ? $"Giao ngày {VnDate.Day(date)}" : "Chưa chọn ngày giao";
-        var lines = new HamperLines(box, ReturnTo.Cart);
-        var reason = Model.CheckoutReason;   // null: the box can go to checkout
-
-        @if (box.OutOfDate.Count > 0)
-        {
-            <partial name="_OutOfDateBlock" model="box" />
-        }
-
-        <div class="review-main">
-            <section class="card cart-box" aria-labelledby="box-title">
-                <div class="cart-box__head">
-                    <div class="cart-box__heading">
-                        <h2 class="cart-box__title" id="box-title">Hộp quà của bạn</h2>
-                        <p class="cart-box__meta meta">@when · @packaging.Name · Ngân sách @Vnd.Format(box.BudgetVnd)</p>
-                    </div>
-                    <div class="cart-box__actions">
-                        <a class="btn btn--outline" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">Sửa hộp</a>
-                        @* Asks first (decision 2026-11-16): the popover opens and closes without a script. *@
-                        <button type="button" class="btn btn--outline cart-box__clear" popovertarget="xoa-hop">Xóa hộp</button>
-                    </div>
-                </div>
-                <partial name="_HamperLines" model="lines" />
-                <div class="cart-box__pack">
-                    <div class="review-card__head">
-                        <h3 class="cart-box__subtitle">Kiểu đóng gói</h3>
-                        <a class="review-card__edit" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging))" aria-label="Đổi kiểu đóng gói">Đổi</a>
-                    </div>
-                    <partial name="_PackagingRow" model="packaging" />
-                </div>
-            </section>
-
-            <aside class="card cart-summary" aria-labelledby="summary-title">
-                <h2 class="cart-summary__title" id="summary-title">Tổng kết</h2>
-                <dl class="cart-sums">
-                    <div><dt>Tiền hàng (@box.Count món)</dt><dd>@Vnd.Format(box.Quote.GoodsVnd)</dd></div>
-                    <div><dt>Đóng gói</dt><dd>@Vnd.Format(box.Quote.PackagingVnd)</dd></div>
-                    @if (box.Coupon is { Works: true } applied)
-                    {
-                        <div class="cart-sums__discount"><dt>Mã @applied.Code (@applied.Label.ToLowerInvariant())</dt><dd>−@Vnd.Format(applied.DiscountVnd)</dd></div>
-                    }
-                    @if (Model.Ward is { } picked)
-                    {
-                        <div><dt>Phí giao hàng</dt><dd>@Vnd.Format(picked.FeeVnd)</dd></div>   @* the ward is in the menu below: a long name here would wrap and move the page *@
-                    }
-                    else
-                    {
-                        <div class="cart-sums__later"><dt>Phí giao hàng</dt><dd>Chọn phường để xem</dd></div>
-                    }
-                </dl>
-                @* Wave 5: the fee before checkout. A GET form, so it works without scripts (the button shows then); cart-fee.js sends it on a
-                   change and swaps only the numbers, so the menu keeps its place. The checkout asks for the ward again, with this one chosen. *@
-                <form class="cart-ward" id="cart-ward-form" method="get" action="@SiteLinks.CartPath">
-                    <label class="field__label" for="cart-ward">Phường giao hàng</label>
-                    <select class="input" id="cart-ward" name="ward">
-                        <option value="" selected="@(Model.Ward is null)">Chọn phường</option>
-                        @foreach (var option in Model.Wards ?? [])
-                        {
-                            <option value="@option.Id" selected="@(option.Id == Model.Ward?.Id)">@option.Name</option>
-                        }
-                    </select>
-                    <noscript><button type="submit" class="btn btn--outline">Xem phí giao hàng</button></noscript>
-                </form>
-                @* F38: the discount code. A code that works is kept on the hamper; one that does not says why under the field. *@
-                <div class="cart-coupon" id="@Anchors.Coupon">
-                    @if (box.Coupon is { } code)
-                    {
-                        <div class="cart-coupon__applied">
-                            <p class="cart-coupon__code"><span class="meta">Mã giảm giá</span><strong>@code.Code</strong>@if (code.Works) {<span class="meta">@code.Label</span>}</p>
-                            <form method="post" action="@SiteLinks.CartCouponRemovePath" asp-antiforgery="true"><button type="submit" class="btn btn--outline cart-coupon__btn" aria-label="Bỏ mã @code.Code">Bỏ mã</button></form>
-                        </div>
-                        @if (code.Note is { } note)
-                        {
-                            <p class="field__error" role="alert">@note</p>
-                        }
-                    }
-                    else
-                    {
-                        <form class="cart-coupon__form" method="post" action="@SiteLinks.CartCouponPath" asp-antiforgery="true">
-                            <label class="field__label" for="coupon-code">Mã giảm giá</label>
-                            <div class="cart-coupon__row">
-                                <input class="input" id="coupon-code" name="code" value="@Model.CouponTyped" maxlength="@Coupon.CodeMaxLength" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-invalid="@(Model.CouponError is null ? null : "true")" aria-describedby="@(Model.CouponError is null ? null : "coupon-code-error")">
-                                <button type="submit" class="btn btn--outline cart-coupon__btn">Áp dụng</button>
-                            </div>
-                            @if (Model.CouponError is { } error)
-                            {
-                                <p class="field__error" id="coupon-code-error" role="alert">@error</p>
-                            }
-                        </form>
-                    }
-                </div>
-                @* Wide screens; on a phone the total and the button are in the bar below (mockup 05, phone). *@
-                <div class="cart-summary__end">
-                    <p class="cart-total"><span>@(Model.Ward is null ? "Tạm tính (đã gồm thuế)" : "Tổng cộng (đã gồm thuế)")</span><strong>@Vnd.Format(Model.ToPayVnd)</strong></p>
-                    @if (reason is not null)
-                    {
-                        <button type="button" class="btn btn--primary cart-checkout" disabled aria-describedby="checkout-reason">Tiếp tục thanh toán</button>
-                        <p class="cart-reason meta@(Model.Blocked ? " cart-reason--block" : "")" id="checkout-reason">@reason</p>
-                    }
-                    else
-                    {
-                        <a class="btn btn--primary cart-checkout" href="@(Model.Ward is { } w ? $"{SiteLinks.CheckoutPath}?ward={w.Id}" : SiteLinks.CheckoutPath)">Tiếp tục thanh toán</a>
-                    }
-                </div>
-            </aside>
+        <partial name="~/Views/Builder/_ReviewLateAlert.cshtml" model="box" view-data='new ViewDataDictionary(ViewData) { ["From"] = ReturnTo.Cart }' />
+        <div class="cart-main">
+            <partial name="_CartBox" model="box" />
+            <partial name="_CartSlip" model="Model" />
         </div>
 
-        <div class="cart-bar" data-bottom-bar role="region" aria-label="Tạm tính">
-            <p class="cart-total"><span>@(Model.Ward is null ? "Tạm tính (đã gồm thuế)" : "Tổng cộng (đã gồm thuế)")</span><strong>@Vnd.Format(Model.ToPayVnd)</strong></p>
-            @if (reason is not null)
-            {
-                <button type="button" class="btn btn--primary cart-checkout" disabled aria-describedby="checkout-reason-bar">Tiếp tục thanh toán</button>
-                <p class="cart-reason meta@(Model.Blocked ? " cart-reason--block" : "")" id="checkout-reason-bar">@reason</p>
-            }
-            else
-            {
-                <a class="btn btn--primary cart-checkout" href="@(Model.Ward is { } w ? $"{SiteLinks.CheckoutPath}?ward={w.Id}" : SiteLinks.CheckoutPath)">Tiếp tục thanh toán</a>
-            }
+        <div class="cart-bar" data-bottom-bar role="region" aria-label="@Text.Subtotal">
+            <partial name="_CartTotal" model='(Model, "bar")' />
         </div>
 
         <partial name="_ConfirmClear" model='new ConfirmClear("xoa-hop", ReturnTo.Cart)' />

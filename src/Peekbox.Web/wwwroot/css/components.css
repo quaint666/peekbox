@@ -123,7 +123,6 @@ select.input {
 }
 .badge--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
 .badge--muted { background: var(--color-border-soft); color: var(--color-muted); }  /* a plain fact: "Hết hàng", "Không có hạn dùng" */
-.badge--danger { background: var(--color-danger-bg); color: var(--color-danger-text); }
 
 /* ---------- Site header ---------- */
 .site-header {
@@ -546,3 +545,9 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
 .box-meter::-moz-meter-bar { border-radius: 4px; background: var(--color-primary); }
 .box-meter.is-over::-webkit-meter-optimum-value { background: var(--color-field-error); }
 .box-meter.is-over::-moz-meter-bar { background: var(--color-field-error); }
+
+/* The "items expire before the delivery day" alert and its text buttons (Builder/_ReviewLateAlert, on the review page and the cart). */
+.rv-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.rv-late { margin-bottom: 20px; padding: var(--space-3) 14px; }
+.rv-late__actions { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.rv-late__actions .rv-link { color: inherit; }

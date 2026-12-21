@@ -1,89 +1,109 @@
-/* CART: /cart only (mockups 05 and state 01, redrawn 2026-11-16). The item lines, the red block and the two columns
-   come from review.css, which the page also loads. Sizes in px without a token are from the mockups. */
-.cart { display: flex; flex-direction: column; gap: 18px; }
-.cart__title { margin: 0; font-size: var(--title-page); }  /* 26px */
+/* CART: /cart only (mockup round2/build/out/cart-A.html, "Box and slip"). The slip is components.css, and so is the alert
+   for late items. Sizes in px without a token are from the mockup. */
+.cart { padding-top: var(--space-6); padding-bottom: var(--space-6); }
+.cart__title { margin: 0 0 28px; font-size: var(--title-xl); line-height: 1.25; }
+.cart .rv-late { margin-bottom: var(--space-5); }
+
+/* A text link or text button: "Sửa hộp", "Xóa hộp", "Đổi", "Bỏ mã", "Có mã giảm giá?". */
+.cart-link-text { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cart-link-text--short { min-height: var(--space-5); }
 
 /* F40: the empty cart. */
-.cart-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: 28px 20px; text-align: center; }
-.cart-empty__icon { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: var(--color-tint); }
-.cart-empty__title { margin: 0; font-size: var(--title-sm); }  /* 22px */
-.cart-empty__text { max-width: 460px; margin: 0; line-height: 1.6; color: var(--color-muted); }
-.cart-empty__go { align-self: stretch; min-height: 48px; }
+.cart-empty { display: flex; flex-direction: column; align-items: center; max-width: 560px; margin-inline: auto; padding: 40px var(--space-6); text-align: center; }
+.cart-empty__icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: var(--space-4); border-radius: 50%; background: var(--color-tint); color: var(--color-on-tint); }
+.cart-empty__icon .icon { width: 34px; height: 34px; }
+.cart-empty__title { margin: 0; font-size: var(--title-md); }
+.cart-empty__text { max-width: 420px; margin: var(--space-2) 0 22px; color: var(--color-muted); }
+.cart-empty__end { white-space: nowrap; }
+.cart-empty__go { min-width: 220px; min-height: 48px; margin-bottom: 14px; }
+
+.cart-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; }
 
 /* The box (F37). */
-.cart-box { display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-md); }   /* no gap: the lines and the packaging row are one list, split by rules */
-.cart-box__head { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-3); }
-.cart-box__heading { display: flex; flex-direction: column; gap: var(--space-1); }
-.cart-box__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-.cart-box__actions { display: flex; gap: var(--space-2); }
-.cart-box__actions .btn { flex: 1; min-height: var(--tap-min); padding: 0 var(--space-4); font-size: var(--text-sm); }   /* 14px, as drawn */
-.cart-box__clear { border-color: var(--color-input-border); color: var(--color-text); }   /* the quieter of the two, as drawn */
-/* The lines are separated by rules here, not by padding as on the review page (mockup 05). */
-.cart-box .review-lines { gap: 0; }
-.cart-box .review-line { padding: var(--space-3) 0; border-top: 1px solid var(--color-border-soft); border-radius: 0; }
-.cart-box .review-line--expired { padding-inline: var(--space-3); border-radius: 12px; }
-.cart-box__pack { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); }
-.cart-box__subtitle { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.cart-box { padding: var(--space-5); border-radius: var(--radius-sm); }
+.cart-box__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-4); }
+.cart-box__title { margin: 0; font-size: var(--text-xl); }
+.cart-box__actions { display: flex; gap: 20px; }
+.cart-box__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 var(--space-2); font-size: var(--text-sm); color: var(--color-muted); }
+.cart-box__meta b { font-weight: 600; color: var(--color-text); }
+.cart-lines { margin: 0; padding: 0; list-style: none; }
+.cart-line, .cart-pack { display: grid; grid-template-columns: 72px minmax(0, 1fr) 110px 110px; gap: var(--space-1) var(--space-4); align-items: center; padding: 14px 0; }
+.cart-line { border-bottom: 1px solid var(--color-border); }
+.cart-pack { border-bottom: 1px solid var(--color-border); }
+.cart-line__img { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; }
+.cart-line__info { min-width: 0; overflow-wrap: anywhere; }
+.cart-line__name { margin: 0; font-size: var(--text-base); line-height: 1.4; }
+.cart-line__facts { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.cart-line__facts.is-late { color: var(--color-field-error); }
+.cart-line__qty, .cart-pack__change { margin: 0; white-space: nowrap; }
+.cart-line__qty b { font-size: var(--text-lg); }
+.cart-line__price { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-/* F39: the totals. On a phone the summary card holds the three rows; the total and the button are in the bar. */
-.cart-summary { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); }
-.cart-summary__title { display: none; margin: 0; font-size: var(--text-xl); font-weight: 700; }
-.cart-summary__end { display: none; }
-.cart-sums { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
-.cart-sums div { display: flex; justify-content: space-between; gap: var(--space-3); }
-.cart-sums dd { margin: 0; }
-.cart-sums__later { color: var(--color-muted); }
-/* Wave 5: the ward menu under the sums. */
-.cart-ward { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
-.cart-sums__discount { color: var(--color-primary-text); font-weight: 600; }   /* F38: the code's line */
-/* F38: the discount code. The field and its button on one line; a code that is on shows as a row with "Bỏ mã". */
-.cart-coupon { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); }
-.cart-coupon__form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.cart-coupon__row { display: flex; gap: var(--space-2); }
-.cart-coupon__row .input { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
-.cart-coupon__btn { flex: none; min-height: 48px; }
-.cart-coupon__applied { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.cart-coupon__applied form { margin: 0; }
-.cart-coupon__code { display: flex; flex-direction: column; margin: 0; font-size: var(--text-sm); min-width: 0; overflow-wrap: anywhere; }
-.cart-coupon__code strong { font-size: var(--text-md); letter-spacing: 0.04em; }
+/* F39: the totals. */
+.cart-summary { position: sticky; top: calc(var(--site-header-height) + 28px); font-variant-numeric: tabular-nums; }
+.cart-summary .slip__title { margin: 0 0 var(--space-2); }
+.cart-sums { margin: 0; }
+.cart-sums div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; }
+.cart-sums dd { margin: 0; white-space: nowrap; }
+.cart-sums__later dd { color: var(--color-muted); }
+.cart-sums__discount { color: var(--color-primary-text); font-weight: 600; }
+.cart-ward { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 6px; }
+.cart-coupon__applied { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); margin: 0; }
+.cart-coupon__code { margin-right: auto; font-weight: 700; overflow-wrap: anywhere; }
 .cart-coupon .field__error { margin: 0; }
-.cart-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
-.cart-total strong { font-size: var(--text-xl); }
+.cart-coupon summary { list-style: none; }
+.cart-coupon summary::-webkit-details-marker { display: none; }
+.cart-coupon__form { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.cart-coupon__row { display: flex; gap: var(--space-2); }
+.cart-coupon__row .input { flex: 1 1 auto; min-width: 0; min-height: 48px; }
+.cart-coupon__row .input:not(:placeholder-shown) { text-transform: uppercase; }
+.cart-coupon__btn { flex: none; min-height: 48px; }
+.cart-end { display: flex; flex-direction: column; }
+.cart-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; }
+.cart-end .cart-total { margin-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.cart-tax { margin: var(--space-1) 0 18px; }
 .cart-checkout { width: 100%; min-height: 48px; }
+.cart-reason { margin-top: var(--space-2); }
 .cart-reason--block { color: var(--color-danger-text); font-weight: 600; }
 
-.cart-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-bar);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-inline: calc(-1 * var(--space-4));   /* edge to edge: undo the page gutter */
-    padding: 14px var(--space-4) 20px;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-bar);
+.cart-bar { display: none; }
+
+@media (max-width: 1180px) {
+    .cart-main { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); }
+    .cart-line, .cart-pack { grid-template-columns: 72px minmax(0, 1fr) auto; align-items: start; }
+    /* The amount goes under the name, the price keeps the right column. */
+    .cart-line__img { grid-row: span 2; }
+    .cart-line__info { grid-column: 2 / -1; }
+    .cart-line__qty, .cart-pack__change { grid-column: 2; }
+    .cart-line__price { grid-column: 3; }
 }
 
-@media (min-width: 900px) {
-    .cart { gap: 28px; }
-    .cart__title { font-size: var(--text-3xl); }
-    .cart-empty { padding: 56px var(--space-6); }
-    .cart-empty__title { font-size: var(--title-page); }
-    .cart-empty__go { align-self: center; padding: 0 22px; }
-    .cart-box { padding: var(--space-5); border-radius: var(--radius-lg); }
-    .cart-box__head { flex-direction: row; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
-    .cart-box__title { font-size: var(--text-xl); }
-    .cart-box__meta { font-size: var(--text-sm); }
-    .cart-box__actions .btn { flex: none; }
-    .cart-box .review-line { padding-block: 14px; }   /* 14px rows on wide screens, as drawn */
-    .cart-box__pack { padding-top: 14px; }
-    .cart-summary { position: sticky; top: calc(var(--site-header-height) + var(--space-4)); gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); }
-    .cart-summary__title { display: block; }
-    .cart-sums { gap: 10px; font-size: var(--text-md); }
-    .cart-summary__end { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); }
-    .cart-total { font-size: var(--text-md); }
-    .cart-total strong { font-size: var(--title-md); }  /* 24px */
-    .cart-bar { display: none; }
+@media (max-width: 899px) {
+    .cart { padding-top: 20px; }
+    .cart__title { margin-bottom: 20px; font-size: var(--title-page); }
+    .cart-main { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .cart-box { padding: 18px; }
+    .cart-line, .cart-pack { grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: var(--space-3); }
+    .cart-line__img { width: 56px; height: 56px; }
+    .cart-empty { padding: 28px 20px; }
+    .cart-empty__go { align-self: stretch; }
+    .cart-summary { position: static; }
+    /* The total and the button are in the bar; the tax note stays in the slip. */
+    .cart-end .cart-total, .cart-end .cart-checkout, .cart-end .cart-reason { display: none; }
+    .cart-end .cart-tax { margin-bottom: 0; }
+    .cart-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        position: sticky;
+        bottom: 0;
+        z-index: var(--z-bar);
+        margin: var(--space-5) calc(-1 * var(--space-4)) 0;   /* edge to edge: undo the page gutter */
+        padding: 14px var(--space-4) 20px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-bar);
+    }
+    .cart-bar .cart-total strong { font-size: var(--text-xl); }
+    .cart-bar .cart-reason { margin: 0; }
 }
