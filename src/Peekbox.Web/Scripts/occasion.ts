@@ -7,6 +7,10 @@ import { fetchPage } from './lib/page.js';
 
 wireEdges();
 
+// Tells the stylesheet this script is running: only then is the slip hidden on a phone (it opens in the dialog). Without it the slip
+// stays under the grid, and a card's link jumps to it.
+document.querySelector('.occ')?.setAttribute('data-script', '');
+
 const PHONE = '(max-width: 860px)';
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const dialog = document.querySelector<HTMLDialogElement>('#occ-dialog');

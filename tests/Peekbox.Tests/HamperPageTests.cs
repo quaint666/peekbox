@@ -96,7 +96,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "https://example.com", ["detail"] = "true" });
         Assert.Equal("/hop/sum-vay", response.Headers.Location?.OriginalString);
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
-        Assert.Equal("/dip/tet?hop=sum-vay#phieu-hop", response.Headers.Location?.OriginalString);
+        Assert.Equal("/dip/tet?hop=sum-vay#occ-slip", response.Headers.Location?.OriginalString);
 
         // With items in the box the page asks first, and the question's form carries the same marker.
         var html = await visitor.PageAsync("/hop/sum-vay?from=tet");
@@ -130,7 +130,7 @@ public class HamperPageTests(PeekboxFixture fixture)
     {
         var html = await NewVisitor().PageAsync("/dip/tet");
         Assert.Contains("<h3 class=\"occ-card__name\">Hộp An Khang</h3>", html);
-        Assert.Single(Regex.Matches(html, @"<a class=""occ-card"" href=""/dip/tet\?hop=an-khang"""));
+        Assert.Single(Regex.Matches(html, @"<a class=""occ-card"" href=""/dip/tet\?hop=an-khang#occ-slip"""));
         Assert.DoesNotContain("Xem từng món", html);
         Assert.DoesNotContain("hamper-items", html);
         Assert.DoesNotContain("card-go", html);

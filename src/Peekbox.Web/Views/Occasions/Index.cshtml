@@ -52,7 +52,7 @@
 
         <div class="occ-pick" id="occ-pick">
             <partial name="_HamperGrid" model="Model" />
-            <div class="occ-slipbox" id="occ-slip">
+            <div class="occ-slipbox" id="@Anchors.HamperSlip">
                 <partial name="_HamperSlip" model='new HamperSlipModel(new UseHamperControl(Model.Selected, occasion.Id, Model.Box, "slip"), texts.Total, texts.Quantity)' />
             </div>
         </div>

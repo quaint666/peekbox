@@ -22,7 +22,7 @@ public static class Anchors
     public static string ItemCard(string slug) => "mon-" + slug;   // one card in the item list, one line on the review page
 
     // On an occasion page: the slip of the chosen hamper (a refused "Chọn hộp này" comes back to it).
-    public const string HamperSlip = "phieu-hop";
+    public const string HamperSlip = "occ-slip";
 
     // The start of the ids inside one hamper's control and its question popover.
     public static string HamperCard(string slug) => "hop-" + slug;

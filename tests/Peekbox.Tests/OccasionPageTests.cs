@@ -104,7 +104,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         Assert.DoesNotContain("href=\"/dip/tet\" aria-current=\"true\"", html);
         Assert.Contains("href=\"/dip/tet\">Tất cả</a>", html);
         // A card keeps the budget when it is chosen.
-        Assert.Matches(@"href=""/dip/tet\?ngan-sach=500000&hop=[a-z-]+""", GridOf(html));
+        Assert.Matches(@"href=""/dip/tet\?ngan-sach=500000&hop=[a-z-]+#occ-slip""", GridOf(html));
         Assert.Equal(CardNames(html)[0], SlipName(html));
     }
 
@@ -132,7 +132,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
     {
         var html = await NewVisitor().PageAsync("/dip/tet?hop=sum-vay");
         Assert.Equal("Hộp Sum Vầy", SlipName(html));
-        Assert.Matches(@"<a class=""occ-card"" href=""/dip/tet\?hop=sum-vay"" aria-current=""true"">", GridOf(html));
+        Assert.Matches(@"<a class=""occ-card"" href=""/dip/tet\?hop=sum-vay#occ-slip"" aria-current=""true"">", GridOf(html));
         Assert.Matches(@"<h3 class=""occ-card__name"">Hộp Sum Vầy</h3>", GridOf(html));
     }
 
@@ -219,7 +219,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_card_is_one_link_with_a_photo_the_name_and_total_and_who_it_is_for_and_nothing_else()
     {
-        var card = Regex.Match(GridOf(await NewVisitor().PageAsync("/dip/tet?ngan-sach=500000&hop=sum-vay")), @"<li><a class=""occ-card"" href=""/dip/tet\?ngan-sach=500000&hop=sum-vay""[\s\S]*?</a></li>").Value;
+        var card = Regex.Match(GridOf(await NewVisitor().PageAsync("/dip/tet?ngan-sach=500000&hop=sum-vay")), @"<li><a class=""occ-card"" href=""/dip/tet\?ngan-sach=500000&hop=sum-vay#occ-slip""[\s\S]*?</a></li>").Value;
         Assert.Matches(@"<span class=""occ-card__frame""><img class=""occ-card__photo"" src=""[^""]+"" alt="""" width=""570"" height=""380"" loading=""lazy"">", card);
         Assert.Contains("<h3 class=\"occ-card__name\">Hộp Sum Vầy</h3>", card);
         Assert.Contains("<b class=\"occ-card__total num\">460.000đ</b>", card);
@@ -251,6 +251,18 @@ public class OccasionPageTests(PeekboxFixture fixture)
     {
         var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
         Assert.Matches($@"(?m)^\.occ--{accent} \{{ --occ-ink: var\(--occasion-ink-{accent}\);[^}}\n]*--occ-soft: var\(--occasion-soft-{accent}\);[^}}\n]*--occ-solid: var\(--accent-{accent}\); \}}$", css);
+    }
+
+    // Without the script a phone still reaches the slip: it sits under the whole grid (a card's link jumps to it, #occ-slip), and
+    // is hidden on a phone only once occasion.ts has marked the page (it then opens the slip in the dialog). Under one card it
+    // would push the cards after it down.
+    [Fact]
+    public async Task A_phone_without_the_script_shows_the_slip_under_the_grid_and_with_it_hides_it()
+    {
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
+        Assert.Matches(@"\.occ\[data-script\] \.occ-pick > \.occ-slipbox\s*\{\s*display:\s*none;", css);
+        Assert.DoesNotMatch(@"(?m)^\s*\.occ-pick > \.occ-slipbox\s*\{\s*display:\s*none", css);
+        Assert.Contains("id=\"occ-slip\"", await NewVisitor().PageAsync("/dip/tet"));
     }
 
     // The slim bar: where you are. The other occasions are in the header's "Dịp" menu, so the page has no "Dịp khác" menu of its
@@ -315,7 +327,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var html = await NewVisitor().PageAsync("/dip/tet");
         Assert.DoesNotContain("Thay hộp hiện tại?", html);
         var form = Regex.Match(SlipOf(html), @"<form method=""post"" action=""/dip/dung-hop"">[\s\S]*?</form>").Value;
-        Assert.Contains($"<input type=\"hidden\" name=\"slug\" value=\"{Regex.Match(GridOf(html), @"href=""/dip/tet\?hop=([a-z-]+)""").Groups[1].Value}\">", form);
+        Assert.Contains($"<input type=\"hidden\" name=\"slug\" value=\"{Regex.Match(GridOf(html), @"href=""/dip/tet\?hop=([a-z-]+)#occ-slip""").Groups[1].Value}\">", form);
         Assert.Contains("Chọn hộp này</button>", form);
         // The token is in the card's own form: without it a browser gets a blank 400 page (every POST needs it).
         Assert.Contains("name=\"__RequestVerificationToken\"", form);
@@ -403,7 +415,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var visitor = await VisitorWithBoxAsync("300000");
         var token = Token(await visitor.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Iso(TestDates.Delivery) }));
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
-        Assert.Equal("/dip/tet?hop=sum-vay#phieu-hop", response.Headers.Location?.OriginalString);
+        Assert.Equal("/dip/tet?hop=sum-vay#occ-slip", response.Headers.Location?.OriginalString);
 
         var hamper = await HamperAsync(token);
         Assert.Equal(["tra-lai"], hamper.Items.Select(l => l.Product!.Slug));
@@ -463,7 +475,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
             Assert.DoesNotContain("đang hết hàng", GridOf(html));
 
             var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "yen-xuan", ["from"] = "tet" });
-            Assert.Equal("/dip/tet?hop=yen-xuan#phieu-hop", response.Headers.Location?.OriginalString);
+            Assert.Equal("/dip/tet?hop=yen-xuan#occ-slip", response.Headers.Location?.OriginalString);
             Assert.False(response.Headers.Contains("Set-Cookie") && Token(response).Length > 0, "no hamper was made");
         }
         finally
@@ -478,9 +490,9 @@ public class OccasionPageTests(PeekboxFixture fixture)
         var visitor = await VisitorWithBoxAsync("300000");
         var response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "hoa-giay", ["from"] = "https://example.com" });
         // Not from the request: the first of the hamper's own occasions in the site's order (8/3 comes before 20/11).
-        Assert.Equal("/dip/phu-nu?hop=hoa-giay#phieu-hop", response.Headers.Location?.OriginalString);
+        Assert.Equal("/dip/phu-nu?hop=hoa-giay#occ-slip", response.Headers.Location?.OriginalString);
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "hoa-giay", ["from"] = "20-11" });
-        Assert.Equal("/dip/20-11?hop=hoa-giay#phieu-hop", response.Headers.Location?.OriginalString);
+        Assert.Equal("/dip/20-11?hop=hoa-giay#occ-slip", response.Headers.Location?.OriginalString);
     }
 
     [Fact]

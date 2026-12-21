@@ -141,7 +141,11 @@
     .occ-card__row { display: block; }
     .occ-card[aria-current='true'] .occ-card__frame { outline: 0; }
     .occ-card[aria-current='true'] .occ-card__name { color: inherit; font-weight: 600; }
-    .occ-pick > .occ-slipbox { display: none; }
+    /* Without the script the slip stays, under the whole grid: a card's link jumps to it (#occ-slip). Under one card it would push
+       the cards after it down. With the script (occasion.ts marks .occ) it opens in the dialog instead. */
+    .occ-pick > .occ-slipbox { position: static; margin-top: var(--space-5); }
+    .occ-pick > .occ-slipbox .slip__lines { max-height: none; }
+    .occ[data-script] .occ-pick > .occ-slipbox { display: none; }
     .occ-bloomy { margin-top: var(--space-6); }
     .occ-bloomy .btn { width: 100%; }
 }

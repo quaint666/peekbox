@@ -35,6 +35,12 @@ afterEach(() => {
 });
 
 describe('occasion page', () => {
+  it('marks the page as scripted, so the stylesheet hides the slip on a phone', async () => {
+    stubWindow(false);
+    await load('occasion', `<div class="occ">${page('all', 'a')}</div>`);
+    expect(document.querySelector('.occ')!.hasAttribute('data-script')).toBe(true);
+  });
+
   it('a budget link asks for that page, swaps the cards and the slip, moves the mark and keeps the focus', async () => {
     const fetchMock = await setup(false, `<body>${page('500', 'b')}</body>`);
     const link = document.querySelector<HTMLAnchorElement>('#b500')!;
