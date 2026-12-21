@@ -62,7 +62,7 @@ Every customer page but the home page, the builder's three steps (`/builder`, in
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
 | `/cart` | Trang chủ › Giỏ hàng |
 | `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
-| `/orders/{token}`, `/orders/{token}/payment` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
+| `/orders/{token}` (not the payment-failed page: decision 2026-12-20) | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |
 | `/legal` | Trang chủ › Điều khoản và bảo mật |

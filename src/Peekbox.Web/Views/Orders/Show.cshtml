@@ -2,13 +2,24 @@
 @using Peekbox.Web.Services
 @using Peekbox.Web.Formatting
 @inject Peekbox.Web.Services.SiteAddress site
+@inject Peekbox.Web.Content.OrdersContent Text
 @model OrderPageModel
 @{
     var pageUrl = site.Origin(Context.Request) + SiteLinks.Order(Model.Order.Token);
     var order = Model.Order;
-    ViewData["Title"] = $"Đơn hàng {order.Number}";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Track), Crumbs.Here($"Đơn hàng {order.Number}"));
+    var title = string.Format(Text.Title, order.Number);
+    ViewData["Title"] = title;
+    ViewData["FullWidth"] = true;
+    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Track), Crumbs.Here(title));
     var current = OrderPageModel.Steps.ToList().FindIndex(s => s.Status == order.Status);
+    var sentence = order.Status switch
+    {
+        OrderStatus.New => Text.StatusNew,
+        OrderStatus.Preparing => string.Format(Text.StatusPreparing, Model.When),
+        _ => null,
+    };
+    // The order's code and the button that copies the page's address: while the order is new, and while its payment failed.
+    var showCode = !Model.Cancelled && (Model.PayFailed || Model.JustPlaced);
 }
 
 @section Styles {
@@ -18,178 +29,210 @@
     <script type="module" src="~/js/share.js" asp-append-version="true"></script>
 }
 
-@* An order's page (F51; mockups 07 and 07-cancelled). Opened by the order's secret token only. The confirmation email
-   (F61) is a stand-in that only writes to the log, so unlike the mockup the banner does not say one was sent. *@
-<div class="order">
-    @if (Model.Cancelled)
-    {
-        <section class="alert order-banner" aria-labelledby="order-title">
-            <h1 class="order-banner__title" id="order-title"><partial name="_Icon" model='"x-circle"' />Đơn hàng này đã bị huỷ</h1>
-            <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Đơn hàng sẽ không được giao. <partial name="_SupportLine" /></p>
-        </section>
-    }
-    else
-    {
-        <section class="alert alert--success order-banner" aria-labelledby="order-title">
-            <h1 class="order-banner__title" id="order-title"><partial name="_Icon" model='"check-circle"' />Cảm ơn bạn, đơn hàng đã được ghi nhận</h1>
-            @if (order.SenderEmail.Length > 0)
-            {
-                <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.</p>
-            }
-            else
-            {
-                <p class="order-banner__text">Mã đơn hàng: <strong>@order.Number</strong>. Bạn chưa nhập email nên chúng tôi không gửi email xác nhận. Hãy lưu đường dẫn của trang này (nút Sao chép đường dẫn đơn hàng) hoặc chụp màn hình mã đơn hàng. Sau này bạn có thể dùng mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.</p>
-            }
-            @* F31's script: the button shows only when it runs, and copies the address the server wrote (the page of this order). *@
-            <div class="order-share" data-share-url="@pageUrl"><button type="button" class="btn btn--outline" data-share-copy hidden><partial name="_Icon" model='"link"' />Sao chép đường dẫn đơn hàng</button></div>
-        </section>
-    }
-
-    <section class="card order-status" aria-labelledby="status-title">
-        <h2 class="order-card__title" id="status-title">Trạng thái đơn hàng</h2>
+@* An order's page (F51), redesigned 2026-12-22 (mockup round 2, "Delivery first"). Opened by the order's secret token only.
+   The confirmation email (F61) is a stand-in that only writes to the log, so the page does not say one was sent. *@
+<div class="container wide page order">
+    <header class="order-head">
         @if (Model.Cancelled)
         {
-            <p class="alert order-status__cancelled">@OrderLabels.Status(OrderStatus.Cancelled)</p>
+            <h1 class="order-head__title order-head__title--bad" id="order-title"><partial name="_Icon" model='"x-circle"' />@Text.CancelledTitle</h1>
+            <p class="order-head__lead">@Text.CancelledLeadStart <strong>@order.Number</strong>. @Text.CancelledLeadEnd <partial name="_SupportLine" /></p>
+        }
+        else if (Model.PayFailed)
+        {
+            <h1 class="order-head__title order-head__title--bad" id="order-title"><partial name="_Icon" model='"x-circle"' />@Text.FailedTitle</h1>
+            <p class="order-head__lead">@Text.FailedLead</p>
+        }
+        else if (Model.JustPlaced)
+        {
+            <h1 class="order-head__title order-head__title--ok" id="order-title"><partial name="_Icon" model='"check-circle"' />@Text.ThanksTitle</h1>
         }
         else
         {
-            <ol class="order-steps">
-                @for (var i = 0; i < OrderPageModel.Steps.Count; i++)
-                {
-                    <li class="order-steps__step@(i <= current ? " order-steps__step--done" : "")" aria-current="@(i == current ? "step" : null)"><span class="order-steps__bar"></span><span class="order-steps__label">@OrderPageModel.Steps[i].Label</span></li>
-                }
-            </ol>
+            <h1 class="order-head__title" id="order-title">@title</h1>
         }
-        <p class="order-status__pay">Thanh toán: <strong>@Model.PaymentText</strong></p>
+
+        @if (showCode)
+        {
+            <p class="order-head__lead">
+                @Text.CodeStart <strong>@order.Number</strong>. @Text.CodeMiddle <a href="@SiteLinks.Track.Href">@Text.CodeLink</a> @Text.CodeEnd
+                @if (order.SenderEmail.Length == 0)
+                {
+                    @Text.NoEmail
+                }
+            </p>
+            @* F31's script: the button shows only when it runs, and copies the address the server wrote (the page of this order). *@
+            <div class="order-share" data-share-url="@pageUrl"><button type="button" class="btn btn--outline" data-share-copy hidden><partial name="_Icon" model='"link"' />@Text.Copy</button></div>
+        }
+
         @if (Model.PayNotice is { } payNotice)
         {
-            <p class="alert order-status__cancelled" role="status">@payNotice</p>
+            <p class="alert alert--warn order-note-box" role="status">@payNotice</p>
         }
         @if (Model.AwaitingZaloPay)
         {
             @* ZaloPay mode: the link to pay is shown right after it is made (a link, not a redirect from a form, so the form-action
                rule of the site's CSP is not in the way); a reload shows the button, which makes a new attempt. *@
-            <section class="order-pay" aria-labelledby="pay-now-title">
-                <h2 class="order-card__title" id="pay-now-title">Thanh toán đơn hàng</h2>
-                <p>Đơn hàng chưa được thanh toán. Bấm nút bên dưới để trả bằng ZaloPay (môi trường thử nghiệm, không trừ tiền thật).</p>
-                <div class="order-actions">
+            <section class="alert alert--success order-pay" aria-labelledby="pay-now-title">
+                <h2 class="order-pay__title" id="pay-now-title">@Text.PayTitle</h2>
+                <p>@Text.PayText</p>
+                <div class="order-pay__actions">
                     @if (Model.PayUrl is { } payUrl)
                     {
-                        <a class="btn btn--primary" href="@payUrl" rel="noopener">Thanh toán bằng ZaloPay</a>
+                        <a class="btn btn--primary" href="@payUrl" rel="noopener">@Text.PayButton</a>
                     }
                     else
                     {
                         <form method="post" action="@SiteLinks.OrderPaymentStart(order.Token)" asp-antiforgery="true">
-                            <button type="submit" class="btn btn--primary">Thanh toán bằng ZaloPay</button>
+                            <button type="submit" class="btn btn--primary">@Text.PayButton</button>
                         </form>
                     }
                     <form method="post" action="@SiteLinks.OrderPaymentVerify(order.Token)" asp-antiforgery="true">
-                        <button type="submit" class="btn btn--outline">Tôi đã thanh toán</button>
+                        <button type="submit" class="btn btn--outline">@Text.PayCheck</button>
                     </form>
                 </div>
             </section>
         }
         @if (Model.PayFailed)
         {
-            <p class="alert order-status__cancelled" role="status">Thanh toán chưa thành công. <a href="@SiteLinks.OrderPayment(order.Token)">Thử lại hoặc chọn thanh toán khi nhận hàng</a></p>
+            <p class="alert order-note-box" role="status">@Text.PayFailed <a href="@SiteLinks.OrderPayment(order.Token)">@Text.PayFailedLink</a></p>
         }
-    </section>
+    </header>
+
+    @if (!Model.Cancelled)
+    {
+        <div class="order-big">
+            <p class="order-big__when">@string.Format(Text.BigWhen, Model.When)</p>
+            <p>@string.Format(Text.BigTo, order.RecipientName, order.Street, order.WardName)</p>
+        </div>
+    }
 
     <div class="order-main">
-        <section class="card order-items" aria-labelledby="items-title">
-            <h2 class="order-card__title" id="items-title">Các món trong hộp</h2>
-            <ul class="order-lines">
-                @foreach (var item in order.Items)
+        <div class="order-column">
+            <section class="card order-card" aria-labelledby="status-title">
+                <h2 class="order-card__title" id="status-title">@Text.StatusTitle</h2>
+                @if (Model.Cancelled)
                 {
-                    <li class="order-line">
-                        <img class="order-line__img" src="@Model.Images.GetValueOrDefault(item.ProductId)" alt="" width="508" height="508" loading="lazy">
-                        <span class="order-line__name">@item.Name</span>
-                        <span class="order-line__meta meta">@item.Brand · @item.WeightGrams g · Xuất xứ @item.Origin · @VnDate.Expiry(item.ExpiryDate)</span>
-                        <span class="order-line__price">
-                            @if (item.Quantity > 1)
-                            {
-                                <span class="order-line__each">@item.Quantity × @Vnd.Format(item.UnitPriceVnd)</span>
-                            }
-                            <strong>@Vnd.Format(item.LineVnd)</strong>
-                        </span>
-                    </li>
-                }
-                <li class="order-line order-line--packaging"><span>@order.PackagingName</span><strong>@Vnd.Format(order.PackagingFeeVnd)</strong></li>
-            </ul>
-        </section>
-
-        <aside class="card order-delivery" aria-labelledby="delivery-title">
-            <h2 class="order-card__title" id="delivery-title">Giao hàng</h2>
-            <dl class="order-facts">
-                <div><dt>Người nhận:</dt> <dd>@order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</dd></div>
-                <div><dt>Địa chỉ:</dt> <dd>@order.Street, @order.WardName</dd></div>
-                <div><dt>Ngày giao:</dt> <dd>@Model.When@if (DeliveryCalendar.Applies(order)) {<text> · <a class="order-calendar" href="@SiteLinks.OrderCalendar(order.Token)" download>Thêm vào lịch</a></text>}</dd></div>
-                @if (order.TrackingCode is { } tracking)
-                {
-                    <div><dt>Mã vận đơn:</dt> <dd>@tracking</dd></div>
-                }
-                @if (order.CardMessage is { } card)
-                {
-                    <div><dt>Lời nhắn trên thiệp:</dt> <dd class="order-card-message">@card</dd></div>
-                }
-                @if (order.HidePrices)
-                {
-                    <div><dt>Gói quà:</dt> <dd>Ẩn giá bên trong hộp quà</dd></div>
-                }
-                @if (order.InvoiceRequested)
-                {
-                    <div><dt>Hóa đơn công ty:</dt> <dd>@order.InvoiceCompanyName, MST @order.InvoiceTaxCode, @order.InvoiceAddress</dd></div>
-                }
-            </dl>
-            <dl class="order-sums">
-                <div><dt>Tiền hàng</dt><dd>@Vnd.Format(order.GoodsVnd)</dd></div>
-                <div><dt>Đóng gói</dt><dd>@Vnd.Format(order.PackagingFeeVnd)</dd></div>
-                @if (order.CouponCode is { } couponCode)
-                {
-                    <div class="order-sums__discount"><dt>Mã @couponCode</dt><dd>−@Vnd.Format(order.DiscountVnd)</dd></div>
-                }
-                <div><dt>Phí giao hàng</dt><dd>@Vnd.Format(order.DeliveryFeeVnd)</dd></div>
-                <div class="order-sums__total"><dt>Tổng cộng</dt><dd>@Vnd.Format(order.TotalVnd)</dd></div>
-            </dl>
-            <div class="order-actions">
-                <a class="btn btn--primary" href="@SiteLinks.Builder.Href">Tạo hộp quà khác</a>
-                <a class="btn btn--outline" href="@SiteLinks.Home.Href">Về trang chủ</a>
-            </div>
-            <p class="order-note">Giá và phí giao hàng là giá mẫu.</p>
-            @* Wave 5: "Đặt lại hộp này" puts this order's items and packaging in the visitor's box. Short of an item today: off, and says
-               which. A box that already holds items: asks first ("Thay hộp hiện tại?"), as "Chọn hộp này" does. *@
-            @{
-                var missing = (IReadOnlyList<OrderAgainShort>)ViewData["AgainShort"]!;
-                var boxCount = (int)ViewData["AgainBoxCount"]!;
-            }
-            <div class="order-again">
-                @if (missing.Count > 0)
-                {
-                    <p class="order-again__why" id="order-again-why">@string.Join("; ", missing.Select(l => $"{l.Name} (cần {l.Wanted}, còn {l.Stock})")). Bạn vẫn có thể tự tạo hộp với các món còn lại.</p>
-                    <button type="button" class="btn btn--outline" disabled aria-describedby="order-again-why">Tạm chưa đặt lại được</button>
-                }
-                else if (boxCount > 0)
-                {
-                    <button type="button" class="btn btn--outline" popovertarget="order-again-replace">Đặt lại hộp này</button>
-                    <div class="confirm" id="order-again-replace" popover role="dialog" aria-labelledby="order-again-replace-title">
-                        <h2 class="confirm__title" id="order-again-replace-title">Thay hộp hiện tại?</h2>
-                        <p class="confirm__text">Hộp của bạn đang có @boxCount món. Đặt lại đơn @order.Number sẽ thay các món và kiểu đóng gói bằng của đơn này. Ngân sách và ngày giao của hộp hiện tại vẫn được giữ.</p>
-                        <div class="confirm__actions">
-                            <button type="button" class="btn btn--outline" popovertarget="order-again-replace" popovertargetaction="hide" autofocus>Giữ hộp của tôi</button>
-                            <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
-                                <input type="hidden" name="replace" value="true">
-                                <button type="submit" class="btn btn--primary">Thay hộp</button>
-                            </form>
-                        </div>
-                    </div>
+                    <p class="alert order-status__cancelled">@OrderLabels.Status(OrderStatus.Cancelled)</p>
                 }
                 else
                 {
-                    <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
-                        <button type="submit" class="btn btn--outline">Đặt lại hộp này</button>
-                    </form>
+                    <ol class="order-steps">
+                        @for (var i = 0; i < OrderPageModel.Steps.Count; i++)
+                        {
+                            <li class="order-steps__step@(i < current ? " order-steps__step--done" : i == current ? " order-steps__step--on" : "")" aria-current="@(i == current ? "step" : null)"><span class="order-steps__dot" aria-hidden="true">@(i < current ? "✓" : (i + 1).ToString())</span><span class="order-steps__label">@OrderPageModel.Steps[i].Label</span></li>
+                        }
+                    </ol>
+                    @if (sentence is not null)
+                    {
+                        <p class="order-status__text">@sentence</p>
+                    }
                 }
-            </div>
+                <p class="order-status__pay">@Text.Payment <strong>@Model.PaymentText</strong></p>
+            </section>
+
+            <section class="card order-card" aria-labelledby="items-title">
+                <h2 class="order-card__title" id="items-title">@Text.ItemsTitle</h2>
+                <ul class="order-lines">
+                    @foreach (var item in order.Items)
+                    {
+                        <li class="order-line">
+                            <img class="order-line__img" src="@Model.Images.GetValueOrDefault(item.ProductId)" alt="" width="508" height="508" loading="lazy">
+                            <span class="order-line__name">@item.Name</span>
+                            <span class="order-line__meta meta">@string.Format(Text.ItemFacts, item.Brand, item.WeightGrams, item.Origin, VnDate.Expiry(item.ExpiryDate))</span>
+                            <span class="order-line__price">
+                                @if (item.Quantity > 1)
+                                {
+                                    <span class="order-line__each">@item.Quantity × @Vnd.Format(item.UnitPriceVnd)</span>
+                                }
+                                <strong>@Vnd.Format(item.LineVnd)</strong>
+                            </span>
+                        </li>
+                    }
+                    <li class="order-line order-line--packaging"><span>@order.PackagingName</span><strong>@(order.PackagingFeeVnd == 0 ? Text.Free : Vnd.Format(order.PackagingFeeVnd))</strong></li>
+                </ul>
+            </section>
+        </div>
+
+        <aside class="order-column">
+            <section class="card order-card" aria-labelledby="delivery-title">
+                <h2 class="order-card__title" id="delivery-title">@Text.DeliveryTitle</h2>
+                <dl class="order-facts">
+                    <div><dt>@Text.Recipient</dt> <dd>@order.RecipientName, @OrderPageModel.Phone(order.RecipientPhone)</dd></div>
+                    <div><dt>@Text.Address</dt> <dd>@order.Street, @order.WardName</dd></div>
+                    <div>
+                        <dt>@Text.Day</dt>
+                        <dd>@Model.When@if (DeliveryCalendar.Applies(order)) {<a class="order-calendar" href="@SiteLinks.OrderCalendar(order.Token)" download><partial name="_Icon" model='"calendar"' />@Text.Calendar</a>}</dd>
+                    </div>
+                    @if (order.TrackingCode is { } tracking)
+                    {
+                        <div><dt>@Text.Tracking</dt> <dd>@tracking</dd></div>
+                    }
+                    @if (order.CardMessage is { } card)
+                    {
+                        <div><dt>@Text.CardMessage</dt> <dd class="order-card-message">@card</dd></div>
+                    }
+                    @if (order.HidePrices)
+                    {
+                        <div><dt>@Text.Wrapping</dt> <dd>@Text.HidePrices</dd></div>
+                    }
+                    @if (order.InvoiceRequested)
+                    {
+                        <div><dt>@Text.Invoice</dt> <dd>@order.InvoiceCompanyName, MST @order.InvoiceTaxCode, @order.InvoiceAddress</dd></div>
+                    }
+                </dl>
+            </section>
+
+            <section class="card order-card" aria-labelledby="money-title">
+                <h2 class="order-card__title" id="money-title">@Text.MoneyTitle</h2>
+                <dl class="order-sums">
+                    <div><dt>@Text.Goods</dt><dd>@Vnd.Format(order.GoodsVnd)</dd></div>
+                    <div><dt>@Text.Packaging</dt><dd>@(order.PackagingFeeVnd == 0 ? Text.Free : Vnd.Format(order.PackagingFeeVnd))</dd></div>
+                    @if (order.CouponCode is { } couponCode)
+                    {
+                        <div class="order-sums__discount"><dt>@string.Format(Text.Coupon, couponCode)</dt><dd>−@Vnd.Format(order.DiscountVnd)</dd></div>
+                    }
+                    <div><dt>@Text.DeliveryFee</dt><dd>@Vnd.Format(order.DeliveryFeeVnd)</dd></div>
+                    <div class="order-sums__total"><dt>@Text.Total</dt><dd>@Vnd.Format(order.TotalVnd)</dd></div>
+                </dl>
+                <p class="order-note">@Text.SamplePrices</p>
+            </section>
         </aside>
+    </div>
+
+    @* Wave 5: "Đặt lại hộp này" puts this order's items and packaging in the visitor's box. Short of an item today: off, and says
+       which. A box that already holds items: asks first ("Thay hộp hiện tại?"), as "Chọn hộp này" does. *@
+    @{
+        var missing = (IReadOnlyList<OrderAgainShort>)ViewData["AgainShort"]!;
+        var boxCount = (int)ViewData["AgainBoxCount"]!;
+    }
+    <div class="order-actions">
+        <a class="btn btn--primary" href="@SiteLinks.Builder.Href">@Text.NewBox</a>
+        @if (missing.Count > 0)
+        {
+            <p class="order-again__why" id="order-again-why">@string.Join("; ", missing.Select(l => string.Format(Text.AgainShort, l.Name, l.Wanted, l.Stock))). @Text.AgainShortEnd</p>
+            <button type="button" class="btn btn--outline" disabled aria-describedby="order-again-why">@Text.AgainOff</button>
+        }
+        else if (boxCount > 0)
+        {
+            <button type="button" class="order-link" popovertarget="order-again-replace">@Text.Again</button>
+            <div class="confirm" id="order-again-replace" popover role="dialog" aria-labelledby="order-again-replace-title">
+                <h2 class="confirm__title" id="order-again-replace-title">@Text.ReplaceTitle</h2>
+                <p class="confirm__text">@string.Format(Text.ReplaceText, boxCount, order.Number)</p>
+                <div class="confirm__actions">
+                    <button type="button" class="btn btn--outline" popovertarget="order-again-replace" popovertargetaction="hide" autofocus>@Text.ReplaceKeep</button>
+                    <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
+                        <input type="hidden" name="replace" value="true">
+                        <button type="submit" class="btn btn--primary">@Text.ReplaceYes</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <form method="post" action="@SiteLinks.OrderAgain(order.Token)" asp-antiforgery="true">
+                <button type="submit" class="order-link">@Text.Again</button>
+            </form>
+        }
     </div>
 </div>

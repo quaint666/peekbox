@@ -213,7 +213,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
             Assert.Equal(PaymentStatus.Failed, first.PaymentStatus);
             Assert.Equal(stock["tra-sen"] - 1, (await StockAsync())["tra-sen"]);   // the box is kept
             var failed = await visitor.PageAsync(location);
-            Assert.Contains("Chưa kết nối được ZaloPay. Đơn hàng", failed);
+            Assert.Contains("Chưa kết nối được ZaloPay. Đơn ", failed);
             Assert.Contains($"action=\"{location}/retry\"", failed);
 
             fake.OnCreate = attempt => new ZaloPayCreated(1, "ok", "https://pay.example/" + attempt);

@@ -24,7 +24,7 @@ public class OrderPagePolishTests(PeekboxFixture fixture)
 
         var page = await PageOfAsync(withCode);
 
-        Assert.Contains("Mã vận đơn:</dt> <dd>VN123456789</dd>", page);
+        Assert.Contains("Mã vận đơn</dt> <dd>VN123456789</dd>", page);
         Assert.DoesNotContain("Mã vận đơn", await PageOfAsync(without));
     }
 
