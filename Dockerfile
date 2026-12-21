@@ -13,7 +13,7 @@
 # output of "publish" and "bundle" ships: the final image holds no SDK, no Node and no source.
 #
 # Every base image is pinned by tag and digest (checked on 2026-11-20). Bump them on purpose, together: the runtime must
-# not be older than the EF packages in the csproj (10.0.15).
+# not be older than the EF packages in the csproj (10.0.16).
 FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS assets
 
 WORKDIR /build
