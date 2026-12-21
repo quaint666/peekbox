@@ -6,7 +6,7 @@ namespace Peekbox.Web.Services;
 
 // Reads the ready hampers and the occasion pages (F15). The money is worked out here from the current prices with
 // Pricing, as the visitor's own box is, so a hamper's total always matches what "Dùng hộp này" puts in the box.
-public sealed class ReadyHampers(PeekboxDbContext db)
+public sealed class ReadyHampers(PeekboxDbContext db, OccasionDates dates)
 {
     // The occasions in page order, for the links between the pages.
     public Task<List<OccasionLink>> OccasionsAsync(CancellationToken cancellationToken = default) =>
@@ -37,7 +37,7 @@ public sealed class ReadyHampers(PeekboxDbContext db)
 
         var cards = await CardsAsync(db.ReadyHampers.Where(h => h.Occasions.Any(o => o.Id == id)), cancellationToken);
         var groups = cards.GroupBy(c => c.BudgetVnd).Select(g => new BudgetGroup(g.Key, g.ToList())).ToList();
-        return new OccasionPage(occasion, groups);
+        return new OccasionPage(occasion, groups, dates.For(id));
     }
 
     // What the home page draws, in one read: the season's hampers (cheapest first) and the one hamper shown open, which
@@ -91,7 +91,8 @@ public sealed record OccasionSummary(int HamperCount, long LowestVnd, long Highe
     public string BudgetRange => $"{Vnd.Short(LowestVnd)} – {Vnd.Short(HighestVnd)}";
 }
 
-public sealed record OccasionPage(Occasion Occasion, IReadOnlyList<BudgetGroup> Groups);
+// Days: the next date of the occasion, shown under the title (Services/OccasionDates.cs).
+public sealed record OccasionPage(Occasion Occasion, IReadOnlyList<BudgetGroup> Groups, IReadOnlyList<OccasionDay> Days);
 
 public sealed record BudgetGroup(long BudgetVnd, IReadOnlyList<ReadyHamperCard> Hampers);
 

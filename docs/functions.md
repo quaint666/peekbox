@@ -25,7 +25,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F13 | Banner "you have an unfinished hamper": continue or start over. Built on the home page only: the builder already is the unfinished hamper, and its box has its own "Xóa hộp" | Home | S |
 | **Builder** | | | |
 | F14 | Set the budget (typed, or the seven quick amounts, 300.000đ to 10.000.000đ) and the delivery date | Builder | M |
-| F15 | Starter hampers per occasion; "use this hamper" fills the box, still checked for shelf life. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn"; its "Hộp gợi ý" strip was removed 2026-12-20) | Occasion pages | S |
+| F15 | The next date of the occasion and the days left under the title (the dates are in `content/data/occasion-dates.json`); starter hampers per occasion; "use this hamper" fills the box, still checked for shelf life. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn"; its "Hộp gợi ý" strip was removed 2026-12-20) | Occasion pages | S |
 | F16 | Item cards: photo, name, price, weight, origin, expiry, and why it cannot go in when it cannot | Builder | M |
 | F17 | Search items, ignoring accents and case, with suggestions grouped as items and categories | Builder | S |
 | F18 | Category tabs; filters by price range, brand and origin with counts; checkbox "only items in date for the delivery date" (on by default) with a message saying how many are hidden; a grid shows 24 items, "Xem thêm" 24 more (decision 2026-12-20) | Builder | M |

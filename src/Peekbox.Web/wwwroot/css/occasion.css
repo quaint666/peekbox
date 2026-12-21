@@ -43,6 +43,11 @@
     font-weight: 700;
 }
 .occ-hero__title { margin: 0; font-size: var(--text-hero-sm); line-height: 1.2; }
+/* The next date under the title (plain for now; mockup occ.mjs:22). It sits on the photo's shade like the title, so the text is
+   white and the dot is the occasion's second colour (--occ-line, the line under the hero), which reads on the dark shade in both themes. */
+.occasion__day { position: relative; margin: 0; padding-left: var(--space-5); font-size: var(--text-base); }
+.occasion__day::before { content: ""; position: absolute; left: var(--space-1); top: 0.45em; width: 10px; height: 10px; border-radius: 50%; background: var(--occ-line); }
+.occasion__left { display: block; font-size: var(--text-sm); }
 .occ-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .occ-hero__lead { flex: 1 1 420px; max-width: 640px; margin: 0; font-size: var(--text-base); line-height: 1.65; }
 .occ-hero__start { gap: var(--space-2); border-radius: 999px; }
@@ -189,7 +194,7 @@
 .occ-bloomy .icon { width: 16px; height: 16px; }
 
 @media (hover: hover) {
-    .occ-budgets__chip:not([aria-current='true']):hover { background: var(--occ-soft); }
+    .occ-budgets__chip:not([aria-current='true']):hover { background: var(--occ-line); }
     .hamper:hover .hamper__link { text-decoration: underline; }
     .hamper:hover .card-go { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
 }

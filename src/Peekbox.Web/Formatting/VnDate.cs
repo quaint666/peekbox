@@ -17,6 +17,14 @@ public static class VnDate
     // "T2" to "T7" and "CN": the short weekday on a day chip.
     public static string Weekday(DateOnly date) => date.DayOfWeek == DayOfWeek.Sunday ? "CN" : $"T{(int)date.DayOfWeek + 1}";
 
+    private static readonly string[] LongWeekdays = ["Chủ Nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
+
+    // "thứ Hai" to "thứ Bảy" and "Chủ Nhật": the weekday written out.
+    public static string LongWeekday(DateOnly date) => LongWeekdays[(int)date.DayOfWeek];
+
+    // "thứ Bảy 06/02/2027"
+    public static string DayWithWeekday(DateOnly date) => LongWeekday(date) + " " + Day(date);
+
     // 12/2027: the short expiry on an item card that is in date
     public static string Month(DateOnly date) => date.ToString("MM/yyyy", CultureInfo.InvariantCulture);
 
