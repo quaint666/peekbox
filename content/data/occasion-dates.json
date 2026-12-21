@@ -1,0 +1,16 @@
+{
+  "_note": "The next day of each occasion, shown under the title of its page. Tết and Trung thu follow the Vietnamese lunar calendar: their dates are typed here, each checked on a Vietnamese calendar (not computed: .NET's lunar calendar is China's and is a day off in some years, e.g. Tết 2030). To add a year: add one date to tet and to trung_thu, check it on a Vietnamese calendar, push. The year's name (Đinh Mùi) is worked out by the app. A test fails a year before a list runs out.",
+  "left": "Còn {0} ngày",
+  "today": "Hôm nay",
+  "tet_label": "Tết {0}",
+  "trung_thu_label": "Trung thu",
+  "every_year": [
+    {"occasion": "valentine",  "label": "Valentine",  "day": "14/02"},
+    {"occasion": "phu-nu",     "label": "8/3",        "day": "08/03"},
+    {"occasion": "phu-nu",     "label": "20/10",      "day": "20/10"},
+    {"occasion": "20-11",      "label": "20/11",      "day": "20/11"},
+    {"occasion": "giang-sinh", "label": "Giáng sinh", "day": "25/12"}
+  ],
+  "tet": ["2027-02-06", "2028-01-26", "2029-02-13", "2030-02-02", "2031-01-23"],
+  "trung_thu": ["2027-09-15", "2028-10-03", "2029-09-22", "2030-09-12", "2031-10-01"]
+}

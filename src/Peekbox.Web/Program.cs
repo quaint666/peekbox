@@ -42,6 +42,7 @@ builder.Host.UseDefaultServiceProvider(options =>
 // Page text from content/data/, read once at start; a missing or broken file stops the app.
 builder.Services.AddSingleton(HomeContent.Load(HomeContent.FilePath));
 builder.Services.AddSingleton(BuilderContent.Load(BuilderContent.FilePath));
+builder.Services.AddSingleton(OccasionDatesContent.Load(OccasionDatesContent.FilePath));
 builder.Services.AddSingleton(BlogPosts.Load(BlogPosts.FolderPath));
 builder.Services.AddSingleton(AboutContent.Load(AboutContent.FilePath));
 builder.Services.AddSingleton(LegalContent.Load(LegalContent.FolderPath));
@@ -49,6 +50,7 @@ builder.Services.AddSingleton(LegalContent.Load(LegalContent.FolderPath));
 // The clock is passed in (not read directly), so the tests can pick any day. See Services/BuilderLimits.cs.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BuilderLimits>();
+builder.Services.AddSingleton<OccasionDates>();
 builder.Services.AddScoped<HamperService>();
 builder.Services.AddScoped<ItemCatalog>();
 builder.Services.AddScoped<ReadyHampers>();

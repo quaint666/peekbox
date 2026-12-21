@@ -31,6 +31,11 @@
                 <div class="occ-frame__text">
                     <p class="occ-hero__chip">@occasion.Chip</p>
                     <h1 class="occ-hero__title">@occasion.Title</h1>
+                    @* The next date of the occasion and the days left (OccasionDates); two lines for 8/3 and 20/10. *@
+                    @foreach (var day in Model.Page.Days)
+                    {
+                        <p class="occasion__day"><strong>@day.Label: @VnDate.DayWithWeekday(day.Date)</strong> <span class="occasion__left">@day.Left</span></p>
+                    }
                 </div>
             </div>
             <div class="occ-intro">

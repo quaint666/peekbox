@@ -30,6 +30,27 @@ public class OccasionPageTests(PeekboxFixture fixture)
     private Task<Hamper> HamperAsync(string token) => fixture.WithDbAsync(db => db.Hampers.AsNoTracking()
         .Include(h => h.Items).ThenInclude(l => l.Product).SingleAsync(h => h.Token == token));
 
+    // The next date under the title (decision 2026-12-21). The real clock moves, so these check the shape, not a day count.
+    [Fact]
+    public async Task The_tet_page_shows_the_next_tet_with_its_weekday_and_the_days_left()
+    {
+        var html = await NewVisitor().PageAsync("/dip/tet");
+        Assert.Matches(@"occasion__day"">\s*<strong>Tết [^<:]+: (thứ [^<]+|Chủ Nhật) \d{2}/\d{2}/\d{4}</strong>", html);
+        Assert.Matches(@"occasion__left"">(Còn \d+ ngày|Hôm nay)</span>", html);
+    }
+
+    [Theory]
+    [InlineData("/dip/phu-nu", 2)]
+    [InlineData("/dip/giang-sinh", 1)]
+    [InlineData("/dip/valentine", 1)]
+    [InlineData("/dip/trung-thu", 1)]
+    [InlineData("/dip/20-11", 1)]
+    public async Task Each_occasion_page_has_one_date_line_per_day_it_celebrates(string path, int lines)
+    {
+        var html = await NewVisitor().PageAsync(path);
+        Assert.Equal(lines, Regex.Matches(html, "class=\"occasion__day\"").Count);
+    }
+
     [Theory]
     [InlineData("/dip/tet", "Hộp quà Tết", new[] { "300.000đ", "500.000đ", "800.000đ", "1 triệu", "2 triệu", "5 triệu", "10 triệu" })]
     [InlineData("/dip/20-11", "Hộp quà 20/11", new[] { "300.000đ", "500.000đ", "800.000đ", "1 triệu", "2 triệu" })]
