@@ -96,7 +96,7 @@ public sealed class BuilderLimits
     }
 
     // Step 1 needs a date: an empty one is Invalid, the same as a wrong one (decision 2026-12-19, so the server and the
-    // browser check agree). A hamper can still have no date when "Dùng hộp này" made it; that path does not come here.
+    // browser check agree). A hamper can still have no date when "Chọn hộp này" made it; that path does not come here.
     public DateProblem ParseDate(string? text, out DateOnly? date)
     {
         date = null;

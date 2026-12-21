@@ -20,7 +20,7 @@ public sealed record OccasionDatesContent(
     // The six occasion pages (ids in content/data/hampers.json). The lunar ones are fixed in code.
     public const string TetId = "tet";
     public const string TrungThuId = "trung-thu";
-    private static readonly string[] OccasionIds = [TetId, "valentine", "phu-nu", TrungThuId, "20-11", "giang-sinh"];
+    public static readonly string[] OccasionIds = [TetId, "valentine", "phu-nu", TrungThuId, "20-11", "giang-sinh"];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

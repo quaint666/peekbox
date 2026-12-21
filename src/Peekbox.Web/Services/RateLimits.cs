@@ -46,7 +46,7 @@ public sealed class RateLimits : IDisposable
     // True when this visitor may look up an order now; each call uses one.
     public bool TryTrack(HttpContext context) => Try(_track, context);
 
-    // True when this visitor may start another hamper now (a first "Lưu" or "Dùng hộp này" with no box of their own); each
+    // True when this visitor may start another hamper now (a first "Lưu" or "Chọn hộp này" with no box of their own); each
     // call uses one. Without it a script could add rows to the database as fast as it could send forms.
     public bool TryNewHamper(HttpContext context) => Try(_newHampers, context);
 

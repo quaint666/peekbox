@@ -1,0 +1,39 @@
+@using Peekbox.Web.Formatting
+@model HamperSlipModel
+@{
+    var card = Model.Control.Card;
+}
+@* The slip of one ready hamper: its name and for whom, every line with its price, weight, origin and expiry, the packaging
+   when it costs, the total, and the control that puts it in the box (F15). The money is the card's own Quote (Pricing); the
+   words come with the model, so any page can draw it. *@
+<div class="slip-shadow">
+    <div class="slip">
+        <h2 class="slip__title">@card.Name</h2>
+        <p class="slip__for">@card.ForWhom, @card.Packaging.Name.ToLowerInvariant()</p>
+        <ul class="slip__lines">
+            @foreach (var line in card.Lines)
+            {
+                <li class="slip__line">
+                    <span class="slip__name">@line.Name</span>
+                    <span class="slip__price num">@Vnd.Format(line.LineVnd)</span>
+                    <span class="slip__detail">@line.WeightGrams g, @line.Origin</span>
+                    <span class="slip__detail">@VnDate.Expiry(line.ExpiryDate)</span>
+                    @if (line.Quantity > 1)
+                    {
+                        <span class="slip__detail">@string.Format(Model.QuantityFormat, line.Quantity)</span>
+                    }
+                </li>
+            }
+            @if (card.Quote.PackagingVnd > 0)
+            {
+                <li class="slip__line">
+                    <span class="slip__name">@card.Packaging.Name</span>
+                    <span class="slip__price num">@Vnd.Format(card.Quote.PackagingVnd)</span>
+                </li>
+            }
+        </ul>
+        <p class="slip__total"><span>@Model.TotalLabel</span><span class="num">@Vnd.Format(card.Quote.TotalVnd)</span></p>
+        <partial name="_UseHamper" model="Model.Control" />
+    </div>
+</div>
+<partial name="_ReplaceHamper" model="Model.Control" />

@@ -102,7 +102,7 @@ public class BuilderItemsTests(PeekboxFixture fixture)
         Assert.DoesNotContain("item-filters", html);
     }
 
-    // A hamper with no date, as "Dùng hộp này" makes it: step 1 shows its budget and asks for the date, with no warning.
+    // A hamper with no date, as "Chọn hộp này" makes it: step 1 shows its budget and asks for the date, with no warning.
     [Fact]
     public async Task A_saved_budget_without_a_date_keeps_the_items_locked()
     {

@@ -8,7 +8,7 @@
 {
     <div class="confirm" id="@Anchors.HamperReplace(card.Slug)" popover role="dialog" aria-labelledby="@Anchors.HamperReplace(card.Slug)-ten">
         <h2 class="confirm__title" id="@Anchors.HamperReplace(card.Slug)-ten">Thay hộp hiện tại?</h2>
-        <p class="confirm__text">Hộp của bạn đang có @box.Count món. Dùng <strong>@card.Name</strong> sẽ thay các món và kiểu đóng gói bằng của hộp này.</p>
+        <p class="confirm__text">Hộp của bạn đang có @box.Count món. Chọn <strong>@card.Name</strong> sẽ thay các món và kiểu đóng gói bằng của hộp này.</p>
         <p class="confirm__text">
             @if (card.BudgetAfterUse(box.BudgetVnd) is var after && after != box.BudgetVnd)
             {

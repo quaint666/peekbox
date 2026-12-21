@@ -28,7 +28,7 @@ public sealed class SiteIndex(PeekboxDbContext db, BlogPosts blog)
             SiteLinks.HomePath, SiteLinks.BuilderPath, SiteLinks.AboutPath, SiteLinks.LegalPath, SiteLinks.BlogPath,
         };
         addresses.AddRange(blog.All.Select(post => SiteLinks.BlogPost(post.Slug)));
-        addresses.AddRange((await db.Occasions.AsNoTracking().OrderBy(o => o.SortOrder).Select(o => o.Id).ToListAsync(cancellationToken)).Select(SiteLinks.Occasion));
+        addresses.AddRange((await db.Occasions.AsNoTracking().OrderBy(o => o.SortOrder).Select(o => o.Id).ToListAsync(cancellationToken)).Select(id => SiteLinks.Occasion(id)));
         addresses.AddRange((await db.ReadyHampers.AsNoTracking().OrderBy(h => h.Slug).Select(h => h.Slug).ToListAsync(cancellationToken)).Select(slug => SiteLinks.Hamper(slug)));
         addresses.AddRange((await db.Products.AsNoTracking().OrderBy(p => p.Slug).Select(p => p.Slug).ToListAsync(cancellationToken)).Select(SiteLinks.Item));
 

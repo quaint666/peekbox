@@ -5,6 +5,7 @@
 // it sends the add forms in the background so the page does not jump.
 
 import { markBusy } from './lib/busy.js';
+import { updateEdges, wireEdges } from './lib/edges.js';
 import { fetchPage } from './lib/page.js';
 import { wireRows, type RowPosition } from './lib/rows.js';
 import { wireSuggestions } from './lib/suggest.js';
@@ -754,30 +755,8 @@ document.addEventListener('keydown', (event) => {
 });
 
 // ---- Edges (2026-12-20) ----
-// A list that scrolls fades only at an edge where more is hidden: the phone's chip row at its sides, the lines of "Hộp của
-// bạn" at the top and the bottom. The CSS draws the fade from .has-more-start / .has-more-end.
-function updateEdge(element: HTMLElement): void {
-  const sideways = element.scrollWidth > element.clientWidth + 1;
-  const start = sideways ? element.scrollLeft : element.scrollTop;
-  const room = sideways ? element.scrollWidth - element.clientWidth : element.scrollHeight - element.clientHeight;
-  element.classList.toggle('has-more-start', start > 1);
-  element.classList.toggle('has-more-end', room - start > 1);
-}
-
-function updateEdges(): void {
-  for (const element of document.querySelectorAll<HTMLElement>('[data-edges]')) {
-    updateEdge(element);
-  }
-}
-
-// Scroll events do not bubble: caught on the way down, for lists swapped in later too.
-document.addEventListener('scroll', (event) => {
-  if (event.target instanceof HTMLElement && event.target.matches('[data-edges]')) {
-    updateEdge(event.target);
-  }
-}, { capture: true, passive: true });
-window.addEventListener('resize', updateEdges);
-updateEdges();
+// The fade at the edges of a list that scrolls is in lib/edges.ts (the occasion page's budget row uses it too).
+wireEdges();
 
 // ---- The chip row's nudge ----
 // The first time the phone shows the chip row, it slides 64 px to the left and back once, so the buyer sees it scrolls.

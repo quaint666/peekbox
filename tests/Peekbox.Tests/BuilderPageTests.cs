@@ -77,7 +77,7 @@ public class BuilderPageTests(PeekboxFixture fixture)
         Assert.Contains("<input class=\"start__input\" id=\"budget\" name=\"budget\" inputmode=\"numeric\" autocomplete=\"off\" aria-describedby=\"budget-error\" value=\"\">", form);
         Assert.Contains("<input class=\"start__input\" id=\"delivery-date\" name=\"deliveryDate\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"10\" placeholder=\"ngày/tháng/năm\" aria-describedby=\"date-error\" value=\"\">", form);
         Assert.Contains("<label class=\"start__label\" for=\"budget\">Ngân sách</label>", form);
-        Assert.DoesNotContain("autofocus", form);   // only after "Dùng hộp này" with no date
+        Assert.DoesNotContain("autofocus", form);   // only after "Chọn hộp này" with no date
         Assert.Contains("<label class=\"start__label\" for=\"delivery-date\">Ngày giao</label>", form);
     }
 
@@ -112,7 +112,7 @@ public class BuilderPageTests(PeekboxFixture fixture)
         var html = await new Visitor(fixture.Client()).PageAsync(path);
 
         Assert.DoesNotContain("Bạn tặng ai?", html);
-        Assert.DoesNotContain("Dùng hộp này", html);
+        Assert.DoesNotContain("Chọn hộp này", html);
         Assert.DoesNotContain("<dialog", html);
     }
 }

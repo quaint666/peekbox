@@ -1,0 +1,20 @@
+{
+  "_note": "The text of the occasion pages (/dip/{id}) that is not in the database. The short line of each occasion is in leads (Christmas has none: its page says only how many hampers there are). {0} in count is the number of hampers of the occasion; {0} in quantity is the amount of one item. The long lead in the database is kept for the share tags.",
+  "budget_title": "Ngân sách",
+  "all": "Tất cả",
+  "total": "Tổng tiền cả hộp",
+  "close": "Đóng",
+  "dialog_label": "Chi tiết hộp quà",
+  "count": "{0} hộp có sẵn, giá gồm cả hộp và thuế. Bạn giữ nguyên hoặc đổi món tùy ý.",
+  "start": "Tự tạo hộp từ đầu",
+  "quantity": "Số lượng: {0}",
+  "bloomy_title": "Tặng kèm hoa?",
+  "bloomy_text": "Bloomy là tiệm hoa cùng nhóm với Peekbox. Hoa được đặt và giao riêng trên trang của Bloomy.",
+  "leads": {
+    "tet": "Hộp biếu gia đình, đồng nghiệp và đối tác.",
+    "valentine": "Hộp quà ngọt cho người thương.",
+    "phu-nu": "Hộp quà cho mẹ, vợ, bạn gái và đồng nghiệp nữ, dùng cho cả 8/3 và 20/10.",
+    "trung-thu": "Bánh, trà và món nhâm nhi cho cả nhà.",
+    "20-11": "Hộp gọn để tri ân thầy cô, dễ chia theo quỹ lớp."
+  }
+}

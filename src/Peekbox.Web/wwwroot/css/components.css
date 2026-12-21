@@ -349,23 +349,6 @@ select.input {
   .breadcrumb a:hover { color: var(--color-text); text-decoration: underline; }
 }
 
-/* A small disc with an arrow in the corner of a card's photo: it says "opens", also where there is no hover. The card's
-   own hover fills it (occasion.css, builder.css). */
-.card-go {
-    position: absolute;
-    right: var(--space-3);
-    bottom: var(--space-3);
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
-    background: var(--color-surface);
-    color: var(--color-text);
-}
-.card-go .icon { width: 18px; height: 18px; }
-
 /* The season banner (F05), on the home page and the builder: a soft tint of the season's colour with its ink (the same pair
    as the chips and tags on the occasion pages), not a solid block. The modifier is the occasion's accent key. */
 .season-banner--tet { --banner-bg: var(--occasion-soft-tet); --banner-ink: var(--occasion-ink-tet); }
@@ -388,7 +371,7 @@ select.input {
    is pressed. Only the links trigger it, as the hover looks do, so a card never looks pressed where it is not a link. */
 @media (hover: none) and (prefers-reduced-motion: no-preference) {
   .item-card:has(.item-card__photo:active, .item-card__link:active),
-  .hamper:has(a:active),
+  .occ-card:active,
   .hp-rel__link:active,
   .blog-card:active,
   .post-more__link:active {
@@ -404,20 +387,20 @@ select.input {
 @keyframes photo-in { from { opacity: 0; } }
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hamper, .blog-card, .occasion, .hp-rel__link { transition: transform var(--motion-card) ease-out; }
-  .hamper:hover, .blog-card:hover, .occasion:hover, .hp-rel__link:hover { transform: translateY(var(--card-lift)); }
-  .hamper__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { transition: transform var(--motion-card) ease-out; }
-  .hamper:hover .hamper__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img, .hp-rel__link:hover .hp-rel__photo { transform: scale(var(--card-zoom)); }
+  .occ-card, .blog-card, .occasion, .hp-rel__link { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover, .blog-card:hover, .occasion:hover, .hp-rel__link:hover { transform: translateY(var(--card-lift)); }
+  .occ-card__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover .occ-card__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img, .hp-rel__link:hover .hp-rel__photo { transform: scale(var(--card-zoom)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hamper__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { animation: photo-in var(--motion-photo) ease-out; }
-  .hamper:nth-child(-n+4), .blog-list__item:nth-child(-n+4) .blog-card, .occasions__item:nth-child(-n+4) .occasion {
+  .occ-card__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { animation: photo-in var(--motion-photo) ease-out; }
+  .occ-grid li:nth-child(-n+4) .occ-card, .blog-list__item:nth-child(-n+4) .blog-card, .occasions__item:nth-child(-n+4) .occasion {
     animation: card-in var(--motion-enter) ease-out backwards;
     animation-delay: calc(var(--i, 0) * var(--motion-stagger));
   }
-  .hamper:nth-child(2), .blog-list__item:nth-child(2), .occasions__item:nth-child(2) { --i: 1; }
-  .hamper:nth-child(3), .blog-list__item:nth-child(3), .occasions__item:nth-child(3) { --i: 2; }
-  .hamper:nth-child(4), .blog-list__item:nth-child(4), .occasions__item:nth-child(4) { --i: 3; }
+  .occ-grid li:nth-child(2), .blog-list__item:nth-child(2), .occasions__item:nth-child(2) { --i: 1; }
+  .occ-grid li:nth-child(3), .blog-list__item:nth-child(3), .occasions__item:nth-child(3) { --i: 2; }
+  .occ-grid li:nth-child(4), .blog-list__item:nth-child(4), .occasions__item:nth-child(4) { --i: 3; }
 }
 
 /* F06 and F07: the floating contact button and "Lên đầu trang" (Views/Shared/_FloatingButtons.cshtml), bottom right of every

@@ -3,6 +3,7 @@
 @model OccasionViewModel
 @{
     var occasion = Model.Page.Occasion;
+    var texts = Model.Texts;
     ViewData["Title"] = occasion.Title;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(occasion.Name));
     ViewData["FullWidth"] = true;
@@ -20,99 +21,56 @@
     <script type="module" src="~/js/occasion.js" asp-append-version="true"></script>
 }
 
-@* An occasion page (F15; mockups 13 to 15, states 31 and 32). The colours come from the accent key (occasion.css). *@
+@* An occasion page (F15; round 2 mockup, option B). The colours come from the accent key (occasion.css). The budget buttons and
+   the cards are links the server answers; occasion.ts swaps #occ-pick in place. *@
 <div class="occ occ--@occasion.Accent">
-    @* The photo in a frame with the chip and the title on it, then the paragraph and the button below. The photo carries the accent as a light tint and a short soft shade under the title; the paragraph is never on the photo. *@
-    <section class="occ-hero">
-        <div class="container occ-hero__inner">
-            <div class="occ-frame">
-                <img class="occ-hero__photo" src="@occasion.ImagePath" alt="" width="1264" height="848">
-                <span class="occ-frame__shade" aria-hidden="true"></span>
-                <div class="occ-frame__text">
-                    <p class="occ-hero__chip">@occasion.Chip</p>
-                    <h1 class="occ-hero__title">@occasion.Title</h1>
-                    @* The next date of the occasion and the days left (OccasionDates); two lines for 8/3 and 20/10. *@
-                    @foreach (var day in Model.Page.Days)
-                    {
-                        <p class="occasion__day"><strong>@day.Label: @VnDate.DayWithWeekday(day.Date)</strong> <span class="occasion__left">@day.Left</span></p>
-                    }
-                </div>
-            </div>
-            <div class="occ-intro">
-                <p class="occ-hero__lead">@occasion.Lead</p>
-                <a class="btn btn--primary btn--lg occ-hero__start" href="@SiteLinks.Builder.Href">Tự tạo hộp từ đầu<partial name="_Icon" model='"arrow"' /></a>
-            </div>
-        </div>
-    </section>
-
-    <nav class="occ-budgets" aria-label="Ngân sách">
-        <div class="container occ-budgets__inner">
-            <span class="occ-budgets__label">Ngân sách:</span>
-            @* The chips scroll sideways on a phone; occasion.ts marks the one whose row is in view (aria-current). *@
-            <div class="occ-budgets__list" data-budget-list>
-                @foreach (var group in Model.Page.Groups)
+    <div class="container wide">
+        <section class="occ-hero">
+            <div class="occ-hero__text">
+                <h1 class="occ-hero__title">@occasion.Title</h1>
+                @* The next date of the occasion and the days left (OccasionDates); two lines for 8/3 and 20/10. *@
+                @foreach (var day in Model.Page.Days)
                 {
-                    <a class="occ-budgets__chip" href="@Anchors.Link(Anchors.Budget(group.BudgetVnd))">@Vnd.Short(group.BudgetVnd)</a>
+                    <p class="occasion__day"><strong>@day.Label: @VnDate.DayWithWeekday(day.Date)</strong> <span class="occasion__left">@day.Left</span></p>
+                }
+                <p class="occ-hero__lead">@Model.Lead</p>
+                <a class="btn btn--lg occ-hero__start" href="@SiteLinks.Builder.Href">@texts.Start<partial name="_Icon" model='"arrow"' /></a>
+            </div>
+            <img class="occ-hero__photo" src="@occasion.ImagePath" alt="" width="1264" height="848">
+        </section>
+
+        <div class="occ-budget">
+            <h2 class="occ-budget__title" id="occ-budget-title">@texts.BudgetTitle</h2>
+            <div class="occ-budget__row" role="group" aria-labelledby="occ-budget-title" data-edges>
+                <a class="occ-budget__link" href="@SiteLinks.Occasion(occasion.Id)" aria-current="@(Model.Tier == 0 ? "true" : null)">@texts.All</a>
+                @foreach (var tier in Model.Tiers)
+                {
+                    <a class="occ-budget__link" href="@SiteLinks.Occasion(occasion.Id, tier)" aria-current="@(Model.Tier == tier ? "true" : null)">@Vnd.Short(tier)</a>
                 }
             </div>
         </div>
-    </nav>
 
-    <div class="container occ-list">
-        <h2 class="occ-list__title">Hộp Peekbox chọn sẵn</h2>
-        <p class="occ-list__text">Tổng của mỗi hộp đã gồm đóng gói và không vượt mức ngân sách. "Dùng hộp này" cho các món vào hộp của bạn để sửa tiếp.</p>
+        <div class="occ-pick" id="occ-pick">
+            <partial name="_HamperGrid" model="Model" />
+            <div class="occ-slipbox" id="occ-slip">
+                <partial name="_HamperSlip" model='new HamperSlipModel(new UseHamperControl(Model.Selected, occasion.Id, Model.Box, "slip"), texts.Total, texts.Quantity)' />
+            </div>
+        </div>
 
-        @foreach (var group in Model.Page.Groups)
+        @if (occasion.BloomyLink is { } bloomy)
         {
-            var headingId = Anchors.Budget(group.BudgetVnd) + "-ten";
-            <section class="occ-tier" id="@Anchors.Budget(group.BudgetVnd)" aria-labelledby="@headingId" data-row>
-                <div class="occ-tier__head">
-                    <h3 class="occ-tier__title" id="@headingId"><span class="occ-tier__mark" aria-hidden="true"></span><span class="occ-tier__label">Ngân sách @Vnd.Format(group.BudgetVnd) <span class="occ-tier__count">@group.Hampers.Count hộp</span></span></h3>
-                    @* Shown by occasion.ts; without a script the row still scrolls by swipe, wheel and scrollbar. *@
-                    <div class="row-buttons" hidden>
-                        <button type="button" class="icon-btn row-buttons__btn" data-row-prev aria-label="Hộp trước"><partial name="_Icon" model='"arrow-left"' /></button>
-                        <button type="button" class="icon-btn row-buttons__btn" data-row-next aria-label="Hộp sau"><partial name="_Icon" model='"arrow"' /></button>
-                    </div>
+            <section class="occ-bloomy" aria-labelledby="occ-bloomy-title">
+                <div>
+                    <h2 class="occ-bloomy__title" id="occ-bloomy-title">@texts.BloomyTitle</h2>
+                    <p class="occ-bloomy__text">@texts.BloomyText</p>
                 </div>
-                <ul class="occ-row" data-row-track tabindex="0" aria-label="Hộp ngân sách @Vnd.Format(group.BudgetVnd)">
-                    @for (var i = 0; i < group.Hampers.Count; i++)
-                    {
-                        var card = group.Hampers[i];
-                        var earliest = card.EarliestExpiry;
-                        <li class="hamper" id="@Anchors.HamperCard(card.Slug)" aria-label="@card.Name, @(i + 1) / @group.Hampers.Count">
-                            @* The whole card opens the hamper's page: the name is the one link and stretches over the card (occasion.css); the buttons sit above it. *@
-                            <div class="hamper__media">
-                                <img class="hamper__photo" src="@card.ImagePath" alt="" width="570" height="380" loading="lazy">
-                                <span class="card-go" aria-hidden="true"><partial name="_Icon" model='"arrow"' /></span>
-                            </div>
-                            <div class="hamper__body">
-                                <span class="hamper__who">@card.ForWhom</span>
-                                <h4 class="hamper__name"><a class="hamper__link" href="@SiteLinks.Hamper(card.Slug, occasion.Id)">@card.Name</a></h4>
-                                <p class="meta">@card.Count món · @card.Packaging.Name</p>
-                                <p class="hamper__items">@string.Join(", ", card.Lines.Select(l => l.Quantity > 1 ? $"{l.Name} × {l.Quantity}" : l.Name))</p>
-                                <p class="hamper__expiry">@(earliest is { ExpiryDate: { } date } ? $"Hạn sớm nhất: {VnDate.Month(date)} ({earliest.Name})" : VnDate.NoExpiry)</p>
-                                <p class="hamper__total"><span>Tổng (đã gồm thuế)</span><strong>@Vnd.Format(card.Quote.TotalVnd)</strong></p>
-                                <partial name="_UseHamper" model='new UseHamperControl(card, occasion.Id, Model.Box, "card")' />
-                            </div>
-
-                            <partial name="_ReplaceHamper" model='new UseHamperControl(card, occasion.Id, Model.Box, "ask")' />
-                        </li>
-                    }
-                </ul>
+                <a class="btn btn--outline" href="@SiteLinks.Bloomy" rel="noopener">@bloomy<partial name="_Icon" model='"external"' /></a>
             </section>
         }
     </div>
 
-    @if (occasion.BloomyLink is { } bloomy)
-    {
-        <section class="container occ-bloomy" aria-labelledby="bloomy-ten">
-            <div class="occ-bloomy__card">
-                <div>
-                    <h2 class="occ-bloomy__title" id="bloomy-ten">Tặng kèm hoa?</h2>
-                    <p class="occ-bloomy__text">Bloomy là tiệm hoa cùng nhóm làm ra Peekbox. Hoa được đặt và giao riêng trên trang của Bloomy.</p>
-                </div>
-                <a class="btn btn--outline" href="@SiteLinks.Bloomy" rel="noopener">@bloomy<partial name="_Icon" model='"external"' /></a>
-            </div>
-        </section>
-    }
+    @* On a phone a click on a card opens its slip here (occasion.ts); the close text is the page's. *@
+    <dialog class="occ-dialog" id="occ-dialog" aria-label="@texts.DialogLabel">
+        <button type="button" class="btn btn--outline occ-dialog__close" data-close>@texts.Close</button>
+    </dialog>
 </div>

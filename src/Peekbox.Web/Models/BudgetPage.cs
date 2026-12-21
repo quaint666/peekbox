@@ -34,7 +34,7 @@ public sealed record BudgetPage
 
     public DateOnly Latest { get; init; }
 
-    // Set once, after "Dùng hộp này" with no delivery date saved yet: says what was put in the box.
+    // Set once, after "Chọn hộp này" with no delivery date saved yet: says what was put in the box.
     public UsedHamper? UsedHamper { get; init; }
 
     // The occasion whose page "Hoặc chọn một hộp có sẵn" opens: the season banner's, else home.json's season_occasion.

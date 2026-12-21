@@ -7,7 +7,7 @@ Peekbox
 ├── Trang chủ ................................ /
 ├── Hộp quà theo dịp ......................... /dip/{id} (tet, valentine, phu-nu, trung-thu, 20-11, giang-sinh)
 │   ├── Một hộp (photo, every item, total) ... /hop/{slug}
-│   └── "Dùng hộp này" fills the box and opens /builder
+│   └── "Chọn hộp này" fills the box and opens /builder
 ├── Tạo hộp quà (ngân sách, ngày giao) ...... /builder
 │   ├── Chọn món ............................. /builder/chon-mon
 │   ├── Món (item detail) .................... /items/{slug}
@@ -48,7 +48,7 @@ For search engines (not pages): `/robots.txt` allows everything and names the si
 
 **Menus.** Header: Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng, plus cart and theme. "Dịp" has no page of its own: it goes to `/#cho-tung-dip` (the six cards on the home page), and a menu under it opens on hover or keyboard focus with the six occasion pages (on a phone they are listed under it). On a phone the same links open as a column under the header from the menu button (mockup state 21). Footer: Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng, the six occasions, and Điều khoản · Chính sách bảo mật in one small line at the bottom. The terms and the privacy link jump to a text on `/legal` (`/legal#dieu-khoan`, `/legal#bao-mat`). "Cam kết" is not a menu item or a footer link: the commitments are a part of the About page (`/about#cam-ket`, linked from the home page's "Xem cam kết" button). The header shows its links in a row from 1100 px wide; below that they are in the menu. In the admin, the sidebar ends with an account chip with the logout button; on a phone it is an initials button that opens a small menu (mockup state 23).
 
-**Occasion path.** Home (occasion card) → Occasion page → (a hamper's page) → "Dùng hộp này" → Builder, then the main path. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn").
+**Occasion path.** Home (occasion card) → Occasion page → (a hamper's page) → "Chọn hộp này" → Builder, then the main path. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn").
 
 **Main customer path.** Home → Builder → (Item) → Review → Cart → Checkout → Confirmation. There are back links at every step.
 
@@ -66,6 +66,6 @@ Every customer page but the home page, the builder's three steps (`/builder`, in
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |
 | `/legal` | Trang chủ › Điều khoản và bảo mật |
-| `/dip/{id}` | Trang chủ › the occasion |
+| `/dip/{id}` (`?ngan-sach={budget}` shows one budget, `?hop={slug}` opens one hamper's slip) | Trang chủ › the occasion |
 | `/hop/{slug}` | Trang chủ › the occasion › the hamper |
 | `/items/{slug}` | Trang chủ › Tạo hộp quà › the item's category (`/builder/chon-mon?category=`) › the item |
