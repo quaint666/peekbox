@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -17,60 +15,6 @@ public class PackagingReviewTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
 
-    private sealed class Visitor(HttpClient client, string? hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string? HamperToken => hamperToken;
-
-        public Task<HttpResponseMessage> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
-
-        // Reads a page (and its anti-forgery token); the text comes back decoded, with runs of spaces made one.
-        public async Task<string> PageAsync(string path)
-        {
-            var response = await GetAsync(path);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var raw = await response.Content.ReadAsStringAsync();
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            return raw;
-        }
-
-        public async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string> fields, bool withToken = true)
-        {
-            if (_formToken.Length == 0)
-            {
-                await PageAsync("/builder/chon-mon");
-            }
-
-            if (withToken)
-            {
-                fields["__RequestVerificationToken"] = _formToken;
-            }
-
-            return await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) });
-        }
-
-        public Task<HttpResponseMessage> AddAsync(string slug, int quantity) =>
-            PostAsync("/builder/quantity", new() { ["slug"] = slug, ["quantity"] = quantity.ToString(CultureInfo.InvariantCulture) });
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            var cookies = new[] { hamperToken is null ? "" : $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0).ToList();
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            return client.SendAsync(request);
-        }
-    }
-
     private async Task<Visitor> VisitorAsync(params (string Slug, int Quantity)[] lines)
     {
         var token = Guid.NewGuid().ToString("N");
@@ -82,7 +26,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         var visitor = new Visitor(fixture.Client(), token);
         foreach (var (slug, quantity) in lines)
         {
-            await visitor.AddAsync(slug, quantity);
+            await visitor.SetQuantityAsync("/builder/quantity", slug, quantity);
         }
 
         return visitor;
@@ -98,7 +42,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     [Fact]
     public async Task With_an_item_in_the_box_packaging_opens_with_kraft_chosen_and_continue_is_on()
     {
-        var html = Text(await (await VisitorAsync(("tra-sen", 1))).PageAsync("/builder/chon-mon"));
+        var html = Text(await (await VisitorAsync(("tra-sen", 1))).RawPageAsync("/builder/chon-mon"));
 
         Assert.DoesNotContain("id=\"packaging-lock\"", html);
         Assert.Contains("<form id=\"dong-goi-form\" method=\"post\" action=\"/builder/packaging\">", html);
@@ -122,7 +66,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/builder/chon-mon#dong-goi", response.Headers.Location?.OriginalString);
         Assert.Equal("hard-bow", await PackagingOfAsync(visitor));
-        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
+        var html = Text(await visitor.RawPageAsync("/builder/chon-mon"));
         Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
         var panel = Panel(html);
         Assert.Contains("Cách gói quà: <strong>Hộp cứng có nơ</strong>", panel);
@@ -145,7 +89,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_packaging_that_does_not_fit_in_the_budget_is_off_and_says_how_far_over()
     {
-        var html = Text(await (await VisitorAsync(("tra-sen", 2), ("mut-gung", 1))).PageAsync("/builder/chon-mon"));
+        var html = Text(await (await VisitorAsync(("tra-sen", 2), ("mut-gung", 1))).RawPageAsync("/builder/chon-mon"));
 
         Assert.Contains("<label class=\"packaging-option packaging-option--off\" for=\"dong-goi-rattan\">", html);
         Assert.Contains("value=\"rattan\" disabled=\"disabled\" aria-describedby=\"dong-goi-rattan-vuot\">", html);
@@ -185,7 +129,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
         await SetBudgetAsync(visitor, 380_000);   // 360.000 + 40.000 = 400.000: 20.000 over
 
-        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
+        var html = Text(await visitor.RawPageAsync("/builder/chon-mon"));
         Assert.Contains("value=\"kraft\">", html);   // cheaper: on
         Assert.Contains("value=\"hard-bow\" checked=\"checked\">", html);
         Assert.Contains("<span class=\"packaging-option__over\" id=\"dong-goi-rattan-vuot\">Vượt ngân sách 50.000đ</span>", html);
@@ -196,7 +140,7 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         Assert.Equal("kraft", await PackagingOfAsync(visitor));
 
         // Now kraft is saved, the hard box (380.000 − 360.000 = 20.000 left) is off too.
-        var after = Text(await visitor.PageAsync("/builder/chon-mon"));
+        var after = Text(await visitor.RawPageAsync("/builder/chon-mon"));
         Assert.Contains("<span class=\"packaging-option__over\" id=\"dong-goi-hard-bow-vuot\">Vượt ngân sách 20.000đ</span>", after);
         await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
         Assert.Equal("kraft", await PackagingOfAsync(visitor));
@@ -211,12 +155,12 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
         Assert.Equal("rattan", await PackagingOfAsync(visitor));
 
-        await visitor.AddAsync("mut-gung", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "mut-gung", 1);
         Assert.Equal([("tra-sen", 2)], await LinesOfAsync(visitor));
 
-        var html = Text(await visitor.PageAsync("/builder/chon-mon"));
+        var html = Text(await visitor.RawPageAsync("/builder/chon-mon"));
         Assert.Contains("id=\"mon-mut-gung-vi-sao\">Vượt ngân sách 20.000đ</p>", html);
-        var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
+        var fit = Text(await visitor.RawPageAsync("/builder/chon-mon?fit=true"));
         Assert.Contains("Còn <strong>70.000đ</strong> để chọn thêm món", Panel(fit));
         Assert.DoesNotContain("id=\"mon-mut-gung\"", fit);
     }
@@ -230,10 +174,10 @@ public class PackagingReviewTests(PeekboxFixture fixture)
         await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "rattan" });
         Assert.Equal("rattan", await PackagingOfAsync(visitor));
 
-        await visitor.AddAsync("tra-sen", 0);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 0);
 
         Assert.Null(await PackagingOfAsync(visitor));
-        var fit = Text(await visitor.PageAsync("/builder/chon-mon?fit=true"));
+        var fit = Text(await visitor.RawPageAsync("/builder/chon-mon?fit=true"));
         Assert.Contains("Còn <strong>500.000đ</strong> để chọn thêm món", Panel(fit));
         Assert.Contains("id=\"packaging-lock\"", fit);
     }
@@ -267,12 +211,12 @@ public class PackagingReviewTests(PeekboxFixture fixture)
     public async Task Every_state_is_well_formed()
     {
         var visitor = await VisitorAsync(("tra-sen", 2), ("mut-gung", 1));
-        BuilderItemsTests.AssertWellFormed("builder with packaging", await visitor.PageAsync("/builder/chon-mon"));
-        BuilderItemsTests.AssertWellFormed("review", await visitor.PageAsync("/builder/review"));
+        BuilderItemsTests.AssertWellFormed("builder with packaging", await visitor.RawPageAsync("/builder/chon-mon"));
+        BuilderItemsTests.AssertWellFormed("review", await visitor.RawPageAsync("/builder/review"));
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.DeliveryDate, new DateOnly(2027, 3, 28))));
-        BuilderItemsTests.AssertWellFormed("review, blocked", await visitor.PageAsync("/builder/review"));
+        BuilderItemsTests.AssertWellFormed("review, blocked", await visitor.RawPageAsync("/builder/review"));
         var empty = await VisitorAsync();
-        BuilderItemsTests.AssertWellFormed("review, empty", await empty.PageAsync("/builder/review"));
+        BuilderItemsTests.AssertWellFormed("review, empty", await empty.RawPageAsync("/builder/review"));
     }
 }

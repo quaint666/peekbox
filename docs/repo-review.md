@@ -114,6 +114,15 @@ start, a restore that has been run.
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` or disabled compositing the web process crashed on a view transition (the site was
   fine). Move the pointer with WebDriver actions. Read the same computed value in all three (the transform of a card, the
   `background-size` of a header link 80 ms and 580 ms after the pointer arrives).
+- **One container for all three engines (from 2026-12-21, on Linux Mint 27 / Ubuntu 26.04).** The image
+  `mcr.microsoft.com/playwright:v1.66.0-resolute` holds Chromium, Firefox and WebKit (`/ms-playwright`) but not the `playwright`
+  npm package: install `playwright@1.66.0` in a scratch folder and mount it. Run `docker run --rm --network host --ipc=host`, one
+  container per engine in parallel (the whole sweep took about 6 minutes). Serve the published build on http and on
+  `https://localhost` (a dev certificate through `Kestrel__Certificates__Default__Path`): every cookie is a Secure `__Host-` cookie
+  and WebKit drops one over http. The context needs `ignoreHTTPSErrors: true`. No Xvfb, no WebKitWebDriver, no sudo. Playwright's
+  WebKit is its own build, not Safari. Make the box over HTTP with the context's own request object, so the cookie lives in the
+  browser. A visually hidden radio or a closed phone sheet cannot be clicked: click the label, and open the sheet first. Check the
+  harness itself: run it on the code from before a fix and see it report the difference (it did for the 860 px finding).
 - Support claims come from data: `npm pack web-features` (the package behind Baseline) has the status and the first
   version of every feature; look the feature up, do not recall it.
 - Headless Chromium has no hover device, so every `:hover` rule is silently off in a screenshot: start it with
@@ -218,7 +227,8 @@ in brackets. Score 8/10: the base was sound, and the defects were in what a hand
   available" about 2027-07 (web-features 3.47.0), and the confirm popovers, panels and the toast depend on it with no
   fallback. The floor was Chrome 116, Firefox 125 and Safari 17 (iOS raised to 18.3 on 2026-11-30). `:has()`, `color-mix()`, `text-wrap: balance`,
   `AbortSignal.any` and `AbortSignal.timeout` are widely available; `position-area` and `scroll-marker-group` are behind
-  `@supports`; cross-document view transitions are not in Firefox and are not used.
+  `@supports`; cross-document view transitions are used (`base.css`) and are in Chrome 126, Safari 18.2 and Firefox 162 (web-features
+  3.51.0, checked 2026-12-21), so a browser below those simply changes page. (This line said "not in Firefox and not used" until the fourth review.)
 - Checked clean: no sideways overflow, one `h1` per page, no duplicate ids, no broken images and no console, CSP or network
   errors on 11 page types at 6 widths in both themes in Chromium; the same 10 pages at 3 widths in Firefox 160 (light)
   and WebKit 2.54 (light); no vulnerable NuGet or npm package; no SQL or personal data in the Production log.
@@ -266,9 +276,79 @@ three views) and small leftovers. Each fix has a test where a test can show it, 
 - A handled race is logged as an error: 16 adds of one new item at once answer 302 and leave one line, but EF logs about 27 failed
   commands (duplicate key on `PK_HamperItems`, SQL state 23505) with stack traces at level `fail`, because the code catches the
   exception and retries (`HamperService.SetQuantityAsync`). Quiet only by an upsert (`INSERT ... ON CONFLICT`); not done, the
-  cost is log noise on a double click.
+  cost is log noise on a double click. (Fixed on 2026-12-21: the hamper's lock makes simultaneous changes wait for each other; 96
+  simultaneous adds of one new item left one line each time and logged no failed command.)
 - Two scans have no index (`Orders.SenderPhone IN (...)` and `Hampers.UpdatedAt` for the daily clean-up): fine at this size,
   look again when orders pass a few tens of thousands.
 - CSS breakpoints are 900 px for the main layout change and a few others for single components (see `design/design-notes.md`).
 - `HEAD` on `/admin` and on the calendar file is a 405: both are documented as GET only.
 - Not run: real Safari and a real phone's touch; the order-again and date-picker flows in WebKit past page load.
+
+## Found in the fourth review (2026-12-21): confirm they stay fixed
+
+Run on 2026-12-21 by the assistant with the owner, on the code after #196, with Gom's prompt and history alongside: the published
+Release build as Production on a throwaway database; races and hand-made requests with a small Node harness; the browser sweep in
+the Playwright image (Chromium, Firefox 162, WebKit). Score 8.5/10: the rules held and the defects were a race, a leftover from the
+budget change, and drift. Each fix has a test, named in brackets; the commits are one per change.
+
+**Held (checked, no change):**
+- 253 hand-made requests (junk values for every query and form field of the builder, the cart, the coupon box and step 1, NUL
+  bytes, 6,000-character values, junk cookies, every method on 16 addresses): no 5xx. A `%00` in a path is a 400 on HTTP/1.1 and a
+  reset stream on HTTP/2: Kestrel's own, and the proxy speaks HTTP/1.1 to the app.
+- A real order (fake name, phone, street, email and card text): none of them in the Production log.
+- No vulnerable or deprecated NuGet package, `npm audit` 0, Dependabot on Actions, NuGet, npm and Docker.
+- Browser sweep, 222 page loads in each of the three engines (13 pages signed out, 7 with a box, the order page; 390, 768, 880,
+  1024 and 1440 px, and 899 and 900 px on the builder's pages; light and dark): no sideways overflow, one `h1`, no duplicate id, no
+  broken image, no unnamed visible control, no CSP report, no failed request. In each engine: an add and a packaging change swap in
+  with no reload, the choice is still there after a reload, "Hoàn tác" puts a removed line back, and the meter plus the amount
+  left equal the budget at every step (310.000 + 190.000, 395.000 + 105.000, 355.000 + 145.000 of 500.000).
+- #197 (the occasion pages, merged) and #198 (the hamper page, open) on their own published builds: 60 hand-made requests each
+  (junk `ngan-sach` and `hop`, junk forms to `/dip/dung-hop`, every method): no 5xx and no logged error. 80 and 110 page loads per
+  engine (five widths, both themes): no overflow, one `h1`, no unnamed control, no CSP report. In each engine a budget chip narrows
+  the grid without a reload, a card opens its slip (a dialog on a phone, Escape closes it) and "Chọn hộp này" lands on the builder.
+
+**Found and fixed:**
+- Two requests for one box at the same moment both passed the budget cap: 19 of 20 pairs of adds and 20 of 20 pairs of an add and
+  a packaging left it over (`BuilderBoxTests.Adds_that_arrive_together…`, `An_add_and_a_packaging_that_arrive_together…`). One lock
+  per hamper (`HamperService.LockAsync`), as `OrderService` locks a delivery day.
+- The item page's budget bar counted the goods only after the budget began to cover the packaging, while "Còn lại" counted both
+  (`ItemPageTests.The_budget_bar_counts_the_packaging…`). Nothing tested a meter at all.
+- "Ngân sách … chỉ tính tiền hàng" was still on the checkout page and pinned by `CheckoutTests`; `design-notes.md` and three
+  decisions lines said "goods only" with no mark that 2026-12-20 replaced them.
+- The review page, the step strip and the start page switched to the phone layout at 860 px while step 2 and the scripts switched
+  at 899 px: between 861 and 899 px the review page drew two desktop columns beside step 2's phone bar. Measured in all three
+  engines on the old and the new code (`SeamsTests.The_builder_styles_switch_to_the_phone_layout…`).
+- Test teardown: `DROP DATABASE` makes the server run an immediate checkpoint and wait for it; behind a 98 s checkpoint it passed
+  Npgsql's 30 s limit, and the first timeout left every later database (38 after two runs). Now 300 s, each drop tried
+  (`PeekboxFixture.DisposeAsync`).
+- Seven private `Visitor` copies in the page tests (one was a copy of another, added in #194) became the shared `Visitor`; the
+  script test gaps the split found (the packaging swap, the search pin) were closed by breaking the code on purpose.
+- A junk anti-forgery cookie on any form page was logged as an error with a stack trace each time (`AntiforgeryLogTests`).
+- `dotnet-ef` was 10.0.15 against EF packages at 10.0.16 (the Dockerfile asks for the tool not to be older); the Dockerfile comment
+  still said 10.0.15.
+- #197's new tests added two `xUnit2013` warnings (`Assert.Equal(1, ....Count)`), against the rule that the build keeps no warning
+  (fixed in part 1 of this review's pull requests: `Assert.Single`).
+- `builder.ts` was 806 lines with 27 module-level variables; the toast, undo, packaging, search pin and hints are files of
+  their own in `Scripts/lib/` (#197 moved the edge fades there for the occasion page), 494 lines are left.
+
+**Left on purpose or for later:**
+- `/dip/{id}` answers 500 for an occasion that has no hampers: `OccasionsController.Index` takes `cards[0]` (#197, the same in #198).
+  Checked by deleting one occasion's rows in a throwaway database; all six occasions have 15 to 25 hampers today, and no test
+  covers an empty one. What the page should say for none is a decision.
+- #197 renamed "Dùng hộp này" to "Chọn hộp này" but the published Tết blog post still tells the visitor to press "Dùng hộp này", and
+  `design/design-notes.md` has the old words too.
+- #198: the per-line "Hết hàng" badge of the old hamper page is gone (the buy panel still names the sold-out item and turns the
+  button off), and four phrases of the hamper view are typed in the view beside the shared texts (`Miễn phí`, `Xem thêm {0} món`,
+  `Thu gọn`, `Đã gồm thuế…`). It also conflicts with `main` since #197 was squashed.
+- Firefox 162 logs `InvalidStateError: Skipped ViewTransition due to document being hidden` as a script error on a page-to-page
+  navigation, in the first Firefox with cross-document view transitions. Mozilla describes it as an expected abort when the
+  document hides during a transition; there is no promise of ours to handle, it is console only. Whether the fade shows in Firefox
+  was not looked at.
+- The floating contact button sits over the first line's bin button on the review page at 880 px at the top of the page.
+- `spent = GoodsVnd + CountedPackagingVnd` is worked out in two views (`_BoxPanel`, `_ReviewSlip`) and not by `Pricing`.
+- Dependabot never moved `dotnet-tools.json`, possibly because it looks for the manifest in `.config/` and ours is in the root
+  (not confirmed).
+- Requirement IDs on the tests, as Gom has them, are for another session.
+- Not run: real Safari, a real phone's touch, a keyboard walk-through, a screen reader, the signed-in admin screens in a browser
+  (only the sign-in page), and the dark theme by eye (measured for overflow and errors, not looked at).
+

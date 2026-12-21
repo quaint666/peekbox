@@ -95,7 +95,7 @@ Each rule exists because breaking it cost us time in an earlier project (Bloomy)
 11. **Do not animate from invisible.** Start at 40% opacity or more, never 0.
 12. **Orders: once placed, clear the hamper and disable the button.** The Back button must never place a second order; the server checks this too.
 13. **One scroll offset.** `base.css` already has it for `#anchors`. Do not add another.
-14. **Small steps.** One pull request, one purpose, about 300 lines or fewer.
+14. **Small steps.** One pull request, one purpose, about 1,500 changed lines or fewer, not counting images and fonts. Say why in the description if it is more.
 15. **Say what you did not test.** In every pull request, honestly.
 16. **Use the framework's own way first** (tag helpers, model binding). If you are not sure, ask before inventing your own. The exceptions we chose are written in `docs/architecture.md` (form checks in one class per form, section 7; the rate limiter called from the controller, section 10).
 17. **Every address is in `Navigation/SiteLinks.cs`.** An action names its route from there, a form's `action` and a link read the same constant, every form says `asp-antiforgery="true"`, and the ids that addresses jump to are in `Navigation/Anchors.cs`. A new page is added to `RoutesTests` too; the tests check that every form sends to an address the app answers and that every id a script asks for is on a page.

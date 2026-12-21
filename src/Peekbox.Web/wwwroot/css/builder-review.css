@@ -80,7 +80,7 @@
 @media (max-width: 1180px) {
     .rv { gap: 28px; }
 }
-@media (max-width: 860px) {
+@media (max-width: 899px) {
     .rv-page h1.rv-title { margin: 20px 0 12px; font-size: var(--title-page); }
     .rv { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .rv-side { position: static; }

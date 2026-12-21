@@ -102,13 +102,30 @@ public sealed class PeekboxFixture : IAsyncLifetime
     {
         await Factory.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
-        foreach (var name in _extraDatabases)
+        // A DROP DATABASE makes the server run an immediate checkpoint and wait for it. With the test databases of a whole run
+        // (thousands of files) one checkpoint took 98 s on a PostgreSQL in Docker, past Npgsql's 30 s limit, and the first
+        // timeout left every later database behind (38 after two runs). So the drops may take longer, and each is tried even when
+        // another fails.
+        var failures = new List<Exception>();
+        foreach (var name in _extraDatabases.Append(_databaseName))
         {
-            await RunOnServerAsync($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
+            try
+            {
+                await RunOnServerAsync($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", DropTimeoutSeconds);
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
-        await RunOnServerAsync($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)");
+        if (failures.Count > 0)
+        {
+            throw new AggregateException("Some test databases were not dropped.", failures);
+        }
     }
+
+    private const int DropTimeoutSeconds = 300;
 
     // Runs a function with a context on the test database.
     public async Task<T> WithDbAsync<T>(Func<PeekboxDbContext, Task<T>> action)
@@ -117,11 +134,11 @@ public sealed class PeekboxFixture : IAsyncLifetime
         return await action(scope.ServiceProvider.GetRequiredService<PeekboxDbContext>());
     }
 
-    private async Task RunOnServerAsync(string sql)
+    private async Task RunOnServerAsync(string sql, int timeoutSeconds = 30)
     {
         await using var connection = new NpgsqlConnection(_serverConnection);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = timeoutSeconds };
         await command.ExecuteNonQueryAsync();
     }
 }

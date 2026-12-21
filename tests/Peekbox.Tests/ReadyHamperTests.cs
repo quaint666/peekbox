@@ -92,7 +92,7 @@ public class ReadyHamperTests(PeekboxFixture fixture)
     public async Task The_database_holds_exactly_the_hampers_from_the_file()
     {
         var rows = await fixture.WithDbAsync(db => db.ReadyHampers.AsNoTracking()
-            .Include(h => h.Items).ThenInclude(l => l.Product).Include(h => h.Occasions)
+            .Include(h => h.Items).ThenInclude(l => l.Product).Include(h => h.Occasions).AsSplitQuery()
             .OrderBy(h => h.SortOrder).ToListAsync());
 
         Assert.Equal(File.Hampers.Select(h => h.Slug), rows.Select(r => r.Slug));
