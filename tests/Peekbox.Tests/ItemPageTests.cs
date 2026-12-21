@@ -33,8 +33,12 @@ public class ItemPageTests(PeekboxFixture fixture)
         fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == visitor.HamperToken)
             .Select(l => new { l.Product!.Slug, l.Quantity }).ToDictionaryAsync(l => l.Slug, l => l.Quantity));
 
-    // The card next to the photo; the phone bar draws the same control again.
-    private static string BuyCard(string html) => Regex.Match(html, @"<div class=""card item-buy"" id=""them"">[\s\S]*?</div>\s*<ul class=""item-promises"">").Value;
+    // The action block next to the photo (up to the share block); the phone bar draws the same block again.
+    private static string BuyCard(string html) => Regex.Match(html, @"<div class=""item-buy"" id=""them"">[\s\S]*?<div class=""item-share""").Value;
+
+    // The titles of the sections in the page's main part, in order.
+    private static List<string> Titles(string html) =>
+        Regex.Matches(Regex.Match(html, @"<main[\s\S]*</main>").Value, @"<h2[^>]*>([^<]+)</h2>").Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)).ToList();
 
     private static string Bar(string html) => Regex.Match(html, @"<div class=""item-bar""[\s\S]*?</div>\s*</div>\s*</main>").Value;
 
@@ -71,59 +75,84 @@ public class ItemPageTests(PeekboxFixture fixture)
         Assert.Contains("<title>Trà sen · Peekbox</title>", html);
         Assert.Contains("<li><a href=\"/builder\">Tạo hộp quà</a></li> <li><a href=\"/builder/chon-mon?category=tra-ca-phe#chon-mon\">Trà và cà phê</a></li> <li><span aria-current=\"page\">Trà sen</span></li>", html);
         Assert.Contains("<img class=\"item-photo\" src=\"/images/products/tra-sen.webp\" alt=\"Trà sen\"", html);
-        Assert.Contains("<h1 class=\"item-title\">Trà sen</h1>", html);
+        Assert.Contains("<p class=\"item-tag\">Trà và cà phê</p> <h1 class=\"item-title\">Trà sen</h1> <p class=\"item-brand\">Trà Hiên Xưa</p>", html);
         Assert.Contains("<span class=\"item-price__value\">180.000đ</span><span class=\"item-price__tax\">Đã gồm thuế</span>", html);
-        Assert.Contains("HSD 12/2027</li>", html);
         Assert.Contains("Trà sen đóng hộp giấy tròn.", html);
-        foreach (var (label, value) in new[] { ("Danh mục", "Trà và cà phê"), ("Thương hiệu", "Trà Hiên Xưa"), ("Trọng lượng", "100 g"), ("Xuất xứ", "Hà Nội"), ("Hạn sử dụng", "31/12/2027") })
+        Assert.Single(Regex.Matches(html, "<h1[ >]"));
+    }
+
+    // The facts are one list, in this order, and they replace the chips, the grey note and the "Thông tin chi tiết" table.
+    [Fact]
+    public async Task The_facts_are_one_list_of_five_in_order_with_the_allergens_among_them()
+    {
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
+        var facts = Regex.Match(html, @"<dl class=""item-facts"">[\s\S]*?</dl>").Value;
+
+        Assert.Equal(["Hạn sử dụng", "Trọng lượng", "Xuất xứ", "Thương hiệu", "Dị ứng"], Regex.Matches(facts, "<dt>([^<]+)</dt>").Select(m => m.Groups[1].Value));
+        Assert.Contains("<dt>Hạn sử dụng</dt><dd>31/12/2027</dd>", facts);
+        Assert.Contains("<dt>Trọng lượng</dt><dd>100 g</dd>", facts);
+        Assert.Contains("<dt>Xuất xứ</dt><dd>Hà Nội</dd>", facts);
+        Assert.Contains("<dt>Thương hiệu</dt><dd>Trà Hiên Xưa</dd>", facts);
+        Assert.Contains("<dt>Dị ứng</dt><dd>Không có chất gây dị ứng phổ biến.</dd>", facts);
+        foreach (var gone in new[] { "Thông tin chi tiết", "Hạn dùng được kiểm tra", "Thanh toán linh hoạt", "Chọn ngày giao để kiểm tra hạn dùng của món này.", "Đủ hạn cho ngày giao", "Danh mục" })
         {
-            Assert.Contains($"<div><dt>{label}</dt><dd>{value}</dd></div>", html);
+            Assert.DoesNotContain(gone, html);
         }
     }
 
+    // ---- the action block, by what the visitor has saved (state A, B, C) ----
+
+    // A: no budget and date yet. The button goes to step 1 and step 1 returns here.
     [Fact]
-    public async Task Without_a_saved_budget_and_date_the_page_asks_for_them_instead_of_offering_to_add()
+    public async Task Without_a_saved_budget_and_date_the_page_asks_for_them_and_step_1_returns_here()
     {
         var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
+        var card = BuyCard(html);
 
-        Assert.Contains("Chọn ngày giao để kiểm tra hạn dùng của món này.", html);
-        Assert.Contains("<a class=\"btn btn--primary item-buy__go\" href=\"/builder\">Đặt ngân sách và ngày giao</a>", BuyCard(html));
+        Assert.Contains(">Đặt ngân sách và ngày giao</a>", card);
+        Assert.Contains("href=\"/builder?from=item&on=tra-sen\"", card);
+        Assert.Contains("Cần làm một lần trước khi thêm món. Xong, bạn quay lại đúng món này.", card);
+        Assert.DoesNotContain("Lưu ngân sách và ngày giao để thêm món.", html);
         Assert.DoesNotContain("/builder/quantity", html);
+        Assert.DoesNotContain("Hộp của bạn còn", html);
     }
 
+    // The saved date has passed: the same as no hamper at all (the page cannot check the item against a day that is gone).
     [Fact]
-    public async Task A_saved_date_that_has_passed_locks_the_add_control_as_on_the_builder()
+    public async Task A_saved_date_that_has_passed_asks_again_like_no_budget_at_all()
     {
         var html = Text(await (await VisitorAsync(TodayInVietnam)).RawPageAsync(ItemPath));
 
-        Assert.Contains("Lưu ngân sách và ngày giao để thêm món.", BuyCard(html));
+        Assert.Contains("href=\"/builder?from=item&on=tra-sen\"", BuyCard(html));
         Assert.DoesNotContain("/builder/quantity", html);
     }
 
+    // B: a box and the item is in date: what is left, the day, and the add control.
     [Fact]
-    public async Task With_a_saved_date_the_item_is_checked_and_can_be_added()
+    public async Task With_a_box_and_an_item_in_date_the_page_says_what_is_left_and_the_day_and_can_add()
     {
         var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync(ItemPath));
-
-        Assert.Contains("<strong>Đủ hạn cho ngày giao 15/01/2027.</strong> Hạn sử dụng 31/12/2027 còn xa hơn ngày giao cộng 7 ngày dự phòng.", html);
         var card = BuyCard(html);
+
+        Assert.Contains("Hộp của bạn còn 500.000đ, giao 15/01/2027. Món này còn hạn đến ngày giao.", card);
         Assert.Contains("<div class=\"box-sums__row box-sums__row--left\"><dt>Còn lại</dt><dd>500.000đ</dd></div>", card);
         Assert.Contains("action=\"/builder/quantity?from=item\"", card);
-        Assert.Contains("aria-label=\"Thêm Trà sen vào hộp\" data-qty-step=\"add\">Thêm vào hộp</button>", card);
-        Assert.Contains("data-qty-step=\"add\">Thêm vào hộp</button>", Bar(html));   // the phone bar has the same control
+        Assert.Contains("aria-label=\"Thêm Trà sen vào hộp\" data-qty-step=\"add\">Thêm vào hộp quà</button>", card);
+        Assert.DoesNotContain("Đặt ngân sách và ngày giao", card);
+        Assert.Contains("data-qty-step=\"add\">Thêm vào hộp quà</button>", Bar(html));   // the phone bar has the same block
     }
 
-    // A candle has no expiry date: the facts and the table say so, and the note explains why nothing is checked.
+    // A candle has no expiry date: the facts say so and the block does not claim a date check.
     [Fact]
-    public async Task An_item_with_no_expiry_date_says_so_instead_of_checking_the_date()
+    public async Task An_item_with_no_expiry_date_says_so_and_has_no_date_sentence()
     {
         var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync("/items/nen-thom"));
+        var card = BuyCard(html);
 
-        Assert.Contains("Không có hạn dùng</li>", html);
-        Assert.Contains("<div><dt>Hạn sử dụng</dt><dd>Không có hạn dùng</dd></div>", html);
-        Assert.Contains("Món này không phải đồ ăn nên không có hạn dùng và không cần kiểm tra theo ngày giao.", html);
-        Assert.DoesNotContain("Đủ hạn cho ngày giao", html);
-        Assert.Contains("aria-label=\"Thêm Nến thơm vào hộp\" data-qty-step=\"add\">Thêm vào hộp</button>", BuyCard(html));
+        Assert.Contains("<dt>Hạn sử dụng</dt><dd>Không có hạn dùng</dd>", html);
+        Assert.Contains("Hộp của bạn còn 500.000đ, giao 15/01/2027.", card);
+        Assert.DoesNotContain("còn hạn đến ngày giao", html);
+        Assert.Contains("aria-label=\"Thêm Nến thơm vào hộp\" data-qty-step=\"add\">Thêm vào hộp quà</button>", card);
     }
 
     [Fact]
@@ -143,7 +172,7 @@ public class ItemPageTests(PeekboxFixture fixture)
         Assert.Contains("name=\"quantity\" value=\"0\" aria-label=\"Bớt một Trà sen\"", card);
         Assert.Contains("<span>Đã có trong hộp</span> <strong>180.000đ</strong>", card);
         Assert.Contains("<dt>Còn lại</dt><dd>320.000đ</dd>", card);
-        Assert.DoesNotContain(">Thêm vào hộp</button>", card);
+        Assert.DoesNotContain(">Thêm vào hộp quà</button>", card);
 
         await visitor.SetQuantityAsync("/builder/quantity?from=item", "tra-sen", 0);
         Assert.Empty(await LinesAsync(visitor));
@@ -165,26 +194,37 @@ public class ItemPageTests(PeekboxFixture fixture)
         Assert.Null(response.Headers.Location);
     }
 
+    // C: the item expires before the box's delivery day. Both days are in the red text; no add control; the link changes the day
+    // and step 1 returns here.
     [Fact]
-    public async Task An_item_out_of_date_for_the_delivery_date_says_so_and_cannot_be_added()
+    public async Task An_item_that_expires_before_the_delivery_day_says_both_days_and_offers_to_change_the_day()
     {
         var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync("/items/banh-quy-bo"));   // expires 10/01/2027
+        var card = BuyCard(html);
 
-        Assert.Contains("<strong>Không đủ hạn cho ngày giao 15/01/2027.</strong> Hạn sử dụng 10/01/2027 không còn xa hơn ngày giao cộng 7 ngày dự phòng.", html);
-        Assert.Contains("disabled>Không chọn được cho ngày giao này</button>", BuyCard(html));
+        Assert.Contains("Món này hết hạn ngày 10/01/2027, trước ngày giao 15/01/2027 của hộp bạn. Bạn chọn ngày giao sớm hơn hoặc đổi món khác nhé.", card);
+        Assert.Contains("href=\"/builder?from=item&on=banh-quy-bo\">Đổi ngày giao</a>", card);
+        Assert.DoesNotContain("data-qty-step", card);
+        Assert.DoesNotContain("/builder/quantity", card);
+        Assert.DoesNotContain("Hộp của bạn còn", card);
+        Assert.DoesNotContain("data-qty-step", Bar(html));
     }
 
     [Fact]
-    public async Task A_sold_out_item_still_has_its_page_and_says_it_is_sold_out()
+    public async Task A_sold_out_item_still_has_its_page_says_so_and_has_no_add_control()
     {
         var stockBefore = await fixture.WithDbAsync(db => db.Products.Where(p => p.Slug == "tra-sen").Select(p => p.Stock).SingleAsync());
         await SetStockAsync("tra-sen", 0);
         try
         {
-            var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync(ItemPath));
+            foreach (var visitor in new[] { await VisitorAsync(Delivery), new Visitor(fixture.Client(), null) })
+            {
+                var card = BuyCard(Text(await visitor.RawPageAsync(ItemPath)));
 
-            Assert.Contains("<strong>Hết hàng.</strong> Món này tạm thời không đặt được.", html);
-            Assert.Contains("disabled>Hết hàng</button>", BuyCard(html));
+                Assert.Contains("Hết hàng. Món này tạm thời không đặt được.", card);
+                Assert.DoesNotContain("data-qty-step", card);
+                Assert.DoesNotContain("/builder/quantity", card);
+            }
         }
         finally
         {
@@ -211,93 +251,96 @@ public class ItemPageTests(PeekboxFixture fixture)
         BuilderItemsTests.AssertWellFormed("can add", await visitor.RawPageAsync(ItemPath));
         await visitor.SetQuantityAsync("/builder/quantity?from=item", "tra-sen", 1);
         BuilderItemsTests.AssertWellFormed("in the box", await visitor.RawPageAsync(ItemPath));
-        BuilderItemsTests.AssertWellFormed("out of date", await visitor.RawPageAsync("/items/banh-quy-bo"));
+        BuilderItemsTests.AssertWellFormed("expires before the day", await visitor.RawPageAsync("/items/banh-quy-bo"));
     }
 
     private Task SetStockAsync(string slug, int stock) =>
         fixture.WithDbAsync(db => db.Products.Where(p => p.Slug == slug).ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, stock)));
 
-    // ---- F29: ingredients, allergens, storage and the date they were read through (placeholders) ----
+    // ---- sections one after another instead of tabs (decision 2026-12-21; F66) ----
 
     [Fact]
-    public async Task The_page_has_ingredients_allergens_storage_and_the_date_with_a_note_that_they_are_samples()
+    public async Task The_sections_follow_one_another_in_this_order_each_with_its_own_address_and_there_are_no_tabs()
     {
         var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
 
-        Assert.Contains("<h2 class=\"item-about__title\" id=\"thanh-phan-title\">Thành phần và bảo quản</h2>", html);
-        Assert.Contains("<dt>Thành phần</dt><dd>Lá trà hoặc hạt cà phê, có thể ướp hương hoa tự nhiên (tùy loại).</dd>", html);
-        Assert.Contains("<dt>Chất gây dị ứng</dt><dd>Không có chất gây dị ứng phổ biến.</dd>", html);
-        Assert.Contains("<dt>Bảo quản</dt><dd>Giữ kín, nơi khô ráo, tránh ẩm và mùi mạnh.</dd>", html);
-        Assert.Contains("<dt>Cập nhật lần cuối</dt><dd>22/11/2026</dd>", html);
-        Assert.Contains("Thông tin mẫu theo nhóm món, chưa phải thông tin riêng của sản phẩm này.", html);
-        BuilderItemsTests.AssertWellFormed("item with details", html);
-    }
-
-    // ---- F66: tabs, with the allergen line beside the price and the ingredients outside the tabs ----
-
-    [Fact]
-    public async Task Three_tabs_are_radio_buttons_with_labels_and_the_first_is_chosen_and_each_has_its_panel()
-    {
-        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
-        var tabs = System.Text.RegularExpressions.Regex.Match(html, @"<section class=""card item-about item-tabs""[\s\S]*?</section>").Value;
-
-        Assert.Matches(@"<label class=""item-tabs__tab"" for=""tab-mo-ta""><input class=""item-tabs__radio"" id=""tab-mo-ta"" type=""radio"" name=""item-tab"" value=""mo-ta"" checked><span>Mô tả</span></label>", tabs);
-        Assert.Contains("<span>Thông tin chi tiết</span></label>", tabs);
-        Assert.Contains("<span>Giao hàng và đổi trả</span></label>", tabs);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(tabs, @"type=""radio"" name=""item-tab""").Count);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(tabs, @" checked>"));
-        foreach (var panel in new[] { "mo-ta", "chi-tiet", "giao-hang" })
+        Assert.Equal(["Mô tả", "Thành phần và bảo quản", "Giao hàng và đổi trả", "Đánh giá", "Đã xem gần đây"], Titles(html));
+        foreach (var id in new[] { "mo-ta", "thanh-phan", "giao-hang", "danh-gia" })
         {
-            Assert.Contains($"<div class=\"item-tabs__panel\" data-panel=\"{panel}\">", tabs);
+            Assert.Single(Regex.Matches(html, $" id=\"{id}\""));
         }
 
-        // Ingredients, allergens and storage are not in a tab: their own section, always shown.
-        Assert.DoesNotContain("Thành phần và bảo quản", tabs);
-        Assert.DoesNotContain("<dt>Bảo quản</dt>", tabs);
-        Assert.Contains("<section class=\"card item-about item-safety\" id=\"thanh-phan\"", html);
-        BuilderItemsTests.AssertWellFormed("item with tabs", html);
+        Assert.DoesNotContain("name=\"item-tab\"", html);
+        Assert.DoesNotContain("Thông tin chi tiết", html);
+        Assert.Contains("Trà sen đóng hộp giấy tròn.", Regex.Match(html, @"<section[^>]* id=""mo-ta""[\s\S]*?</section>").Value);
+        BuilderItemsTests.AssertWellFormed("item with sections", html);
     }
 
     [Fact]
-    public async Task The_delivery_tab_says_the_windows_and_the_fees_from_the_shops_own_numbers_and_points_to_the_terms_for_returns()
+    public async Task Hay_di_cung_comes_after_the_four_sections_and_before_the_recently_viewed_strip()
+    {
+        var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync(ItemPath));
+
+        Assert.Equal(["Mô tả", "Thành phần và bảo quản", "Giao hàng và đổi trả", "Đánh giá", "Hay đi cùng", "Đã xem gần đây"], Titles(html));
+    }
+
+    [Fact]
+    public async Task The_safety_section_has_ingredients_allergens_storage_and_the_date_with_a_note_that_they_are_samples()
     {
         var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
-        var panel = System.Text.RegularExpressions.Regex.Match(html, @"<div class=""item-tabs__panel"" data-panel=""giao-hang"">[\s\S]*?</section>").Value;
+        var section = Regex.Match(html, @"<section[^>]* id=""thanh-phan""[\s\S]*?</section>").Value;
+
+        Assert.Contains("<dt>Thành phần</dt><dd>Lá trà hoặc hạt cà phê, có thể ướp hương hoa tự nhiên (tùy loại).</dd>", section);
+        Assert.Contains("<dt>Chất gây dị ứng</dt><dd>Không có chất gây dị ứng phổ biến.</dd>", section);
+        Assert.Contains("<dt>Bảo quản</dt><dd>Giữ kín, nơi khô ráo, tránh ẩm và mùi mạnh.</dd>", section);
+        Assert.Contains("<dt>Cập nhật lần cuối</dt><dd>22/11/2026</dd>", section);
+        Assert.Contains("Thông tin mẫu theo nhóm món, chưa phải thông tin riêng của sản phẩm này. Xem bao bì khi nhận hàng.", section);
+    }
+
+    [Fact]
+    public async Task The_delivery_section_says_the_windows_and_the_fees_from_the_shops_own_numbers_and_points_to_the_terms_for_returns()
+    {
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
+        var section = Regex.Match(html, @"<section[^>]* id=""giao-hang""[\s\S]*?</section>").Value;
 
         foreach (var window in Peekbox.Web.Services.DeliveryWindows.All)
         {
-            Assert.Contains(Peekbox.Web.Services.DeliveryWindows.Label(window), panel);
+            Assert.Contains(Peekbox.Web.Services.DeliveryWindows.Label(window), section);
         }
 
-        Assert.Contains("25.000đ, 35.000đ, 45.000đ tùy phường nhận hàng", panel);
-        Assert.Contains("href=\"/cart\">giỏ hàng</a>", panel);
-        Assert.Contains("href=\"/legal#dieu-khoan\">Điều khoản</a>", panel);
+        Assert.Contains("25.000đ, 35.000đ, 45.000đ tùy phường nhận hàng", section);
+        Assert.Contains("href=\"/cart\">giỏ hàng</a>", section);
+        Assert.Contains("href=\"/legal#dieu-khoan\">Điều khoản</a>", section);
     }
 
+    // The empty states: no reviews yet, and a form that is closed until the visitor asks for it.
     [Fact]
-    public async Task The_allergen_line_sits_between_the_price_and_the_facts_not_in_a_tab()
+    public async Task An_item_with_no_reviews_says_so_and_keeps_the_review_form_closed()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));   // Trà sen: the tea and coffee group
+        var slug = await fixture.WithDbAsync(db => db.Products.AsNoTracking().Where(p => !db.Reviews.Any(r => r.ProductId == p.Id)).OrderBy(p => p.Id).Select(p => p.Slug).FirstAsync());
 
-        var price = html.IndexOf("class=\"item-price\"", StringComparison.Ordinal);
-        var allergen = html.IndexOf("<p class=\"item-allergen\">", StringComparison.Ordinal);
-        var facts = html.IndexOf("<ul class=\"item-facts\">", StringComparison.Ordinal);
-        Assert.True(price >= 0 && price < allergen && allergen < facts, "price, allergen line, facts");
-        Assert.Contains("<strong>Chất gây dị ứng:</strong> Không có chất gây dị ứng phổ biến.", html);
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync("/items/" + slug));
+        var section = Regex.Match(html, @"<section[^>]* id=""danh-gia""[\s\S]*?</section>").Value;
+
+        Assert.Contains("Chưa có đánh giá nào.", section);
+        Assert.Matches(@"<details(?![^>]* open)[^>]*> <summary[^>]*>Viết đánh giá</summary>", section);
+        Assert.Contains("<form class=\"reviews__form\"", section);
     }
 
+    // A refused form comes back open, with what the visitor typed, so they see the message beside the fields.
     [Fact]
-    public void The_css_shows_one_panel_without_a_script_and_all_of_them_in_print()
+    public async Task A_refused_review_comes_back_with_the_form_open_and_what_was_typed()
     {
-        var css = File.ReadAllText(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "item.css"));
+        var visitor = new Visitor(fixture.Client());
+        await visitor.RawPageAsync(ItemPath);
 
-        Assert.Contains(".item-tabs__panel { display: none; }", css);
-        foreach (var panel in new[] { "mo-ta", "chi-tiet", "giao-hang" })
-        {
-            Assert.Contains($".item-tabs:has([value=\"{panel}\"]:checked) [data-panel=\"{panel}\"]", css);
-        }
+        var response = await visitor.PostAsync(ItemPath + "/review", new() { ["number"] = "PEEK999999", ["phone"] = "0900000000", ["rating"] = "5", ["name"] = "Lan A.", ["text"] = "Rất ngon" });
+        var html = Text(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-        Assert.Matches(@"@media print \{\s*\.item-tabs__bar \{ display: none; \}\s*\.item-tabs__panel \{ display: block; \}", css);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Matches(@"<details[^>]* open[^>]*> <summary[^>]*>Viết đánh giá</summary>", html);
+        Assert.Contains("Không tìm thấy đơn đã giao nào khớp", html);
+        Assert.Contains("value=\"PEEK999999\"", html);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 @using Peekbox.Web.Data
 @using Peekbox.Web.Formatting
 @using Peekbox.Web.Services
+@inject Peekbox.Web.Content.ItemContent Text
 @model ReviewsBox
 @{
     var typed = Model.Typed;
@@ -9,8 +10,8 @@
 }
 @* F30 (wave 4b): the approved reviews of this item with their average, and the form. Only a customer with a delivered order that holds
    the item can write one (the order number and the sender's phone, as on the track page); it shows after the shop approves it. *@
-<section class="card reviews" id="danh-gia" aria-labelledby="danh-gia-title">
-    <h2 class="reviews__title" id="danh-gia-title">Đánh giá của khách</h2>
+<section class="item-sec reviews" id="@Anchors.ItemReviews" aria-labelledby="danh-gia-title">
+    <h2 class="item-sec__title" id="danh-gia-title">@Text.ReviewsTitle</h2>
 
     @if (Model.Notice is not null)
     {
@@ -19,7 +20,7 @@
 
     @if (Model.Stats.Count == 0)
     {
-        <p class="reviews__empty meta">Món này chưa có đánh giá nào.</p>
+        <p class="reviews__empty">@Text.ReviewsEmpty</p>
     }
     else
     {
@@ -46,7 +47,9 @@
         </ul>
     }
 
-    <h3 class="reviews__sub">Viết đánh giá</h3>
+    @* The form is folded away until the visitor asks for it; a refused form (typed values, a message) comes back open. *@
+    <details class="reviews__write" open="@(Model.Problems.Count > 0 || Model.NotFound || typed is not null)">
+    <summary class="btn btn--outline reviews__open">@Text.ReviewsWrite</summary>
     <p class="reviews__note meta">Chỉ khách đã nhận món này mới viết được đánh giá. Nhập mã đơn hàng và số điện thoại người đặt, như ở mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a>. Tên và nội dung bạn viết sẽ hiện công khai sau khi cửa hàng duyệt.</p>
 
     @if (Model.NotFound)
@@ -94,4 +97,5 @@
         </div>
         <button type="submit" class="btn btn--primary">Gửi đánh giá</button>
     </form>
+    </details>
 </section>

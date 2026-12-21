@@ -59,7 +59,8 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         var page = await visitor.PageAsync($"/items/{Slug}");
         Assert.Contains("Cảm ơn bạn. Đánh giá sẽ hiện trên trang sau khi cửa hàng duyệt.", page);
         Assert.DoesNotContain("Trà thơm, đóng gói đẹp.", page);
-        Assert.Contains("Món này chưa có đánh giá nào.", page);
+        Assert.Contains("Chưa có đánh giá nào.", page);
+        Assert.DoesNotMatch(@"<details[^>]* open", page);   // the form is closed again after a good post
         Assert.DoesNotContain("Cảm ơn bạn. Đánh giá", await visitor.PageAsync($"/items/{Slug}"));   // shown once
     }
 
@@ -246,15 +247,6 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         {
             Assert.Contains($".stars--p{percent} {{ --fill: {percent}%; }}", css);
         }
-    }
-
-    [Fact]
-    public async Task The_price_bar_is_not_switched_off_on_a_wide_screen()
-    {
-        var css = await fixture.Client().GetStringAsync("/css/item.css", TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain(".item-bar { display: none; }", css);
-        Assert.Contains(".item-bar { flex-direction: row;", css);
     }
 
     [Fact]
