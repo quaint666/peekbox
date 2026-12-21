@@ -40,6 +40,21 @@ public class ItemPageTests(PeekboxFixture fixture)
 
     private static string Text(string html) => WebUtility.HtmlDecode(Regex.Replace(html, @"\s+", " "));
 
+    // The bar fills with what the amount beside it counts: goods and packaging (180.000 + 40.000 of 500.000). It filled with the goods
+    // alone (180.000) once the budget began to cover the packaging (decision 2026-12-20), while "Còn lại" said 280.000.
+    [Fact]
+    public async Task The_budget_bar_counts_the_packaging_like_the_amount_left()
+    {
+        var visitor = await VisitorAsync(Delivery);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
+        await visitor.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" });
+
+        var card = BuyCard(await visitor.RawPageAsync(ItemPath));
+
+        Assert.Contains("<dt>Còn lại</dt><dd>280.000đ</dd>", Text(card));
+        Assert.Contains("<meter class=\"budget-meter\" min=\"0\" max=\"500000\" value=\"220000\" aria-hidden=\"true\">", card);
+    }
+
     [Fact]
     public async Task An_unknown_item_is_a_404()
     {
