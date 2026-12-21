@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -13,49 +12,7 @@ namespace Peekbox.Tests;
 public class ItemTogetherTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
-
-    private sealed class Visitor(HttpClient client, string? hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string? HamperToken => hamperToken;
-
-        public async Task<string> PageAsync(string slug = "tra-sen")
-        {
-            var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/items/" + slug));
-            var raw = await response.Content.ReadAsStringAsync();
-            Assert.True(response.StatusCode == HttpStatusCode.OK, raw[..Math.Min(raw.Length, 1500)]);
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            return WebUtility.HtmlDecode(Regex.Replace(raw, @"\s+", " "));
-        }
-
-        public Task<HttpResponseMessage> PostAsync(string action, string slug, int quantity) => SendAsync(new HttpRequestMessage(HttpMethod.Post, action)
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["slug"] = slug,
-                ["quantity"] = quantity.ToString(CultureInfo.InvariantCulture),
-                ["__RequestVerificationToken"] = _formToken,
-            }),
-        });
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            var cookies = new[] { hamperToken is null ? "" : $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0).ToList();
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            return client.SendAsync(request);
-        }
-    }
+    private const string ItemPath = "/items/tra-sen";
 
     private async Task<Visitor> VisitorAsync(DateOnly delivery)
     {
@@ -78,7 +35,7 @@ public class ItemTogetherTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_page_shows_four_other_items_of_the_category_closest_in_price_first()
     {
-        var html = await (await VisitorAsync(Delivery)).PageAsync();
+        var html = await (await VisitorAsync(Delivery)).PageAsync(ItemPath);
 
         var shown = Shown(html);
         Assert.Equal(4, shown.Count);
@@ -97,7 +54,7 @@ public class ItemTogetherTests(PeekboxFixture fixture)
     [Fact]
     public async Task Without_a_saved_budget_and_date_there_is_no_section()
     {
-        var html = await new Visitor(fixture.Client(), null).PageAsync();
+        var html = await new Visitor(fixture.Client(), null).PageAsync(ItemPath);
 
         Assert.DoesNotContain("item-together", html);
         Assert.DoesNotContain("Hay đi cùng", html);
@@ -106,7 +63,7 @@ public class ItemTogetherTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_sold_out_item_and_one_that_is_not_in_date_are_left_out()
     {
-        var nearest = Shown(await (await VisitorAsync(Delivery)).PageAsync());
+        var nearest = Shown(await (await VisitorAsync(Delivery)).PageAsync(ItemPath));
         var soldOut = nearest[0];
         var tooEarly = nearest[1];
         var (stock, expiry) = await fixture.WithDbAsync(async db =>
@@ -121,7 +78,7 @@ public class ItemTogetherTests(PeekboxFixture fixture)
         });
         try
         {
-            var shown = Shown(await (await VisitorAsync(Delivery)).PageAsync());
+            var shown = Shown(await (await VisitorAsync(Delivery)).PageAsync(ItemPath));
 
             Assert.Equal(4, shown.Count);                 // the next ones took their place
             Assert.DoesNotContain(soldOut, shown);
@@ -141,11 +98,11 @@ public class ItemTogetherTests(PeekboxFixture fixture)
     public async Task The_add_form_of_a_related_item_sends_the_visitor_back_to_this_page_at_the_section()
     {
         var visitor = await VisitorAsync(Delivery);
-        var html = await visitor.PageAsync();
+        var html = await visitor.PageAsync(ItemPath);
         var other = Shown(html)[0];
 
         Assert.Contains("action=\"/builder/quantity?from=item&on=tra-sen\"", html);
-        var response = await visitor.PostAsync("/builder/quantity?from=item&on=tra-sen", other, 1);
+        var response = await visitor.SetQuantityAsync("/builder/quantity?from=item&on=tra-sen", other, 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/items/tra-sen#hay-di-cung", response.Headers.Location!.OriginalString);
@@ -160,9 +117,9 @@ public class ItemTogetherTests(PeekboxFixture fixture)
     public async Task A_page_to_come_back_to_that_is_not_an_item_is_ignored(string on)
     {
         var visitor = await VisitorAsync(Delivery);
-        var other = Shown(await visitor.PageAsync())[0];
+        var other = Shown(await visitor.PageAsync(ItemPath))[0];
 
-        var response = await visitor.PostAsync("/builder/quantity?from=item&on=" + Uri.EscapeDataString(on), other, 1);
+        var response = await visitor.SetQuantityAsync("/builder/quantity?from=item&on=" + Uri.EscapeDataString(on), other, 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/items/{other}#them", response.Headers.Location!.OriginalString);   // as before this section

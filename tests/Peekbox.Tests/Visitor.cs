@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Peekbox.Web.Services;
@@ -12,6 +13,9 @@ internal sealed class Visitor(HttpClient client)
 
     // The token of the visitor's box, once the server has set the cookie.
     public string? HamperToken => _cookies.GetValueOrDefault(HamperCookie.Name);
+
+    // Sets a cookie by hand, as a made-up or old one a visitor could still hold.
+    public void SetCookie(string name, string value) => _cookies[name] = value;
 
     // The raw Set-Cookie lines of the last response.
     public List<string> LastSetCookies { get; private set; } = [];
@@ -34,6 +38,21 @@ internal sealed class Visitor(HttpClient client)
         return await TextAsync(response);
     }
 
+    // The same read, but the page comes back as the server sent it (not decoded, spaces kept), for a test that compares markup.
+    public async Task<string> RawPageAsync(string path)
+    {
+        var response = await GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync();
+        var token = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
+        _formToken = token.Length > 0 ? token : _formToken;
+        return raw;
+    }
+
+    // What an item card's "Thêm", − and + do: posts the item and the new amount to the form's address (with its query).
+    public Task<HttpResponseMessage> SetQuantityAsync(string action, string slug, int quantity, bool withToken = true) =>
+        PostAsync(action, new Dictionary<string, string> { ["slug"] = slug, ["quantity"] = quantity.ToString(CultureInfo.InvariantCulture) }, withToken);
+
     public async Task<string> TextAsync(HttpResponseMessage response)
     {
         var raw = await response.Content.ReadAsStringAsync();
@@ -42,13 +61,14 @@ internal sealed class Visitor(HttpClient client)
         return WebUtility.HtmlDecode(Regex.Replace(raw, @"\s+", " "));
     }
 
-    public async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string> fields, bool withToken = true)
+    public async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string>? fields = null, bool withToken = true)
     {
         if (_formToken.Length == 0)
         {
             await PageAsync("/builder");
         }
 
+        fields ??= [];
         if (withToken)
         {
             fields["__RequestVerificationToken"] = _formToken;

@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -17,60 +15,6 @@ public class ReviewPageTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
 
-    private sealed class Visitor(HttpClient client, string? hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string? HamperToken => hamperToken;
-
-        public Task<HttpResponseMessage> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
-
-        // Reads a page (and its anti-forgery token); the text comes back decoded, with runs of spaces made one.
-        public async Task<string> PageAsync(string path)
-        {
-            var response = await GetAsync(path);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var raw = await response.Content.ReadAsStringAsync();
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            return raw;
-        }
-
-        public async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string> fields, bool withToken = true)
-        {
-            if (_formToken.Length == 0)
-            {
-                await PageAsync("/builder/chon-mon");
-            }
-
-            if (withToken)
-            {
-                fields["__RequestVerificationToken"] = _formToken;
-            }
-
-            return await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) });
-        }
-
-        public Task<HttpResponseMessage> AddAsync(string slug, int quantity) =>
-            PostAsync("/builder/quantity", new() { ["slug"] = slug, ["quantity"] = quantity.ToString(CultureInfo.InvariantCulture) });
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            var cookies = new[] { hamperToken is null ? "" : $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0).ToList();
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            return client.SendAsync(request);
-        }
-    }
-
     private async Task<Visitor> VisitorAsync(params (string Slug, int Quantity)[] lines)
     {
         var token = Guid.NewGuid().ToString("N");
@@ -82,7 +26,7 @@ public class ReviewPageTests(PeekboxFixture fixture)
         var visitor = new Visitor(fixture.Client(), token);
         foreach (var (slug, quantity) in lines)
         {
-            await visitor.AddAsync(slug, quantity);
+            await visitor.SetQuantityAsync("/builder/quantity", slug, quantity);
         }
 
         return visitor;
@@ -109,7 +53,7 @@ public class ReviewPageTests(PeekboxFixture fixture)
 
     private static string Bar(string html) => Regex.Match(html, @"<div class=""rv-bar"" data-bottom-bar[\s\S]*?</div>").Value;
 
-    private async Task<string> ReviewAsync(Visitor visitor) => Text(await visitor.PageAsync("/builder/review"));
+    private async Task<string> ReviewAsync(Visitor visitor) => Text(await visitor.RawPageAsync("/builder/review"));
 
     private const string Cart = "<form class=\"rv-buy-form\" method=\"post\" action=\"/cart/add\">";
 
@@ -366,7 +310,7 @@ public class ReviewPageTests(PeekboxFixture fixture)
         Assert.NotEmpty(Line(await ReviewAsync(visitor), "mut-gung"));
 
         var none = new Visitor(fixture.Client(), null);
-        await none.PageAsync("/builder");   // a token from a page a visitor without a hamper can open
+        await none.RawPageAsync("/builder");   // a token from a page a visitor without a hamper can open
         Assert.Equal("/builder", (await none.PostAsync("/builder/review/bo-mon-het-han", [])).Headers.Location?.OriginalString);
     }
 }

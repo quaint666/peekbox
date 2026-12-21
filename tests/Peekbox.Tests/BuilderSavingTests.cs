@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
@@ -14,56 +13,6 @@ namespace Peekbox.Tests;
 public class BuilderSavingTests(PeekboxFixture fixture)
 {
     // A visitor with a cookie jar that the test controls (so it can also send a forged cookie).
-    private sealed class Visitor(HttpClient client)
-    {
-        public Dictionary<string, string> Cookies { get; } = [];
-
-        public string? Token => Cookies.GetValueOrDefault(HamperCookie.Name);
-
-        public List<string> LastSetCookies { get; private set; } = [];
-
-        public async Task<HttpResponseMessage> GetAsync(string url)
-        {
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
-            return await SendAsync(request);
-        }
-
-        // A page as decoded text (the tests compare words, not entities).
-        public async Task<string> PageAsync(string url) => WebUtility.HtmlDecode(await (await GetAsync(url)).Content.ReadAsStringAsync());
-
-        // Opens /builder first (to get the anti-forgery cookie and token), then posts the fields.
-        public async Task<HttpResponseMessage> PostAsync(Dictionary<string, string> fields, bool withAntiForgeryToken = true)
-        {
-            var page = WebUtility.HtmlDecode(await (await GetAsync("/builder")).Content.ReadAsStringAsync());
-            var form = new Dictionary<string, string>(fields);
-            if (withAntiForgeryToken)
-            {
-                form["__RequestVerificationToken"] = Regex.Match(page, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            }
-
-            var request = new HttpRequestMessage(HttpMethod.Post, "/builder") { Content = new FormUrlEncodedContent(form) };
-            return await SendAsync(request);
-        }
-
-        private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            if (Cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
-            }
-
-            var response = await client.SendAsync(request);
-            LastSetCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? values.ToList() : [];
-            foreach (var setCookie in LastSetCookies)
-            {
-                var pair = setCookie.Split(';')[0].Split('=', 2);
-                Cookies[pair[0]] = pair[1];
-            }
-
-            return response;
-        }
-    }
-
     private Visitor NewVisitor() =>
         new(fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }));
 
@@ -93,12 +42,12 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var date = TodayInVietnam.AddDays(30);
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500.000đ", ["deliveryDate"] = Iso(date) });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "500.000đ", ["deliveryDate"] = Iso(date) });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/builder/chon-mon", response.Headers.Location?.OriginalString);
-        Assert.NotNull(visitor.Token);
-        var hamper = await HamperAsync(visitor.Token!);
+        Assert.NotNull(visitor.HamperToken);
+        var hamper = await HamperAsync(visitor.HamperToken!);
         Assert.Equal(500_000, hamper.BudgetVnd);
         Assert.Equal(date, hamper.DeliveryDate);
 
@@ -117,10 +66,10 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var date = TodayInVietnam.AddDays(30);
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = $"{date.Day}/{date.Month}/{date.Year}" });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = $"{date.Day}/{date.Month}/{date.Year}" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal(date, (await HamperAsync(visitor.Token!)).DeliveryDate);
+        Assert.Equal(date, (await HamperAsync(visitor.HamperToken!)).DeliveryDate);
     }
 
     [Fact]
@@ -128,7 +77,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
 
-        await visitor.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
+        await visitor.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Day });
 
         var setCookie = Assert.Single(visitor.LastSetCookies, c => c.StartsWith(HamperCookie.Name + "=")).ToLowerInvariant();
         Assert.Contains("httponly", setCookie);
@@ -146,11 +95,11 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var first = NewVisitor();
         var second = NewVisitor();
 
-        await first.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
-        await second.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
+        await first.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Day });
+        await second.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Day });
 
-        Assert.True(first.Token!.Length >= 40, "the code should be long");
-        Assert.NotEqual(first.Token, second.Token);
+        Assert.True(first.HamperToken!.Length >= 40, "the code should be long");
+        Assert.NotEqual(first.HamperToken, second.HamperToken);
     }
 
     // The quick amounts only fill the field in the browser (builder-budget.ts); the old ?chon= address changes nothing.
@@ -158,12 +107,12 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task An_old_chon_address_changes_nothing()
     {
         var visitor = NewVisitor();
-        await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day });
+        await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = Day });
 
         var html = await visitor.PageAsync("/builder?chon=800000");
 
         Assert.Contains(BudgetField("500.000đ"), html);
-        Assert.Equal(500_000, (await HamperAsync(visitor.Token!)).BudgetVnd);
+        Assert.Equal(500_000, (await HamperAsync(visitor.HamperToken!)).BudgetVnd);
     }
 
     // The old quick amount buttons saved at once; a request that still sends one saves what is in the field.
@@ -171,10 +120,10 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task A_quick_amount_sent_by_an_old_form_is_ignored_and_the_typed_budget_is_saved()
     {
         var visitor = NewVisitor();
-        var response = await visitor.PostAsync(new() { ["budget"] = "123", ["quickAmount"] = "800000", ["deliveryDate"] = Day });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "123", ["quickAmount"] = "800000", ["deliveryDate"] = Day });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal(123, (await HamperAsync(visitor.Token!)).BudgetVnd);
+        Assert.Equal(123, (await HamperAsync(visitor.HamperToken!)).BudgetVnd);
     }
 
     // Step 1 needs a date (decision 2026-12-19): with none, the page comes back with the warning, the typed budget is
@@ -193,7 +142,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
             fields["deliveryDate"] = date;
         }
 
-        var response = await visitor.PostAsync(fields);
+        var response = await visitor.PostAsync("/builder", fields);
         var html = await BodyAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -201,7 +150,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         Assert.Contains(Error("budget-error", ""), html);
         Assert.Contains(BudgetField("500.000đ"), html);
         Assert.Contains(DateField("") + " aria-invalid=\"true\"", html);
-        Assert.Null(visitor.Token);
+        Assert.Null(visitor.HamperToken);
         Assert.DoesNotContain(visitor.LastSetCookies, c => c.StartsWith(HamperCookie.Name + "=", StringComparison.Ordinal));
         Assert.Equal(before, await CountHampersAsync());
     }
@@ -217,14 +166,14 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var before = await CountHampersAsync();
 
-        var response = await visitor.PostAsync(new() { ["budget"] = typed, ["deliveryDate"] = Day });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = typed, ["deliveryDate"] = Day });
         var html = await BodyAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(Error("budget-error", "Nhập ngân sách bằng số, ví dụ 500.000đ."), html);
         Assert.Contains(BudgetField(typed) + " aria-invalid=\"true\"", html);
         Assert.Contains(DateField(VnDate.Day(Delivery)), html);   // the good date is kept as well
-        Assert.Null(visitor.Token);
+        Assert.Null(visitor.HamperToken);
         Assert.Equal(before, await CountHampersAsync());
     }
 
@@ -238,7 +187,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var before = await CountHampersAsync();
         var typed = Iso(TodayInVietnam.AddDays(daysFromToday));
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = typed });
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = typed });
         var html = await BodyAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -256,7 +205,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
 
-        var html = await BodyAsync(await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = typed }));
+        var html = await BodyAsync(await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = typed }));
 
         Assert.Contains(Error("date-error", "Ngày giao hàng không hợp lệ."), html);
         Assert.Contains(DateField(typed), html);
@@ -267,7 +216,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     {
         var visitor = NewVisitor();
 
-        var html = await BodyAsync(await visitor.PostAsync(new() { ["budget"] = "abc", ["deliveryDate"] = Iso(TodayInVietnam) }));
+        var html = await BodyAsync(await visitor.PostAsync("/builder", new() { ["budget"] = "abc", ["deliveryDate"] = Iso(TodayInVietnam) }));
 
         Assert.Contains(Error("budget-error", "Nhập ngân sách bằng số, ví dụ 500.000đ."), html);
         Assert.Contains(Error("date-error", "Ngày giao hàng sớm nhất là ngày mai."), html);
@@ -277,13 +226,13 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task A_second_save_with_the_same_cookie_updates_the_same_row()
     {
         var visitor = NewVisitor();
-        await visitor.PostAsync(new() { ["budget"] = "300000", ["deliveryDate"] = Day });
-        var token = visitor.Token!;
+        await visitor.PostAsync("/builder", new() { ["budget"] = "300000", ["deliveryDate"] = Day });
+        var token = visitor.HamperToken!;
         var after_first = await CountHampersAsync();
 
-        await visitor.PostAsync(new() { ["budget"] = "1.000.000đ", ["deliveryDate"] = Day });
+        await visitor.PostAsync("/builder", new() { ["budget"] = "1.000.000đ", ["deliveryDate"] = Day });
 
-        Assert.Equal(token, visitor.Token);
+        Assert.Equal(token, visitor.HamperToken);
         Assert.Equal(after_first, await CountHampersAsync());
         var hamper = await HamperAsync(token);
         Assert.Equal(1_000_000, hamper.BudgetVnd);
@@ -294,14 +243,14 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task A_cookie_that_names_no_row_is_ignored_and_never_becomes_the_token_of_a_new_row()
     {
         var visitor = NewVisitor();
-        visitor.Cookies[HamperCookie.Name] = "forged-token-that-the-server-never-made";
+        visitor.SetCookie(HamperCookie.Name, "forged-token-that-the-server-never-made");
 
         var emptyPage = await BodyAsync(await visitor.GetAsync("/builder"));
-        await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day });
+        await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = Day });
 
         Assert.Contains(BudgetField(""), emptyPage);
-        Assert.NotEqual("forged-token-that-the-server-never-made", visitor.Token);
-        Assert.Equal(500_000, (await HamperAsync(visitor.Token!)).BudgetVnd);
+        Assert.NotEqual("forged-token-that-the-server-never-made", visitor.HamperToken);
+        Assert.Equal(500_000, (await HamperAsync(visitor.HamperToken!)).BudgetVnd);
         Assert.False(await fixture.WithDbAsync(db => db.Hampers.AnyAsync(h => h.Token == "forged-token-that-the-server-never-made")));
     }
 
@@ -309,7 +258,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
     public async Task A_very_long_cookie_value_does_not_break_the_page()
     {
         var visitor = NewVisitor();
-        visitor.Cookies[HamperCookie.Name] = new string('x', 2000);
+        visitor.SetCookie(HamperCookie.Name, new string('x', 2000));
 
         var response = await visitor.GetAsync("/builder");
 
@@ -322,7 +271,7 @@ public class BuilderSavingTests(PeekboxFixture fixture)
         var visitor = NewVisitor();
         var before = await CountHampersAsync();
 
-        var response = await visitor.PostAsync(new() { ["budget"] = "500000", ["deliveryDate"] = Day }, withAntiForgeryToken: false);
+        var response = await visitor.PostAsync("/builder", new() { ["budget"] = "500000", ["deliveryDate"] = Day }, withToken: false);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(before, await CountHampersAsync());

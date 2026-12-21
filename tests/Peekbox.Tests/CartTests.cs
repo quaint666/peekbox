@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -17,59 +16,6 @@ namespace Peekbox.Tests;
 public class CartTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
-
-    private sealed class Visitor(HttpClient client, string? hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string? HamperToken => hamperToken;
-
-        public Task<HttpResponseMessage> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
-
-        // Reads a page and its anti-forgery token; the text comes back decoded, with runs of spaces made one.
-        public async Task<string> PageAsync(string path)
-        {
-            var response = await GetAsync(path);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var raw = await response.Content.ReadAsStringAsync();
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            var token = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            _formToken = token.Length > 0 ? token : _formToken;
-            return WebUtility.HtmlDecode(Regex.Replace(raw, @"\s+", " "));
-        }
-
-        public async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string>? fields = null, bool withToken = true)
-        {
-            if (_formToken.Length == 0)
-            {
-                await PageAsync("/builder/chon-mon");
-            }
-
-            fields ??= [];
-            if (withToken)
-            {
-                fields["__RequestVerificationToken"] = _formToken;
-            }
-
-            return await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) });
-        }
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            var cookies = new[] { hamperToken is null ? "" : $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0).ToList();
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            return client.SendAsync(request);
-        }
-    }
 
     private async Task<Visitor> VisitorAsync(DateOnly? delivery, params (string Slug, int Quantity)[] lines)
     {
