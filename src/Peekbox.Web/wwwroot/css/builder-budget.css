@@ -45,7 +45,7 @@
 .start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
 
-@media (max-width: 860px) {
+@media (max-width: 899px) {
   .start { padding: var(--space-5) 0; }
   .start__title { font-size: var(--title-page); }
   .start__q { margin-top: 28px; }

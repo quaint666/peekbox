@@ -134,6 +134,33 @@ public class SeamsTests
         Assert.DoesNotContain("swapPanel(fresh)", packaging);
     }
 
+    // The builder's pages change between the phone layout and the desktop one at 900 px, where the scripts (matchMedia
+    // "(max-width: 899px)") and the rest of the site do. Three files switched at 860 px, so between 861 and 899 px the review page and
+    // the step strip drew the desktop layout while step 2 drew the phone's. The few other widths are for one component each; a new
+    // one is added here on purpose, so it is a choice and not a stray number.
+    [Fact]
+    public void The_builder_styles_switch_to_the_phone_layout_where_the_scripts_and_the_site_do()
+    {
+        var maxWidths = new[] { 899, 1180, 1200, 420 };   // 899: the phone; 1180 and 1200: the review lines and the filters narrow; 420: a narrow phone
+        var minWidths = new[] { 900 };
+        var files = Directory.GetFiles(Path.Combine(RepoRoot.WebProject, "wwwroot", "css"), "builder*.css");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var css = Regex.Replace(Read(file), @"/\*[\s\S]*?\*/", "");
+            // Only the width conditions of an @media rule: "min-width: 18px" as a property is something else.
+            foreach (Match query in Regex.Matches(css, @"@media[^{]*"))
+            {
+                foreach (Match m in Regex.Matches(query.Value, @"\((max|min)-width:\s*(\d+)px\)"))
+                {
+                    var width = int.Parse(m.Groups[2].Value);
+                    var allowed = m.Groups[1].Value == "max" ? maxWidths : minWidths;
+                    Assert.True(allowed.Contains(width), $"{Name(file)}: {m.Groups[1].Value}-width {width}px is not the site's phone/desktop switch (899/900) or a listed one");
+                }
+            }
+        }
+    }
+
     [Fact]
     public void The_global_hidden_rule_is_still_in_base_css()
     {
