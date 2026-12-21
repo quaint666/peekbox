@@ -24,9 +24,17 @@ public class AboutLegalPageTests(PeekboxFixture fixture)
         Assert.Contains("<h1 class=\"about-intro__title\" id=\"about-title\">Giới thiệu Peekbox</h1>", html);
         Assert.Contains("<h2 class=\"about__heading\" id=\"about-section-1\">Peekbox hoạt động thế nào</h2>", html);
         Assert.Contains("<h2 class=\"about__heading\" id=\"cam-ket\">Cam kết của chúng tôi</h2>", html);
-        Assert.Equal(7, html.Split("class=\"about-card\"").Length - 1);   // four steps and three commitments
-        Assert.Contains("<h3 class=\"about-card__title\">Tổng tiền rõ ràng</h3>", html);
-        Assert.Equal(6, html.Split("class=\"about-faq__item card\"").Length - 1);
+        Assert.Equal(4, html.Split("class=\"about-steps__number\"").Length - 1);
+        Assert.Equal(3, html.Split("class=\"about-promise\"").Length - 1);
+        Assert.Contains("<h3 class=\"about-promise__title\">Tổng tiền rõ ràng</h3>", html);
+        Assert.Equal(6, html.Split("<details class=\"about-faq__item\">").Length - 1);
+        Assert.Single(Regex.Matches(html, "id=\"cam-ket\""));
+        // The contact details are the shop's, from one place (ShopInfo).
+        var contact = Regex.Match(html, @"<ul class=""about-contact"">[\s\S]*?</ul>").Value;
+        Assert.Contains("href=\"tel:0900000001\">0900 000 001</a>", contact);
+        Assert.Contains("href=\"mailto:hello@peekbox.example\">hello@peekbox.example</a>", contact);
+        Assert.Contains(">zalo.me/0900000001</a>", contact);
+        Assert.Contains("Hỗ trợ mỗi ngày, 7:00 – 21:30.", html);
         Assert.Contains("Hạn sử dụng an toàn hoạt động thế nào", html);
         Assert.Contains("Giao hàng và thanh toán", html);
         Assert.Contains("href=\"/builder\">Tạo hộp quà</a>", html);

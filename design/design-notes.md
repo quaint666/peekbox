@@ -55,7 +55,7 @@ Be Vietnam Pro (400, 600, 700). It supports Vietnamese diacritics well. Body tex
 6. **Admin** has 11 screens (login, orders, items and stock, campaigns, settings, delivery cutoffs, coupons, reviews, stats, users, account). On mobile the menu becomes a scrolling row of tabs and tables become cards.
 
 ## Breakpoints
-900 px is the one that changes the layout of a page (28 rules), 1100 px is where the header's links come out of the menu, and 600, 640, 720 and 1280 px are used by one component each (the occasion cards, the blog, the item page, the admin); 419 px and 379 px narrow the builder's rows. A CSS media query cannot read a variable, so the numbers are written where they are used; a new one needs a reason. The admin writes its 900 px edge as `max-width: 899.98px`, the same edge as `min-width: 900px` for fractional screen widths.
+900 px is the one that changes the layout of a page (28 rules), 1100 px is where the header's links come out of the menu, and 600, 640, 720 and 1280 px are used by one component each (the occasion cards, the home page, the item page, the admin); 419 px and 379 px narrow the builder's rows. A CSS media query cannot read a variable, so the numbers are written where they are used; a new one needs a reason. The admin writes its 900 px edge as `max-width: 899.98px`, the same edge as `min-width: 900px` for fractional screen widths.
 
 ## Placeholders in the mockups
 Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews and statistics are samples; the brand names in the mockups ("Thương hiệu A") are placeholders, and the site uses 25 invented brands (`content/data/products.json`).
@@ -129,6 +129,11 @@ Built since (F29, F31, F32, F63, F65, F66): the rating and reviews, the share bu
 
 ## Cart
 Redrawn 2026-11-16 for the first build (M2). The cart is the visitor's one hamper once it holds an item, so every header shows "Giỏ hàng (1)" from the first item on, and "Giỏ hàng (0)" before (screen readers hear "Giỏ hàng, 1 hộp" or "Giỏ hàng, trống"); on /cart the link is marked as the current page (green text and border), on the empty cart too. The coupon field (F38) and the checkout are built since. Still not on the empty cart: "Xem hộp gợi ý cho Tết" (F15). Not drawn: "Xóa hộp" asks first, in a small box in the middle of the screen over a dimmed page ("Xóa cả hộp quà?", the text "Các món và kiểu đóng gói sẽ bị bỏ khỏi hộp. Ngân sách và ngày giao vẫn được giữ.", a red "Xóa" and an outlined "Giữ lại", which has the focus). An item that expires before the delivery date shows the review page's red block and "Bỏ món này" in the cart too.
+
+## About and blog
+Redesigned 2026-12-22 (round 2: About "One calm page", blog list "A list", post "Reading column"). About: the story beside the photo (photo first on a phone), the steps as big numbers (two, then four from 1100 px), the commitments each under a kraft line, delivery beside the expiry check, questions that open and close, the shop's contact details, one button to the builder. Blog list: one row per post with its topic, first paragraph and reading time. Post: a 720 px column, a larger first paragraph, a paper slip to the builder, two other posts with photos.
+
+Built differently: the section headings and the steps' words are those of `content/pages/about-and-commitments.md` (not the mockup's "Đặt một hộp quà, 4 bước"); "Các dịp chúng tôi phục vụ" is not drawn and stays; the slip in a post says the same for every post ("Chọn quà theo ngân sách"); one column below 900 px (mockup 860).
 
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.

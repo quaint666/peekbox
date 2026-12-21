@@ -1,19 +1,37 @@
 @model AboutContent
 @using Peekbox.Web.Content
+@inject PagesContent Text
+@inject Peekbox.Web.Services.ShopInfo Shop
 @{
     ViewData["FullWidth"] = true;   // the page sets its own width and spacing
     ViewData["Title"] = Model.Title;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(SiteLinks.About.Label));
+
+    // Plain text sections that follow each other are shown full width, but the last two of such a run stand side by side
+    // (delivery and payment beside the expiry check).
+    var groups = new List<List<AboutSection>>();
+    foreach (var section in Model.Sections)
+    {
+        if (section is AboutText && groups.Count > 0 && groups[^1][0] is AboutText)
+        {
+            groups[^1].Add(section);
+        }
+        else
+        {
+            groups.Add([section]);
+        }
+    }
+
+    string TitleId(AboutSection section) => section.Id ?? $"about-section-{Model.Sections.ToList().IndexOf(section) + 1}";
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/about.css" asp-append-version="true">
 }
 
-@* About (F54; mockup 10): the story and a photo, then the sections of content/pages/about-and-commitments.md in the file's
-   order (numbered cards, text boxes, questions and answers), and a green strip that leads to the builder. The commitments
-   are one of the sections (address /about#cam-ket); the menu has no "Cam kết" link, the home page's button uses it. Sections
-   beyond the mockup's three (how it works, the occasions, delivery, questions) are the owner's request of 2026-11-21. *@
+@* About (F54), redesigned 2026-12-22 (mockup round 2, "One calm page"): the story beside a photo, then the sections of
+   content/pages/about-and-commitments.md in the file's order, the contact details and a way to the builder. The commitments
+   are one of the sections (address /about#cam-ket); the menu has no "Cam kết" link, the home page's button uses it. *@
 <div class="container about">
     <section class="about-intro" aria-labelledby="about-title">
         <div class="about-intro__text">
@@ -26,58 +44,87 @@
         <img class="about-intro__photo" src="~/images/about/team-packing.webp" alt="" width="1264" height="848">
     </section>
 
-    @for (var s = 0; s < Model.Sections.Count; s++)
+    @foreach (var group in groups)
     {
-        var section = Model.Sections[s];
-        var titleId = section.Id ?? $"about-section-{s + 1}";
-        switch (section)
+        switch (group[0])
         {
+            case AboutCards cards when cards.Id == SiteLinks.CommitmentsAnchor:
+                <section aria-labelledby="@TitleId(cards)">
+                    <h2 class="about__heading" id="@TitleId(cards)">@cards.Heading</h2>
+                    <ul class="about-promises">
+                        @foreach (var item in cards.Items)
+                        {
+                            <li class="about-promise">
+                                <h3 class="about-promise__title">@item.Title</h3>
+                                <p class="about-promise__text">@item.Text</p>
+                            </li>
+                        }
+                    </ul>
+                </section>
+                break;
             case AboutCards cards:
-                <section class="about-cards" aria-labelledby="@titleId">
-                    <h2 class="about__heading" id="@titleId">@cards.Heading</h2>
-                    <ol class="about-cards__list">
+                <section aria-labelledby="@TitleId(cards)">
+                    <h2 class="about__heading" id="@TitleId(cards)">@cards.Heading</h2>
+                    <ol class="about-steps">
                         @for (var i = 0; i < cards.Items.Count; i++)
                         {
-                            <li class="about-card">
-                                <span class="about-card__number" aria-hidden="true">@(i + 1)</span>
-                                <h3 class="about-card__title">@cards.Items[i].Title</h3>
-                                <p class="about-card__text">@cards.Items[i].Text</p>
+                            <li>
+                                <span class="about-steps__number" aria-hidden="true">@(i + 1)</span>
+                                <h3 class="about-steps__title">@cards.Items[i].Title</h3>
+                                <p class="about-steps__text">@cards.Items[i].Text</p>
                             </li>
                         }
                     </ol>
                 </section>
                 break;
             case AboutFaq faq:
-                <section class="about-faq" aria-labelledby="@titleId">
-                    <h2 class="about__heading" id="@titleId">@faq.Heading</h2>
-                    <div class="about-faq__list">
+                <section aria-labelledby="@TitleId(faq)">
+                    <h2 class="about__heading" id="@TitleId(faq)">@faq.Heading</h2>
+                    <div class="about-faq">
                         @foreach (var question in faq.Questions)
                         {
-                            <div class="about-faq__item card">
-                                <h3 class="about-faq__question">@question.Question</h3>
+                            <details class="about-faq__item">
+                                <summary class="about-faq__question">@question.Question</summary>
                                 @foreach (var line in question.Answer)
                                 {
                                     <p class="about-faq__answer">@line</p>
                                 }
-                            </div>
+                            </details>
                         }
                     </div>
                 </section>
                 break;
-            case AboutText text:
-                <section class="about-text card" aria-labelledby="@titleId">
-                    <h2 class="about-text__title" id="@titleId">@text.Heading</h2>
-                    @foreach (var paragraph in text.Paragraphs)
+            default:
+                <div class="about-texts">
+                    @foreach (AboutText text in group)
                     {
-                        <p class="about-text__body">@paragraph</p>
+                        var wide = group.IndexOf(text) < group.Count - 2 || group.Count == 1;
+                        <section class="about-text@(wide ? " about-text--wide" : "")" aria-labelledby="@TitleId(text)">
+                            <h2 class="about__heading" id="@TitleId(text)">@text.Heading</h2>
+                            @foreach (var paragraph in text.Paragraphs)
+                            {
+                                <p>@paragraph</p>
+                            }
+                        </section>
                     }
-                </section>
+                </div>
                 break;
         }
     }
 
+    <section aria-labelledby="about-contact-title">
+        <h2 class="about__heading" id="about-contact-title">@Text.ContactTitle</h2>
+        <ul class="about-contact">
+            <li><span class="about-contact__label">@Text.ContactZalo</span><a href="@Shop.ZaloUrl" rel="noopener">@Shop.ZaloLabel</a></li>
+            <li><span class="about-contact__label">@Text.ContactPhone</span><a href="@Shop.PhoneLink">@Shop.Phone</a></li>
+            <li><span class="about-contact__label">@Text.ContactEmail</span><a href="@Shop.EmailLink">@Shop.Email</a></li>
+            <li><span class="about-contact__label">@Text.ContactAddress</span><span>@Shop.Address</span></li>
+        </ul>
+        <p class="about-contact__hours">@string.Format(Text.ContactHours, Shop.SupportHours)</p>
+    </section>
+
     <section class="about-cta" aria-label="@Model.CtaButton">
         <p class="about-cta__text">@Model.CtaText</p>
-        <a class="btn btn--lg about-cta__button" href="@SiteLinks.Builder.Href">@Model.CtaButton</a>
+        <a class="btn btn--primary btn--lg about-cta__button" href="@SiteLinks.Builder.Href">@Model.CtaButton</a>
     </section>
 </div>
