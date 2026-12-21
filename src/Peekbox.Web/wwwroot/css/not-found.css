@@ -1,15 +1,18 @@
-/* PAGE NOT FOUND: any unknown address (state 05). Sizes in px without a token are from the mockups. Phone first; from
-   900px the card is wider, the buttons sit side by side and the numbers grow. */
-.not-found { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: 28px 20px; text-align: center; }
-.not-found__code { margin: 0; font-size: calc(var(--text-hero) * 1.5); font-weight: 700; line-height: 1; letter-spacing: -2px; color: var(--color-border); }  /* 72px, from the mockup */
-.not-found__title { margin: 0; font-size: var(--title-md); line-height: 1.2; }  /* 24px */
-.not-found__lead { margin: 0; max-width: 460px; font-size: var(--text-base); line-height: 1.6; color: var(--color-muted); }
-.not-found__actions { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
-.not-found__help { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+/* THE ERROR PAGES: 400, 404, 429 and 500 (mockup round2/build/out/errors-A.html, "Plain, with ways out"). Sizes in px
+   without a token are from the mockup. */
+.not-found { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); max-width: 600px; margin-inline: auto; padding-block: var(--space-4) var(--space-6); text-align: center; }
+.not-found__code { margin: 0; font-size: calc(var(--text-hero) * 1.75); font-weight: 700; line-height: 1; color: var(--color-border); }  /* 84px */
+.not-found__title { margin: 0; font-size: var(--title-page); line-height: 1.25; }
+.not-found__lead { margin: 0; color: var(--color-muted); }
+.not-found__actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-3); }
+.not-found__actions .btn { width: 100%; min-height: 48px; }
+.not-found__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.not-found__help { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--color-muted); overflow-wrap: anywhere; }
 
 @media (min-width: 900px) {
-    .not-found { max-width: 720px; margin-inline: auto; padding: 56px var(--space-6); }
-    .not-found__code { font-size: calc(var(--text-hero) * 2); }  /* 96px */
-    .not-found__title { font-size: var(--title-lg); }  /* 30px */
-    .not-found__actions { flex-direction: row; justify-content: center; width: auto; }
+    .not-found { padding-block: var(--space-6); }
+    .not-found__code { font-size: calc(var(--text-hero) * 7 / 3); }  /* 112px */
+    .not-found__title { font-size: var(--title-xl); }
+    .not-found__actions { flex-direction: row; justify-content: center; gap: var(--space-5); width: auto; }
+    .not-found__actions .btn { width: auto; }
 }

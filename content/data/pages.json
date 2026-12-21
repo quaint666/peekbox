@@ -1,0 +1,17 @@
+{
+  "legal_title": "Điều khoản và bảo mật",
+  "legal_contents": "Mục lục",
+  "error_home": "Về trang chủ",
+  "error_build": "Tạo hộp quà",
+  "error_occasions": "Xem các dịp",
+  "not_found_title": "Không tìm thấy trang này",
+  "not_found_text": "Đường dẫn có thể đã đổi hoặc bị gõ sai.",
+  "bad_request_title": "Yêu cầu không hợp lệ",
+  "bad_request_text": "Trang bạn đang mở có thể đã hết hạn hoặc yêu cầu bị lỗi. Hãy tải lại trang rồi thử lại, hoặc bắt đầu từ trang chủ.",
+  "too_many_title": "Bạn thao tác hơi nhanh",
+  "too_many_text": "Cửa hàng giới hạn số hộp quà mới tạo trong vài phút. Bạn đợi vài phút rồi thử lại nhé.",
+  "server_title": "Có lỗi ở phía chúng tôi",
+  "server_text": "Trang chưa mở được. Bạn thử lại sau ít phút nhé.",
+  "incident": "Mã sự cố:",
+  "incident_hint": "Đọc mã này cho cửa hàng nếu bạn gọi."
+}

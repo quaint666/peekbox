@@ -49,14 +49,18 @@ public class AboutLegalPageTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_legal_page_has_both_texts_one_after_the_other_and_no_box_of_links()
+    public async Task The_legal_page_has_a_visible_title_both_texts_and_a_contents_list_for_every_section()
     {
         var (status, html) = await GetAsync("/legal");
 
         Assert.Equal(HttpStatusCode.OK, status);
-        // The box "Trang này" with links to the two texts was removed at the owner's request (2026-11-21).
-        Assert.DoesNotContain("legal-toc", html);
-        Assert.DoesNotContain("Trang này", html);
+        Assert.Contains("<h1 class=\"legal__title\">Điều khoản và bảo mật</h1>", html);
+        // Both the list beside the text and the "Mục lục" that opens on a phone: every link has its target.
+        var links = Regex.Matches(html, @"href=""#((?:dieu-khoan|bao-mat)-\d+)""").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(40, links.Count);
+        Assert.All(links.Distinct(), id => Assert.Single(Regex.Matches(html, $"id=\"{id}\"")));
+        Assert.Contains("<summary>Mục lục</summary>", html);
+        Assert.Contains("<li><a href=\"#dieu-khoan-1\">Phạm vi áp dụng</a></li>", html);
         Assert.Contains("<h2 class=\"legal-text__title\" id=\"dieu-khoan\">Điều khoản sử dụng</h2>", html);
         Assert.Single(Regex.Matches(html, "<h1[ >]"));   // one h1 for the page, the two texts are its h2
         Assert.Contains("<h2 class=\"legal-text__title\" id=\"bao-mat\">Chính sách bảo mật</h2>", html);

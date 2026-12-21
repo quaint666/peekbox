@@ -130,6 +130,11 @@ Built since (F29, F31, F32, F63, F65, F66): the rating and reviews, the share bu
 ## Cart
 Redrawn 2026-11-16 for the first build (M2). The cart is the visitor's one hamper once it holds an item, so every header shows "Giỏ hàng (1)" from the first item on, and "Giỏ hàng (0)" before (screen readers hear "Giỏ hàng, 1 hộp" or "Giỏ hàng, trống"); on /cart the link is marked as the current page (green text and border), on the empty cart too. The coupon field (F38) and the checkout are built since. Still not on the empty cart: "Xem hộp gợi ý cho Tết" (F15). Not drawn: "Xóa hộp" asks first, in a small box in the middle of the screen over a dimmed page ("Xóa cả hộp quà?", the text "Các món và kiểu đóng gói sẽ bị bỏ khỏi hộp. Ngân sách và ngày giao vẫn được giữ.", a red "Xóa" and an outlined "Giữ lại", which has the focus). An item that expires before the delivery date shows the review page's red block and "Bỏ món này" in the cart too.
 
+## Legal and error pages
+Redesigned 2026-12-22 (round 2: "Contents only" for the legal page, "Plain, with ways out" for the errors). Legal: a visible title, a 260 px contents list that stays beside a 720 px text column, "Mục lục" that opens on a phone, an id on every section. Errors (400, 404, 429, 500): the code large, one heading, one line, "Về trang chủ", "Tạo hộp quà", the shop's help line; the 404 adds "Xem các dịp", the 500 its incident code. This replaces the note about the legal page's box of links and the card of state 05.
+
+Built differently: one column below 900 px (mockup 860); no occasion grid on the 404; the contents list stops under the header, not at 96 px.
+
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
 - **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.
