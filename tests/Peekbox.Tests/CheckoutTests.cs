@@ -112,7 +112,7 @@ public class CheckoutTests(PeekboxFixture fixture)
         Assert.Contains("<div class=\"checkout-sums__later\"><dt>Phí giao hàng</dt><dd>Chọn phường để tính</dd></div>", summary);
         Assert.Contains("<span>Tạm tính (chưa gồm phí giao)</span> <strong>220.000đ</strong>", summary);
         Assert.Contains("<span>Tạm tính (chưa gồm phí giao)</span> <strong>220.000đ</strong>", Bar(html));
-        Assert.Contains("Ngân sách 500.000đ chỉ tính tiền hàng, không tính phí giao hàng.", summary);
+        Assert.Contains("Ngân sách 500.000đ gồm cả tiền gói quà, không tính phí giao hàng.", summary);
         Assert.Equal(2, Regex.Matches(html, "form=\"checkout-form\" class=\"btn btn--primary checkout-submit\"").Count);
     }
 

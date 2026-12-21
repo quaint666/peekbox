@@ -33,7 +33,7 @@
     </dl>
     <div class="checkout-summary__end">
         <partial name="_CheckoutTotal" model="Model" />
-        <p class="checkout-note">Ngân sách @Vnd.Format(box.BudgetVnd) chỉ tính tiền hàng, không tính phí giao hàng.</p>
+        <p class="checkout-note">Ngân sách @Vnd.Format(box.BudgetVnd) gồm cả tiền gói quà, không tính phí giao hàng.</p>
         <button type="submit" form="checkout-form" class="btn btn--primary checkout-submit" data-label-zalopay="Đặt hàng và thanh toán ZaloPay" data-label-cod="Đặt hàng">Đặt hàng</button>
     </div>
     <p class="checkout-note">Khi đặt hàng, bạn đồng ý với <a href="@SiteLinks.Terms.Href">@SiteLinks.Terms.Label</a> và <a href="@SiteLinks.Privacy.Href">@SiteLinks.Privacy.Label</a>. Giá và phí giao hàng là giá mẫu.</p>
