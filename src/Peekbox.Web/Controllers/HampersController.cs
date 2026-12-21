@@ -1,16 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
+using Peekbox.Web.Content;
 using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
 using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Controllers;
 
-public class HampersController(ReadyHampers readyHampers, HamperService hampers) : Controller
+public class HampersController(ReadyHampers readyHampers, HamperService hampers, OccasionsContent texts) : Controller
 {
-    // How many other hampers of the same occasion the page offers at the bottom.
-    private const int RelatedCount = 6;
-
-    // The page of one ready hamper (/hop/an-khang): its photo, price and every item (F15). "from" is the occasion the visitor
+    // The page of one ready hamper (/hop/an-khang): its photo, the strip of its items, the packing slip and the other hampers of the same budget (F15). "from" is the occasion the visitor
     // came from; anything else, or an occasion the hamper is not in, falls back to the hamper's first occasion.
     [HttpGet(SiteLinks.HampersPath + "/{slug}")]
     [HttpHead(SiteLinks.HampersPath + "/{slug}")]
@@ -29,15 +27,11 @@ public class HampersController(ReadyHampers readyHampers, HamperService hampers)
             return NotFound();
         }
 
-        // The nearest budgets first, so the hampers a visitor might choose between are the first ones in the row.
-        var related = page.Groups.SelectMany(g => g.Hampers)
-            .Where(h => h.Slug != slug)
-            .OrderBy(h => Math.Abs(h.BudgetVnd - card.BudgetVnd))
-            .ThenBy(h => h.BudgetVnd)
-            .Take(RelatedCount)
-            .ToList();
+        // The other hampers of the same budget, in the order of the occasion page's grid (cheapest first).
+        var all = page.Hampers;
+        var others = all.Where(h => h.BudgetVnd == card.BudgetVnd && h.Slug != slug).Take(HamperViewModel.OthersShown).ToList();
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
-        return View(new HamperViewModel(card, page.Occasion, related, box));
+        return View(new HamperViewModel(card, page.Occasion, others, all.Count, box, texts));
     }
 }

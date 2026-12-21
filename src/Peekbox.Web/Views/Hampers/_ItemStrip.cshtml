@@ -1,0 +1,22 @@
+@model HamperViewModel
+@{
+    var card = Model.Card;
+}
+@* "Trong hộp có n món" (round 2 mockup, option C): one picture per line under the hamper's photo, four to a view on a computer,
+   a swipe row on a phone. The picture and the name are one link to the item. The arrows page the row and are hidden by
+   data-row-fit when everything fits (rows.ts); without the script the row still scrolls by swipe, wheel and keyboard. *@
+<section class="hp-strip" aria-labelledby="hp-strip-title">
+    <h2 class="hp-strip__title" id="hp-strip-title">Trong hộp có @card.Count món</h2>
+    <div class="hp-strip__slide" data-row data-row-page data-row-fit>
+        <div class="hp-strip__buttons" hidden>
+            <button type="button" class="round-arrow round-arrow--small round-arrow--previous" data-row-prev aria-label="Các món trước"><partial name="_Icon" model='"arrow"' /></button>
+            <button type="button" class="round-arrow round-arrow--small round-arrow--next" data-row-next aria-label="Các món tiếp theo"><partial name="_Icon" model='"arrow"' /></button>
+        </div>
+        <ul class="hp-strip__track" data-row-track data-edges tabindex="0" aria-labelledby="hp-strip-title">
+            @foreach (var line in card.Lines)
+            {
+                <li class="hp-strip__item"><a class="hp-strip__link" href="@SiteLinks.Item(line.Slug)"><img class="hp-strip__photo" src="@line.ImagePath" alt="" width="508" height="508" loading="lazy"><span class="hp-strip__name">@line.Name</span></a></li>
+            }
+        </ul>
+    </div>
+</section>

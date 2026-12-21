@@ -372,7 +372,6 @@ select.input {
 @media (hover: none) and (prefers-reduced-motion: no-preference) {
   .item-card:has(.item-card__photo:active, .item-card__link:active),
   .occ-card:active,
-  .hp-rel__link:active,
   .blog-card:active,
   .post-more__link:active {
     transform: scale(0.985);
@@ -387,13 +386,13 @@ select.input {
 @keyframes photo-in { from { opacity: 0; } }
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .occ-card, .blog-card, .occasion, .hp-rel__link { transition: transform var(--motion-card) ease-out; }
-  .occ-card:hover, .blog-card:hover, .occasion:hover, .hp-rel__link:hover { transform: translateY(var(--card-lift)); }
-  .occ-card__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { transition: transform var(--motion-card) ease-out; }
-  .occ-card:hover .occ-card__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img, .hp-rel__link:hover .hp-rel__photo { transform: scale(var(--card-zoom)); }
+  .occ-card, .blog-card, .occasion { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover, .blog-card:hover, .occasion:hover { transform: translateY(var(--card-lift)); }
+  .occ-card__photo, .blog-card__photo, .occasion__img { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover .occ-card__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img { transform: scale(var(--card-zoom)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .occ-card__photo, .blog-card__photo, .occasion__img, .hp-rel__photo { animation: photo-in var(--motion-photo) ease-out; }
+  .occ-card__photo, .blog-card__photo, .occasion__img { animation: photo-in var(--motion-photo) ease-out; }
   .occ-grid li:nth-child(-n+4) .occ-card, .blog-list__item:nth-child(-n+4) .blog-card, .occasions__item:nth-child(-n+4) .occasion {
     animation: card-in var(--motion-enter) ease-out backwards;
     animation-delay: calc(var(--i, 0) * var(--motion-stagger));
@@ -496,6 +495,15 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
 .slip::before { content: ''; display: block; width: 14px; height: 14px; margin: 0 auto var(--space-3); border-radius: 50%; background: var(--color-bg); box-shadow: 0 0 0 3px var(--color-kraft); }
 .slip__title { font-size: var(--text-xl); }
 .slip__total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; padding-top: 14px; font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* "Xem thêm n món": the lines of a long slip that wait behind a bar (a <details>, so it opens with no script). The bar is the
+   slip's full width; the two texts swap with [open] and the chevron turns up. */
+.slip__bar { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-min); margin-inline: calc(-1 * var(--space-5)); border-top: 1px solid var(--color-border); background: var(--color-tint); color: var(--color-primary-text); font-weight: 600; cursor: pointer; list-style: none; }
+.slip__bar::-webkit-details-marker { display: none; }
+.slip__bar:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.slip__bar .icon { width: 18px; height: 18px; }
+.slip__more:not([open]) .slip__bar-close, .slip__more[open] .slip__bar-open { display: none; }
+.slip__more[open] .slip__bar .icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .slip__bar .icon { transition: transform var(--motion-fast) ease-out; } }
 
 /* The round arrows of a row of cards, lying over its edges. A page sets --arrow-top to the middle of its photos. Narrow
    screens swipe instead. */
@@ -512,6 +520,14 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
   .round-arrow--next { right: -26px; }
 }
 @media (max-width: 899px) { .round-arrow { display: none; } }
+/* The smaller pair (the hamper page's strip of items): 44 px, a softer shadow, and an invisible 48 px area to press. The page
+   sets --arrow-top to the middle of the pictures; the arrow sits half over the strip's edge. The shadow is the closest token,
+   --shadow-float (0 2px 8px); the demo's 0 2px 6px has none. */
+.round-arrow--small { width: 44px; height: 44px; box-shadow: var(--shadow-float); }
+.round-arrow--small .icon { width: 20px; height: 20px; }
+.round-arrow--small::before { content: ''; position: absolute; inset: -2px; }
+.round-arrow--small.round-arrow--previous { left: -22px; }
+.round-arrow--small.round-arrow--next { right: -22px; }
 
 /* The three packaging tiles (steps 2 and 3 of the builder; a dear one is faded) and the budget meter under them. */
 .box-pack__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding: 14px 0; }
