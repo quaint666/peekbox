@@ -110,7 +110,7 @@ src/Peekbox.Web/
   Views/            Shared/_Layout (header, footer), one folder per controller
   Security/         the content security policy and the other headers, the cross-site check, the secret tokens, and Admin/ (sign-in, roles, the 2-step code), written once
   Navigation/       every address (SiteLinks), the ids addresses jump to (Anchors), ReturnTo, and the icons
-  Scripts/          the TypeScript source, with Scripts/lib/ for what two scripts share (npm run build compiles it to wwwroot/js)
+  Scripts/          the TypeScript source, with Scripts/lib/ for what two scripts share and for the parts of one big script that keep a state of their own (builder.ts uses box-say, box-undo, box-packaging, search-pin and phone-hints); npm run build compiles it to wwwroot/js
   wwwroot/          css, fonts, images, and the compiled TypeScript
 tests/              C# tests that load tests/vectors/pricing.json
 ```

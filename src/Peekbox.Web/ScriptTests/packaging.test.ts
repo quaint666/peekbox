@@ -75,3 +75,31 @@ describe('builder.ts: packaging while the server is slow', () => {
     expect(form().hasAttribute('aria-busy')).toBe(false);
   });
 });
+
+describe('builder.ts: what a saved packaging puts on the page', () => {
+  const tiles = (chosen: 'a' | 'b'): string => `
+    <form id="dong-goi-form" method="post" action="http://localhost:3000/builder/packaging">
+      <label class="packaging-option${chosen === 'a' ? ' is-chosen' : ' is-off'}" for="p-a"><input id="p-a" type="radio" name="packaging" value="a"${chosen === 'a' ? ' checked' : ' disabled'}><span class="packaging-option__name">Hộp giấy</span></label>
+      <label class="packaging-option${chosen === 'b' ? ' is-chosen' : ''}" for="p-b"><input id="p-b" type="radio" name="packaging" value="b"${chosen === 'b' ? ' checked' : ''}><span class="packaging-option__name">Hộp gỗ</span>${chosen === 'b' ? '<span class="packaging-option__over">Vượt ngân sách 10.000đ</span>' : ''}</label>
+    </form>`;
+  const totals = (text: string): string => `<div id="hop-tong"><dl><div class="box-sums__row--total"><dd>${text}</dd></div></dl></div>`;
+
+  it('swaps in the totals and the tiles the server sends back, and says what was chosen', async () => {
+    stubMatchMedia(false);
+    const reply = `<html><body>${tiles('b')}${totals('220.000đ')}</body></html>`;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, redirected: true, text: () => Promise.resolve(reply) } as Response);
+    await load('builder', `${tiles('a')}<aside id="hop-cua-ban">${totals('180.000đ')}</aside><p id="box-status" role="status"></p>`);
+
+    choose('b');
+    await tick();
+    await tick();
+    await new Promise((resolve) => setTimeout(resolve, 80));   // the status line is written a moment after it is emptied
+
+    expect(document.getElementById('hop-tong')?.textContent?.trim()).toBe('220.000đ');
+    expect(document.querySelector('label[for="p-a"]')?.className).toBe('packaging-option is-off');
+    expect(document.querySelector<HTMLInputElement>('#p-a')?.disabled).toBe(true);
+    expect(document.querySelector<HTMLInputElement>('#p-b')?.checked).toBe(true);
+    expect(document.querySelector('label[for="p-b"] .packaging-option__over')?.textContent).toBe('Vượt ngân sách 10.000đ');
+    expect(document.getElementById('box-status')?.textContent).toBe('Đã chọn Hộp gỗ. Tổng cộng 220.000đ');
+  });
+});
