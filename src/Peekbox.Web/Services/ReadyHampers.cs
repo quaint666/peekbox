@@ -5,7 +5,7 @@ using Peekbox.Web.Formatting;
 namespace Peekbox.Web.Services;
 
 // Reads the ready hampers and the occasion pages (F15). The money is worked out here from the current prices with
-// Pricing, as the visitor's own box is, so a hamper's total always matches what "Dùng hộp này" puts in the box.
+// Pricing, as the visitor's own box is, so a hamper's total always matches what "Chọn hộp này" puts in the box.
 public sealed class ReadyHampers(PeekboxDbContext db, OccasionDates dates)
 {
     // The occasions in page order, for the links between the pages.
@@ -92,7 +92,12 @@ public sealed record OccasionSummary(int HamperCount, long LowestVnd, long Highe
 }
 
 // Days: the next date of the occasion, shown under the title (Services/OccasionDates.cs).
-public sealed record OccasionPage(Occasion Occasion, IReadOnlyList<BudgetGroup> Groups, IReadOnlyList<OccasionDay> Days);
+public sealed record OccasionPage(Occasion Occasion, IReadOnlyList<BudgetGroup> Groups, IReadOnlyList<OccasionDay> Days)
+{
+    // Every hamper of the occasion, the cheapest first (what the visitor pays, packaging included). The sort is stable, so
+    // two hampers at the same price stay in the order of their budget and their SortOrder.
+    public IReadOnlyList<ReadyHamperCard> Hampers => Groups.SelectMany(g => g.Hampers).OrderBy(c => c.Quote.TotalVnd).ToList();
+}
 
 public sealed record BudgetGroup(long BudgetVnd, IReadOnlyList<ReadyHamperCard> Hampers);
 
@@ -116,7 +121,7 @@ public sealed record ReadyHamperCard(
     // Items the shop has fewer of than the hamper needs: the card stays listed, its button off, with the reason.
     public IReadOnlyList<ReadyHamperLine> SoldOut => Lines.Where(l => l.Stock < l.Quantity).ToList();
 
-    // The budget after "Dùng hộp này" (decision 2026-12-19, as the builder mockup's app.js line 158): a budget the hamper's total
+    // The budget after "Chọn hộp này" (decision 2026-12-19, as the builder mockup's app.js line 158): a budget the hamper's total
     // (goods and packaging) fits in is kept as the visitor typed it; a lower one, or none yet (0), goes up to the first budget tier
     // that holds the total. ReadyHamperTests keeps every total at or under the hamper's own tier, so the last fallback is not met.
     public long BudgetAfterUse(long currentVnd) =>

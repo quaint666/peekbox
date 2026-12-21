@@ -53,7 +53,7 @@ public class HamperLifecycleTests(PeekboxFixture fixture)
         AssertRenewed(visitor, "emptying the box");
 
         await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "an-khang", ["from"] = "tet", ["replace"] = "true" });
-        AssertRenewed(visitor, "\"Dùng hộp này\"");
+        AssertRenewed(visitor, "\"Chọn hộp này\"");
     }
 
     // ---- the purge ----

@@ -1,0 +1,11 @@
+@model OccasionViewModel
+@using Peekbox.Web.Formatting
+@* The cards of the chosen budget, cheapest first (F15). Each card is one link to the same page with that hamper's slip open
+   (occasion.ts swaps the slip in place; on a phone it opens it in a dialog). The chosen one says so with aria-current. *@
+<ul class="occ-grid">
+    @foreach (var card in Model.Cards)
+    {
+        var chosen = card.Slug == Model.Selected.Slug;
+        <li><a class="occ-card" href="@(SiteLinks.Occasion(Model.Page.Occasion.Id, Model.Tier, card.Slug) + Anchors.Link(Anchors.HamperSlip))" aria-current="@(chosen ? "true" : null)"><span class="occ-card__frame"><img class="occ-card__photo" src="@card.ImagePath" alt="" width="570" height="380" loading="lazy"></span><span class="occ-card__row"><h3 class="occ-card__name">@card.Name</h3><b class="occ-card__total num">@Vnd.Format(card.Quote.TotalVnd)</b></span><span class="occ-card__who">@card.ForWhom</span></a></li>
+    }
+</ul>

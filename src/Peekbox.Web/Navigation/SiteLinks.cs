@@ -119,16 +119,30 @@ public static class SiteLinks
     // The occasion pages (F15): /dip/tet, /dip/20-11, /dip/phu-nu. The id is the occasion's key in content/data/hampers.json.
     public const string OccasionsPath = "/dip";
 
-    public static string Occasion(string id) => $"{OccasionsPath}/{Uri.EscapeDataString(id)}";
+    public static string Occasion(string id, long tier = 0, string? slug = null)
+    {
+        var query = new List<string>();
+        if (tier != 0)
+        {
+            query.Add("ngan-sach=" + tier.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (slug is not null)
+        {
+            query.Add("hop=" + Uri.EscapeDataString(slug));
+        }
+
+        return $"{OccasionsPath}/{Uri.EscapeDataString(id)}" + (query.Count == 0 ? "" : "?" + string.Join('&', query));
+    }
 
     // The page of one ready hamper (/hop/an-khang). "from" is the occasion the visitor came from, or "builder": it picks the
-    // breadcrumb and where "Dùng hộp này" comes back to.
+    // breadcrumb and where "Chọn hộp này" comes back to.
     public const string HampersPath = "/hop";
 
     public static string Hamper(string slug, string? from = null) =>
         $"{HampersPath}/{Uri.EscapeDataString(slug)}" + (from is null ? "" : $"?from={Uri.EscapeDataString(from)}");
 
-    // "Dùng hộp này" on an occasion page.
+    // "Chọn hộp này" on an occasion page.
     public const string UseHamperPath = "/dip/dung-hop";
 
     // Bloomy, the flower shop of the same team: the occasion pages link to it (decision 2026-11-17).

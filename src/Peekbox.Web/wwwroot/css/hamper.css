@@ -1,5 +1,5 @@
 /* THE HAMPER PAGE: /hop/{slug} only (layout A, 2026-11-20). The occasion's colours (--occ-*) come from occasion.css, which
-   the page also loads together with the hamper's "Dùng hộp này" control. Sizes in px without a token are from the mockup. */
+   the page also loads together with the hamper's "Chọn hộp này" control. Sizes in px without a token are from the mockup. */
 .hp.occ { background: none; }
 .hp__inner { display: flex; flex-direction: column; gap: var(--space-5); padding-bottom: var(--space-6); }
 

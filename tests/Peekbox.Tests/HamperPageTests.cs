@@ -96,7 +96,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "https://example.com", ["detail"] = "true" });
         Assert.Equal("/hop/sum-vay", response.Headers.Location?.OriginalString);
         response = await visitor.PostAsync("/dip/dung-hop", new() { ["slug"] = "sum-vay", ["from"] = "tet" });
-        Assert.Equal("/dip/tet#hop-sum-vay", response.Headers.Location?.OriginalString);
+        Assert.Equal("/dip/tet?hop=sum-vay#occ-slip", response.Headers.Location?.OriginalString);
 
         // With items in the box the page asks first, and the question's form carries the same marker.
         var html = await visitor.PageAsync("/hop/sum-vay?from=tet");
@@ -114,7 +114,7 @@ public class HamperPageTests(PeekboxFixture fixture)
             var html = await NewVisitor().PageAsync("/hop/yen-xuan?from=tet");
             Assert.Contains("Yến sào tinh chế 50 g đang hết hàng.", html);
             Assert.Contains("<span class=\"badge badge--danger\">Hết hàng</span>", html);
-            Assert.Matches(@"<button type=""button"" class=""btn hamper__use"" disabled aria-describedby=""hop-yen-xuan-trang-ly-do"">Tạm chưa dùng được</button>", html);
+            Assert.Matches(@"<button type=""button"" class=""btn hamper__use"" disabled aria-describedby=""hop-yen-xuan-trang-ly-do"">Tạm chưa chọn được</button>", html);
             Assert.DoesNotContain("data-buy-bar", html);
         }
         finally
@@ -123,22 +123,17 @@ public class HamperPageTests(PeekboxFixture fixture)
         }
     }
 
-    // Each card on an occasion page is one link to the hamper's page: the name, stretched over the card by the stylesheet, with
-    // the arrow disc and no "Xem từng món" popover any more.
+    // Each card on an occasion page is one link, and a click on it opens that hamper's slip on the same page (the round 2 mockup).
+    // The slip's "Chọn hộp này" is the way into the box; the hamper's own page is reached from the home page and the related list.
     [Fact]
-    public async Task Each_card_on_an_occasion_page_links_to_its_page_and_the_popover_is_gone()
+    public async Task Each_card_on_an_occasion_page_is_one_link_to_its_slip_with_no_popover_and_no_button()
     {
         var html = await NewVisitor().PageAsync("/dip/tet");
-        Assert.Contains("<h4 class=\"hamper__name\"><a class=\"hamper__link\" href=\"/hop/an-khang?from=tet\">Hộp An Khang</a></h4>", html);
-        Assert.Contains("<span class=\"card-go\" aria-hidden=\"true\">", html);
+        Assert.Contains("<h3 class=\"occ-card__name\">Hộp An Khang</h3>", html);
+        Assert.Single(Regex.Matches(html, @"<a class=""occ-card"" href=""/dip/tet\?hop=an-khang#occ-slip"""));
         Assert.DoesNotContain("Xem từng món", html);
         Assert.DoesNotContain("hamper-items", html);
-        // One link to the page per card.
-        Assert.Single(Regex.Matches(html, @"href=""/hop/an-khang\?from=tet"""));
-
-        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
-        Assert.Contains(".hamper__link::after { content: ''; position: absolute; inset: 0; }", css);
-        Assert.Contains(".hamper { position: relative; }", css);
+        Assert.DoesNotContain("card-go", html);
     }
 
     // Step 2 has no "Hộp gợi ý" strip any more (2026-12-20 redesign): the ready hampers are one link away, to the same occasion
@@ -156,6 +151,6 @@ public class HamperPageTests(PeekboxFixture fixture)
         Assert.Contains($"<a class=\"pick__link\" href=\"{season}\">Xem hộp quà có sẵn</a>", html);
         Assert.DoesNotContain("Hộp gợi ý", html);
         Assert.DoesNotContain("from=builder", html);
-        Assert.DoesNotContain("Dùng hộp này", html);
+        Assert.DoesNotContain("Chọn hộp này", html);
     }
 }

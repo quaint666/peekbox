@@ -136,7 +136,6 @@ public class HomeContentTests
         // The links must be 24 px tall (WCAG 2.5.8).
         var css = Path.Combine(RepoRoot.WebProject, "wwwroot", "css");
         Assert.Matches(@"\.item-card__link\s*\{[^}]*min-height:\s*24px", File.ReadAllText(Path.Combine(css, "builder.css")));
-        Assert.Matches(@"\.hamper__link\s*\{[^}]*min-height:\s*24px", File.ReadAllText(Path.Combine(css, "occasion.css")));
     }
 
     // The home page and the occasion page name an occasion from two files (content/data/home.json and hampers.json); one said

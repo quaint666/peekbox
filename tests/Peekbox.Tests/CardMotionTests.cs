@@ -31,12 +31,12 @@ public class CardMotionTests
     public void Every_kind_of_photo_card_is_in_the_shared_hover_and_entrance_rules()
     {
         var components = Css("components.css");
-        foreach (var card in new[] { ".hamper", ".blog-card", ".occasion", ".hp-rel__link" })
+        foreach (var card in new[] { ".occ-card", ".blog-card", ".occasion", ".hp-rel__link" })
         {
             Assert.Contains(card + ":hover", components);
         }
 
-        foreach (var photo in new[] { ".hamper__photo", ".blog-card__photo", ".occasion__img", ".hp-rel__photo" })
+        foreach (var photo in new[] { ".occ-card__photo", ".blog-card__photo", ".occasion__img", ".hp-rel__photo" })
         {
             Assert.Contains(photo, components);
         }
@@ -46,7 +46,7 @@ public class CardMotionTests
         // The first four cards come in one after another, on the lists that have a first row to show.
         Assert.Contains(".blog-list__item:nth-child(-n+4) .blog-card", components);
         Assert.Contains(".occasions__item:nth-child(-n+4) .occasion", components);
-        Assert.Contains(".hamper:nth-child(-n+4)", components);
+        Assert.Contains(".occ-grid li:nth-child(-n+4) .occ-card", components);
     }
 
     [Fact]

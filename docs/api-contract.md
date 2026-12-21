@@ -14,7 +14,7 @@ Where a row names a function, it is an F-number from `docs/functions.md`.
 - **Errors** are Vietnamese messages on the page. There is no error-code list; a JSON endpoint of our own, if one is added, answers errors as `application/problem+json` (RFC 9457).
 - **Safe to repeat:** placing an order must never create two orders (the Back button, a double click). The server checks that the hamper was not already ordered.
 - **Security headers** are set by the server on every response, not by a `<meta>` tag: the content security policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and a `Permissions-Policy` that switches off the camera, microphone, position, payment and USB. The server does not send a `Server` header. A page that has not said how it may be cached is `Cache-Control: private, no-cache` (it shows the visitor's own cart count); a page with a form, and the order page, are `no-store`.
-- **Rate limits:** 20 orders, 10 order lookups, 20 new hampers (a first "Lưu" or "Dùng hộp này" with no hamper of one's own), 20 discount-code tries and 10 failed admin sign-ins per 15 minutes per address (`appsettings.json`, `RateLimits`). A refused order, lookup or admin sign-in gets its page with a note and a 429; a refused new hamper gets the 429 page ("Bạn thao tác hơi nhanh") and `Retry-After: 900`; a refused discount code goes back to the cart with a note under the field. Starting, retrying or checking a ZaloPay payment counts as an order (refused: back to the order page with a note), a review counts as a lookup, and "Đặt lại hộp này" without a hamper counts as a new one. At most 2 admin sign-in tries (password or 2-step code) are checked at once and 10 wait; any more get the sign-in page with a 429.
+- **Rate limits:** 20 orders, 10 order lookups, 20 new hampers (a first "Lưu" or "Chọn hộp này" with no hamper of one's own), 20 discount-code tries and 10 failed admin sign-ins per 15 minutes per address (`appsettings.json`, `RateLimits`). A refused order, lookup or admin sign-in gets its page with a note and a 429; a refused new hamper gets the 429 page ("Bạn thao tác hơi nhanh") and `Retry-After: 900`; a refused discount code goes back to the cart with a note under the field. Starting, retrying or checking a ZaloPay payment counts as an order (refused: back to the order page with a note), a review counts as a lookup, and "Đặt lại hộp này" without a hamper counts as a new one. At most 2 admin sign-in tries (password or 2-step code) are checked at once and 10 wait; any more get the sign-in page with a 429.
 
 ## Pages and forms
 
@@ -87,8 +87,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/checkout` | `GET,HEAD` | The checkout form |
 | `/checkout` | `POST` | Place the order |
 | `/checkout/soldout` | `GET` | Where the checkout sends a visitor whose item sold out |
-| `/dip/dung-hop` | `POST` | "Dùng hộp này": put a ready hamper in the box |
-| `/dip/{id}` | `GET,HEAD` | One occasion page (F15) |
+| `/dip/dung-hop` | `POST` | "Chọn hộp này": put a ready hamper in the box |
+| `/dip/{id}` | `GET,HEAD` | One occasion page (F15); `ngan-sach` (a number: one of the occasion's budgets, else all) and `hop` (a hamper slug shown on the page, else the cheapest) choose the cards and the slip |
 | `/error` | `any` | The error page, shown by the exception handler only (a direct visit is a 404) |
 | `/hop/{slug}` | `GET,HEAD` | One ready hamper |
 | `/items/{slug}` | `GET,HEAD` | One item |

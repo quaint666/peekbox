@@ -27,7 +27,7 @@ Peekbox do cùng nhóm làm ra Bloomy, tiệm hoa trực tuyến của chúng t�
 ## Các dịp chúng tôi phục vụ
 Peekbox có trang riêng cho sáu dịp: Tết, Valentine, 8/3 và 20/10, Trung thu, 20/11 và Giáng sinh. Mỗi trang có các hộp gợi ý chia theo mức ngân sách. Với mỗi hộp, bạn thấy người nhận phù hợp, các món bên trong, món có hạn sử dụng gần nhất và tổng tiền.
 
-Khi chọn "Dùng hộp này", hộp gợi ý trở thành hộp của bạn. Bạn có thể thêm, bớt hoặc đổi món cho vừa ý người nhận, hoặc tự tạo một hộp từ đầu nếu muốn.
+Khi bấm "Chọn hộp này", hộp gợi ý trở thành hộp của bạn. Bạn có thể thêm, bớt hoặc đổi món cho vừa ý người nhận, hoặc tự tạo một hộp từ đầu nếu muốn.
 
 ## Giao hàng và thanh toán
 Hiện chúng tôi giao hàng tận nơi trong Thành phố Hồ Chí Minh. Phí giao hàng tính theo khu vực và được báo trước khi bạn đặt hàng. Bạn chọn ngày giao, sớm nhất là ngày hôm sau, và một trong ba khung giờ: sáng, chiều hoặc tối.

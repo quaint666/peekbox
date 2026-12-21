@@ -19,7 +19,7 @@
 /* A step behind that is not done (step 2 with an empty box) is grey but a link: the same words colour on focus. */
 .steps__step:not(.is-done) a:focus-visible { color: var(--color-primary-text); }
 
-/* The green note after "Dùng hộp này" (steps 1 and 2). */
+/* The green note after "Chọn hộp này" (steps 1 and 2). */
 .ok-note { padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); }
 
 @media (max-width: 860px) {

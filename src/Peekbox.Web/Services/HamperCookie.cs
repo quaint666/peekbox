@@ -7,7 +7,7 @@ public static class HamperCookie
     public const string Name = "__Host-peekbox_hamper";   // "__Host-": Secure, Path=/ and no Domain are required by the browser (Security/CookieNames.cs)
 
     // 180 days from the visitor's last change to the box: every action that changes the box writes the cookie again
-    // (Save, "Dùng hộp này", an amount, the packaging, "Xóa hộp"), so the time starts over each time. The privacy policy
+    // (Save, "Chọn hộp này", an amount, the packaging, "Xóa hộp"), so the time starts over each time. The privacy policy
     // tells visitors this number (content/legal/privacy.vi.md), and HamperRetention keeps a row a little longer than it.
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(180);
 

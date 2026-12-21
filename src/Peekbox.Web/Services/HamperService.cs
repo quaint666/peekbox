@@ -181,7 +181,7 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    // "Dùng hộp này" (F15): the ready hamper's items and packaging replace what is in the visitor's box. The budget follows
+    // "Chọn hộp này" (F15): the ready hamper's items and packaging replace what is in the visitor's box. The budget follows
     // ReadyHamperCard.BudgetAfterUse; the delivery date is kept. A visitor with no hamper yet gets one with no date. The rules of SetQuantityAsync are not run here: the caller has checked
     // the stock (ReadyHamperCard.SoldOut), and an item that expires too early for the date is shown and blocked by the
     // builder and the review page, as after a date change (decision 2026-11-17).
@@ -211,7 +211,7 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
 
     // "Đặt lại hộp này" (wave 5): the items of an earlier order, how many of each, as they are on sale now. An item that cannot be had in
     // that amount (short of stock) stops the whole thing: a hamper is not changed behind the visitor's back by leaving something out.
-    // The expiry rule waits for a delivery date, as after "Dùng hộp này".
+    // The expiry rule waits for a delivery date, as after "Chọn hộp này".
     public async Task<IReadOnlyList<OrderAgainShort>> ShortOfAsync(Order order, CancellationToken cancellationToken = default)
     {
         var ids = order.Items.Select(i => i.ProductId).ToList();

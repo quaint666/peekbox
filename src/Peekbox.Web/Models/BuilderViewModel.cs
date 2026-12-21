@@ -20,7 +20,7 @@ public sealed record BuilderViewModel
     public IReadOnlyList<DayChoice> Days { get; init; } = [];
 
 
-    // Set once, on the page the visitor lands on after "Dùng hộp này": says what was put in the box.
+    // Set once, on the page the visitor lands on after "Chọn hộp này": says what was put in the box.
     public UsedHamper? UsedHamper { get; init; }
 
     // The saved delivery date, shown next to the checkbox. Null until a budget and a date are saved: the items stay locked.
