@@ -62,6 +62,26 @@ describe('wireRows', () => {
     expect(scrollBy).toHaveBeenCalledWith({ left: 440 });   // two cards (0–200, 220–420) are fully in view
   });
 
+  it('with data-row-fit the buttons stay hidden when every card fits', () => {
+    const { prev } = build({ scrollLeft: 0, scrollWidth: 600, clientWidth: 600, lefts: [0, 150, 300, 450] });
+    document.querySelector('[data-row]')?.setAttribute('data-row-fit', '');
+    wireRows(document);
+    expect(prev.parentElement?.hidden).toBe(true);
+  });
+
+  it('with data-row-fit the buttons show when the cards do not fit', () => {
+    const { prev } = build({ scrollLeft: 0, scrollWidth: 1000, clientWidth: 600, lefts: [0, 220, 440, 660] });
+    document.querySelector('[data-row]')?.setAttribute('data-row-fit', '');
+    wireRows(document);
+    expect(prev.parentElement?.hidden).toBe(false);
+  });
+
+  it('without data-row-fit the buttons show even when every card fits (as before)', () => {
+    const { prev } = build({ scrollLeft: 0, scrollWidth: 600, clientWidth: 600, lefts: [0, 150, 300, 450] });
+    wireRows(document);
+    expect(prev.parentElement?.hidden).toBe(false);
+  });
+
   it('a row missing its buttons is left alone', () => {
     document.body.innerHTML = '<div data-row><ul data-row-track><li></li></ul></div>';
     expect(() => wireRows(document)).not.toThrow();

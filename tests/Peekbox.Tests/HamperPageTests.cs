@@ -13,24 +13,150 @@ public class HamperPageTests(PeekboxFixture fixture)
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd");
 
+    // The slip is the page's heart (round 2 mockup, option C): kicker, name, "n món, packaging", the lines, the packaging, the total.
+    private static string SlipOf(string html) => html[html.IndexOf("<div class=\"slip\">", StringComparison.Ordinal)..html.IndexOf("<div class=\"hp-bar\"", StringComparison.Ordinal)];
+
+    private static string StripOf(string html) => Regex.Match(html, @"<section class=""hp-strip""[\s\S]*?</section>").Value;
+
     [Fact]
-    public async Task The_page_shows_the_name_the_price_every_item_with_a_link_to_its_page_and_the_total()
+    public async Task The_slip_has_the_kicker_the_name_the_count_every_line_the_packaging_the_total_and_both_notes()
     {
-        var html = await NewVisitor().PageAsync("/hop/an-khang");
-        Assert.Contains("<h1 class=\"hp-title\">Hộp An Khang</h1>", html);
-        Assert.Matches(@"<p class=""hp-price""><strong>300\.000đ</strong><span>Đã gồm thuế</span></p>", html);
-        Assert.Contains("Biếu đồng nghiệp", html);
-        Assert.Contains("Bên trong hộp", html);
-        foreach (var slug in new[] { "ca-phe-phin-giay", "keo-dua", "mit-say", "banh-gung" })
+        var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
+        var slip = SlipOf(html);
+        Assert.Contains("<p class=\"slip__kicker\">Tết · Biếu đồng nghiệp</p>", slip);
+        Assert.Contains("<h1 class=\"slip__title\" tabindex=\"-1\">Hộp An Khang</h1>", slip);
+        Assert.Contains("<p class=\"slip__for\">4 món, hộp giấy kraft</p>", slip);
+        foreach (var name in new[] { "Cà phê phin giấy", "Kẹo dừa", "Mít sấy", "Bánh gừng" })
         {
-            Assert.Contains($"<a href=\"/items/{slug}\">", html);
+            Assert.Matches($@"<span class=""slip__name"">{name}</span>\s*<span class=""slip__price num"">[\d.]+đ</span>", slip);
         }
 
-        Assert.Matches(@"<p class=""hp-total""><span>Tổng \(đã gồm thuế\)</span><strong>300\.000đ</strong></p>", html);
+        Assert.Matches(@"<span class=""slip__detail"">\d+ g, [^<]+</span>\s*<span class=""slip__detail"">(HSD \d{2}/\d{4}|Không có hạn dùng)</span>", slip);
+        // The kraft box is free: the line is still there and says so (the occasion page's slip leaves a free packaging out).
+        Assert.Matches(@"<span class=""slip__name"">Hộp giấy kraft</span>\s*<span class=""slip__price num"">Miễn phí</span>", slip);
+        Assert.Matches(@"<p class=""slip__total""><span>Tổng tiền cả hộp</span><span class=""num"">300\.000đ</span></p>", slip);
+        Assert.Contains("Đã gồm thuế. Phí giao hàng tính ở bước thanh toán.", slip);
+        Assert.Contains("Sau khi chọn, bạn vẫn đổi được từng món. Hạn dùng được kiểm tra lại theo ngày giao bạn chọn.", slip);
         Assert.Contains("<title>Hộp An Khang · Peekbox</title>", html);
         // Shared on a chat app it has a name, a line and a photo with an absolute address.
         Assert.Matches(@"<meta property=""og:image"" content=""https?://[^""/]+/images/hampers/an-khang\.webp"">", html);
         Assert.Contains("<meta property=\"og:title\" content=\"Hộp An Khang · Peekbox\">", html);
+    }
+
+    [Fact]
+    public async Task A_packaging_that_costs_shows_its_fee_in_the_slip()
+    {
+        var slip = SlipOf(await NewVisitor().PageAsync("/hop/hoang-kim?from=tet"));
+        Assert.Matches(@"<span class=""slip__name"">Giỏ mây</span>\s*<span class=""slip__price num"">70\.000đ</span>", slip);
+        Assert.Contains("<p class=\"slip__for\">9 món, giỏ mây</p>", slip);
+    }
+
+    [Fact]
+    public async Task The_photo_and_the_strip_show_one_picture_per_line_each_a_link_to_the_item()
+    {
+        var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
+        Assert.Matches(@"<img class=""hp-photo"" src=""/images/hampers/an-khang\.webp"" alt=""Hộp An Khang: hộp quà mở nắp, bên trong có các món""", html);
+        var strip = StripOf(html);
+        Assert.Contains(">Trong hộp có 4 món</h2>", strip);
+        Assert.Contains("data-row-fit", strip);
+        Assert.Contains("aria-label=\"Các món trước\"", strip);
+        Assert.Contains("aria-label=\"Các món tiếp theo\"", strip);
+        Assert.Equal(4, Regex.Matches(strip, @"<li class=""hp-strip__item"">").Count);
+        foreach (var (slug, name) in new[] { ("ca-phe-phin-giay", "Cà phê phin giấy"), ("keo-dua", "Kẹo dừa"), ("mit-say", "Mít sấy"), ("banh-gung", "Bánh gừng") })
+        {
+            Assert.Matches($@"<a class=""hp-strip__link"" href=""/items/{slug}""><img class=""hp-strip__photo"" src=""[^""]+"" alt="""" [^>]*><span class=""hp-strip__name"">{name}</span></a>", strip);
+        }
+    }
+
+    // "n món" counts quantities (2 + 2 of two items in dai-cat: 9 pictures, 11 món).
+    [Fact]
+    public async Task A_hamper_with_two_of_an_item_counts_them_all_in_the_heading_and_the_slip_and_keeps_one_picture_per_line()
+    {
+        var html = await NewVisitor().PageAsync("/hop/dai-cat?from=tet");
+        var strip = StripOf(html);
+        Assert.Contains(">Trong hộp có 11 món</h2>", strip);
+        Assert.Equal(9, Regex.Matches(strip, @"<li class=""hp-strip__item"">").Count);
+        Assert.Contains("<p class=\"slip__for\">11 món, giỏ mây</p>", SlipOf(html));
+        Assert.Equal(2, Regex.Matches(SlipOf(html), "Số lượng: 2").Count);
+    }
+
+    // More than four lines: four show, the rest wait behind "Xem thêm n món" (a plain <details>, so it works without a script).
+    [Fact]
+    public async Task A_slip_with_more_than_four_lines_shows_four_and_a_bar_that_opens_the_rest_and_the_total_and_button_stay_under()
+    {
+        var slip = SlipOf(await NewVisitor().PageAsync("/hop/hoang-kim?from=tet"));
+        var open = slip.IndexOf("<details class=\"slip__more\">", StringComparison.Ordinal);
+        Assert.True(open > 0);
+        var before = slip[..open];
+        var inside = slip[open..slip.IndexOf("</details>", open, StringComparison.Ordinal)];
+        var after = slip[(slip.IndexOf("</details>", open, StringComparison.Ordinal) + 10)..];
+        Assert.Equal(4, Regex.Matches(before, @"<li class=""slip__line"">").Count);
+        Assert.Equal(5, Regex.Matches(inside, @"<li class=""slip__line"">").Count);
+        Assert.Matches(@"<summary class=""slip__bar""><span class=""slip__bar-open"">Xem thêm 5 món</span><span class=""slip__bar-close"">Thu gọn</span>", inside);
+        // The packaging, the total and the button are always in view under the bar.
+        Assert.Matches(@"<span class=""slip__name"">Giỏ mây</span>", after);
+        Assert.Contains("slip__total", after);
+        Assert.Contains("Chọn hộp này", after);
+    }
+
+    [Fact]
+    public async Task A_slip_with_four_lines_or_fewer_has_no_bar_and_the_occasion_pages_slip_never_has_one()
+    {
+        Assert.DoesNotContain("slip__more", await NewVisitor().PageAsync("/hop/an-khang?from=tet"));
+        Assert.DoesNotContain("slip__more", await NewVisitor().PageAsync("/dip/tet?hop=hoang-kim"));
+    }
+
+    [Fact]
+    public async Task The_other_hampers_are_the_same_budget_never_the_hamper_itself_and_the_heading_links_to_the_whole_occasion()
+    {
+        var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
+        var others = Regex.Match(html, @"<section class=""hp-others""[\s\S]*?</section>").Value;
+        Assert.Contains(">Hộp Tết khác cùng mức 300.000đ</h2>", others);
+        Assert.Contains("<a class=\"hp-others__all\" href=\"/dip/tet\">Xem tất cả 25 hộp Tết</a>", others);
+        var links = Regex.Matches(others, @"<a class=""occ-card"" href=""(/hop/[^""]+)""").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(3, links.Count);
+        Assert.DoesNotContain(links, l => l.StartsWith("/hop/an-khang"));
+        Assert.All(links, l => Assert.EndsWith("?from=tet", l));
+        // The three others of the 300.000đ budget (hampers.json), cheapest first as on the occasion page.
+        Assert.Equal(["bep-tet", "ngot-ngao", "tra-chieu"], links.Select(l => l[5..l.IndexOf('?')]).Order().ToList());
+        var totals = Regex.Matches(others, @"<b class=""occ-card__total num"">([\d.]+)đ</b>").Select(m => long.Parse(m.Groups[1].Value.Replace(".", ""))).ToList();
+        Assert.Equal(totals.Order().ToList(), totals);
+    }
+
+    [Fact]
+    public async Task A_budget_with_three_hampers_offers_the_other_two()
+    {
+        var html = await NewVisitor().PageAsync("/hop/hoa-giay?from=20-11");
+        var others = Regex.Match(html, @"<section class=""hp-others""[\s\S]*?</section>").Value;
+        Assert.Equal(2, Regex.Matches(others, @"<a class=""occ-card"" href=""/hop/").Count);
+        Assert.Contains("Xem tất cả 15 hộp 20/11", others);
+    }
+
+    // "from" picks the colour, the kicker, the other hampers and the breadcrumb (H6).
+    [Fact]
+    public async Task The_kicker_the_colour_the_others_and_the_breadcrumb_follow_where_the_visitor_came_from()
+    {
+        var teachers = await NewVisitor().PageAsync("/hop/hoa-giay?from=20-11");
+        Assert.Contains("<p class=\"slip__kicker\">20/11 · Tặng cô, tặng mẹ</p>", teachers);
+        Assert.Contains("occ--teachers", teachers);
+        Assert.Contains("Hộp 20/11 khác cùng mức 800.000đ", teachers);
+        var women = await NewVisitor().PageAsync("/hop/hoa-giay?from=phu-nu");
+        Assert.Contains("<p class=\"slip__kicker\">8/3 và 20/10 · Tặng cô, tặng mẹ</p>", women);
+        Assert.Contains("occ--women", women);
+        Assert.Contains("href=\"/hop/", Regex.Match(women, @"<section class=""hp-others""[\s\S]*?</section>").Value);
+        Assert.All(Regex.Matches(Regex.Match(women, @"<section class=""hp-others""[\s\S]*?</section>").Value, @"href=""(/hop/[^""]+)""").Select(m => m.Groups[1].Value), l => Assert.EndsWith("?from=phu-nu", l));
+    }
+
+    [Fact]
+    public async Task The_old_parts_are_gone()
+    {
+        var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
+        Assert.DoesNotContain("Bên trong hộp", html);
+        Assert.DoesNotContain("Cùng dịp", html);
+        Assert.DoesNotContain("hp-chip", html);
+        Assert.DoesNotContain("hp-facts", html);
+        Assert.DoesNotContain("hp-promises", html);
+        Assert.DoesNotContain("Hạn sớm nhất", html);
     }
 
     [Fact]
@@ -59,18 +185,6 @@ public class HamperPageTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task The_other_hampers_of_the_occasion_are_offered_nearest_budget_first_and_never_the_hamper_itself()
-    {
-        var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
-        var related = Regex.Match(html, @"<section class=""hp-related""[\s\S]*?</section>").Value;
-        Assert.Contains("Cùng dịp Tết", related);
-        var links = Regex.Matches(related, @"class=""hp-rel__link"" href=""(/hop/[^""]+)""").Select(m => m.Groups[1].Value).ToList();
-        Assert.InRange(links.Count, 1, 6);
-        Assert.DoesNotContain(links, l => l.StartsWith("/hop/an-khang"));
-        Assert.All(links, l => Assert.EndsWith("?from=tet", l));
-    }
-
-    [Fact]
     public async Task Without_a_box_the_button_on_the_page_is_a_form_that_says_it_comes_from_the_page()
     {
         var html = await NewVisitor().PageAsync("/hop/an-khang?from=tet");
@@ -78,6 +192,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         Assert.DoesNotContain("Thay hộp hiện tại?", html);
         // The phone's bar is there but hidden until the script shows it.
         Assert.Contains("<div class=\"hp-bar\" data-bottom-bar data-buy-bar hidden>", html);
+        Assert.Contains("data-buy-main", html);
     }
 
     // A refusal (the box holds items and the visitor did not say "Thay hộp", or an item is short) comes back to the page the
@@ -113,7 +228,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         {
             var html = await NewVisitor().PageAsync("/hop/yen-xuan?from=tet");
             Assert.Contains("Yến sào tinh chế 50 g đang hết hàng.", html);
-            Assert.Contains("<span class=\"badge badge--danger\">Hết hàng</span>", html);
+            Assert.DoesNotContain("badge--danger", html);
             Assert.Matches(@"<button type=""button"" class=""btn hamper__use"" disabled aria-describedby=""hop-yen-xuan-trang-ly-do"">Tạm chưa chọn được</button>", html);
             Assert.DoesNotContain("data-buy-bar", html);
         }

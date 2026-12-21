@@ -1,0 +1,65 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@model SlipLines
+@{
+    var card = Model.Card;
+    var split = card.Lines.Count > Model.Shown;
+    var shown = split ? card.Lines.Take(Model.Shown).ToList() : card.Lines.ToList();
+    var rest = split ? card.Lines.Skip(Model.Shown).ToList() : [];
+    var showPackaging = card.Quote.PackagingVnd > 0 || Model.FreePackaging is not null;
+    var packagingPrice = card.Quote.PackagingVnd > 0 ? Vnd.Format(card.Quote.PackagingVnd) : Model.FreePackaging;
+
+    void Line(ReadyHamperLine line)
+    {
+        <li class="slip__line">
+            <span class="slip__name">@line.Name</span>
+            <span class="slip__price num">@Vnd.Format(line.LineVnd)</span>
+            <span class="slip__detail">@line.WeightGrams g, @line.Origin</span>
+            <span class="slip__detail">@VnDate.Expiry(line.ExpiryDate)</span>
+            @if (line.Quantity > 1)
+            {
+                <span class="slip__detail">@string.Format(Model.QuantityFormat, line.Quantity)</span>
+            }
+        </li>
+    }
+
+    void Packaging()
+    {
+        <li class="slip__line">
+            <span class="slip__name">@card.Packaging.Name</span>
+            <span class="slip__price num">@packagingPrice</span>
+        </li>
+    }
+}
+@* The lines of a slip (what is in the hamper, with its price, weight, origin and expiry), the packaging and the total. A hamper
+   with more lines than Shown keeps the rest behind a <details> bar ("Xem thêm n món"): it works without a script, and the packaging
+   and the total stay under it. The money is the card's own Quote (Pricing). *@
+<ul class="slip__lines">
+    @foreach (var line in shown)
+    {
+        Line(line);
+    }
+    @if (!split && showPackaging)
+    {
+        Packaging();
+    }
+</ul>
+@if (split)
+{
+    <details class="slip__more">
+        <summary class="slip__bar"><span class="slip__bar-open">@string.Format(Model.MoreFormat!, rest.Count)</span><span class="slip__bar-close">@Model.LessLabel</span><partial name="_Icon" model='"chevron-down"' /></summary>
+        <ul class="slip__lines">
+            @foreach (var line in rest)
+            {
+                Line(line);
+            }
+        </ul>
+    </details>
+    @if (showPackaging)
+    {
+        <ul class="slip__lines">
+            @{ Packaging(); }
+        </ul>
+    }
+}
+<p class="slip__total"><span>@Model.TotalLabel</span><span class="num">@Vnd.Format(card.Quote.TotalVnd)</span></p>

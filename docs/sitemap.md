@@ -6,7 +6,7 @@ The addresses of the pages built so far are in `src/Peekbox.Web/Navigation/SiteL
 Peekbox
 ├── Trang chủ ................................ /
 ├── Hộp quà theo dịp ......................... /dip/{id} (tet, valentine, phu-nu, trung-thu, 20-11, giang-sinh)
-│   ├── Một hộp (photo, every item, total) ... /hop/{slug}
+│   ├── Một hộp (photo, a strip of the items, the packing slip, other hampers of the same budget) ... /hop/{slug}
 │   └── "Chọn hộp này" fills the box and opens /builder
 ├── Tạo hộp quà (ngân sách, ngày giao) ...... /builder
 │   ├── Chọn món ............................. /builder/chon-mon

@@ -3,7 +3,8 @@
 // one card per press (a whole screenful when the row has data-row-page), greys a button at either end, and tells the caller where the row stopped.
 //
 // Markup: an element with data-row holding a hidden [data-row-prev]/[data-row-next] pair (in a parent with the hidden
-// attribute) and the scroller, [data-row-track], whose children are the cards.
+// attribute) and the scroller, [data-row-track], whose children are the cards. A row with data-row-fit keeps the buttons
+// hidden while every card fits (the row is at its start and its end), and shows them again when the screen gets narrower.
 
 export interface RowPosition {
   first: number;   // 1-based index of the first card that is fully in view
@@ -57,6 +58,10 @@ export function wireRows(root: ParentNode, onSettle?: (row: HTMLElement, positio
           other.focus();
         }
         button.disabled = off;
+      }
+      const buttons = prev.parentElement;
+      if (buttons && row.hasAttribute('data-row-fit')) {
+        buttons.hidden = p.atStart && p.atEnd;
       }
       onSettle?.(row, p);
     };

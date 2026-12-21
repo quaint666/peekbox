@@ -1,0 +1,19 @@
+@using Peekbox.Web.Formatting
+@model HamperViewModel
+@{
+    var occasion = Model.Occasion;
+}
+@* The other hampers of the same budget and occasion (at most three), each card the occasion page's own card (round 2 mockup,
+   ".pc"), and the way to the whole occasion. *@
+<section class="hp-others" aria-labelledby="hp-others-title">
+    <div class="hp-others__head">
+        <h2 class="hp-others__title" id="hp-others-title">Hộp @occasion.Name khác cùng mức @Vnd.Short(Model.Card.BudgetVnd)</h2>
+        <a class="hp-others__all" href="@SiteLinks.Occasion(occasion.Id)">Xem tất cả @Model.OccasionCount hộp @occasion.Name</a>
+    </div>
+    <ul class="hp-others__cards">
+        @foreach (var other in Model.Others)
+        {
+            <li><a class="occ-card" href="@SiteLinks.Hamper(other.Slug, occasion.Id)"><span class="occ-card__frame"><img class="occ-card__photo" src="@other.ImagePath" alt="" width="570" height="380" loading="lazy"></span><span class="occ-card__row"><h3 class="occ-card__name">@other.Name</h3><b class="occ-card__total num">@Vnd.Format(other.Quote.TotalVnd)</b></span><span class="occ-card__who">@other.ForWhom</span></a></li>
+        }
+    </ul>
+</section>
