@@ -78,7 +78,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         Assert.Equal(links, BudgetLinks(html));
         // "Tất cả" is the chosen one, and the group is named by its heading.
         Assert.Matches(@"<h2 class=""occ-budget__title"" id=""occ-budget-title"">Ngân sách</h2>\s*<div class=""occ-budget__row"" role=""group"" aria-labelledby=""occ-budget-title"" data-edges>\s*<a class=""occ-budget__link"" href=""/dip/[^""?]+"" aria-current=""true"">Tất cả</a>", html);
-        Assert.Equal(1, Regex.Matches(html, @"class=""occ-budget__link""[^>]*aria-current=""true""").Count);
+        Assert.Single(Regex.Matches(html, @"class=""occ-budget__link""[^>]*aria-current=""true"""));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         Assert.Equal(totals.Order(), totals);
         Assert.Equal(CardNames(html)[0], SlipName(html));
         // The cheapest card is the chosen one.
-        Assert.Equal(1, Regex.Matches(GridOf(html), @"aria-current=""true""").Count);
+        Assert.Single(Regex.Matches(GridOf(html), @"aria-current=""true"""));
         Assert.Matches(@"<li><a class=""occ-card"" href=""[^""]+"" aria-current=""true""><span class=""occ-card__frame""><img[^>]*alt=""""", GridOf(html));
     }
 
