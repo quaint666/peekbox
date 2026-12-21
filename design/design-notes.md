@@ -47,7 +47,7 @@ Be Vietnam Pro (400, 600, 700). It supports Vietnamese diacritics well. Body tex
 - No emoji. Icons are simple stroked line icons.
 
 ## Rules the screens assume
-1. **Budget first.** The customer sets a budget, then picks items. A budget bar shows what is left. The budget covers the goods only, not the delivery fee.
+1. **Budget first.** The customer sets a budget, then picks items. A budget bar shows what is left. The budget covers the goods and the packaging, not the delivery fee (decision 2026-12-20).
 2. **Safe expiry.** An item whose expiry is before the delivery date plus a margin (a setting, 7 days in the examples) cannot be ordered. The customer removes it or changes the delivery date. Where it shows: amber badge on a card, red banner and a disabled button on the review page, a check under the date field at checkout.
 3. **Guest checkout.** No customer accounts. Order status is on the order confirmation page.
 4. **Delivery only** for now. Payment by ZaloPay or cash on delivery.
