@@ -40,7 +40,7 @@ Hàng Tết thường được đặt sớm, nên có món sẽ nằm trong nhà
 
 ### 6. Khi nào nên đặt
 
-Những ngày cuối năm là lúc nhiều người cùng đi mua quà và nhiều nhà cùng nhận hàng. Đặt sớm giúp bạn còn nhiều lựa chọn món, còn nhiều ngày giao và có thời gian đổi ý nếu một món không còn phù hợp. Ngày giao sớm nhất trên Peekbox là ngày hôm sau, nhưng bạn không cần chờ đến sát ngày. Nếu chưa biết bắt đầu từ đâu, hãy mở trang dịp Tết, chọn "Dùng hộp này" ở một hộp gợi ý rồi thay món theo ý bạn.
+Những ngày cuối năm là lúc nhiều người cùng đi mua quà và nhiều nhà cùng nhận hàng. Đặt sớm giúp bạn còn nhiều lựa chọn món, còn nhiều ngày giao và có thời gian đổi ý nếu một món không còn phù hợp. Ngày giao sớm nhất trên Peekbox là ngày hôm sau, nhưng bạn không cần chờ đến sát ngày. Nếu chưa biết bắt đầu từ đâu, hãy mở trang dịp Tết, chọn "Chọn hộp này" ở một hộp gợi ý rồi thay món theo ý bạn.
 
 ### Những lỗi hay gặp
 

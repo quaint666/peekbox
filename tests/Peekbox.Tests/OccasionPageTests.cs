@@ -39,6 +39,27 @@ public class OccasionPageTests(PeekboxFixture fixture)
         Assert.Matches(@"occasion__left"">(Còn \d+ ngày|Hôm nay)</span>", html);
     }
 
+    // An occasion with no hampers has nothing to show, so it is not a page: the same 404 as an address that is no occasion.
+    // (It was a 500: the page picked the first of an empty list.) The row is added and removed inside the test.
+    [Fact]
+    public async Task An_occasion_with_no_hampers_is_not_found_not_an_error()
+    {
+        await fixture.WithDbAsync(async db =>
+        {
+            db.Occasions.Add(new Occasion { Id = "empty-test", Name = "Empty", Title = "Empty", Chip = "Empty", Lead = "Empty", Accent = "tet", ImagePath = "/img/none.jpg", SortOrder = 99 });
+            await db.SaveChangesAsync();
+            return 0;
+        });
+        try
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/dip/empty-test")).StatusCode);
+        }
+        finally
+        {
+            await fixture.WithDbAsync(db => db.Occasions.Where(o => o.Id == "empty-test").ExecuteDeleteAsync());
+        }
+    }
+
     [Theory]
     [InlineData("/dip/phu-nu", 2)]
     [InlineData("/dip/giang-sinh", 1)]

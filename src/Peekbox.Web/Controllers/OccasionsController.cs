@@ -20,7 +20,8 @@ public class OccasionsController(ReadyHampers readyHampers, HamperService hamper
     public async Task<IActionResult> Index(string id, [FromQuery(Name = "ngan-sach")] long? nganSach, string? hop, CancellationToken cancellationToken)
     {
         var page = await readyHampers.PageAsync(id, cancellationToken);
-        if (page is null)
+        // An occasion with no hampers has nothing to show: it is not found, like an address that is no occasion.
+        if (page is null || page.Groups.Count == 0)
         {
             return NotFound();
         }
