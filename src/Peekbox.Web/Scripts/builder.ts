@@ -4,11 +4,22 @@
 // the sort menu changes, or a moment after the last letter typed in the search box, and swaps in the server's answer;
 // it sends the add forms in the background so the page does not jump.
 
+import { createSay } from './lib/box-say.js';
+import { createUndo } from './lib/box-undo.js';
+import { wirePackaging } from './lib/box-packaging.js';
 import { markBusy } from './lib/busy.js';
 import { updateEdges, wireEdges } from './lib/edges.js';
 import { fetchPage } from './lib/page.js';
+import { nudgeChips, wireHint } from './lib/phone-hints.js';
 import { wireRows, type RowPosition } from './lib/rows.js';
+import { wireSearchPin } from './lib/search-pin.js';
 import { wireSuggestions } from './lib/suggest.js';
+import { swap } from './lib/swap.js';
+
+const feedback = createSay();
+const { showToast, announce, say } = feedback;
+const undo = createUndo(feedback);
+const phone = window.matchMedia('(max-width: 899px)');
 
 const filters = document.querySelector<HTMLFormElement>('form.item-filters');
 
@@ -75,57 +86,11 @@ let searchTimer = 0;
 let searchSerial = 0;
 let searchRequest: AbortController | null = null;
 
-// The box stays under the header on a phone while it has words or the cursor, from the moment its place has gone up
-// under the header until the end of the list has too (the CSS is .search-pin.is-pinned). The box keeps its place in the page
-// with a height, so pinning moves nothing else.
-const phone = window.matchMedia('(max-width: 899px)');
-const searchField = document.querySelector<HTMLElement>('.item-filters__search');
-const searchPin = searchField?.querySelector<HTMLElement>('.search-pin') ?? null;
-let pinFrame = 0;
-
-function isPinned(): boolean {
-  return searchPin?.classList.contains('is-pinned') === true;
-}
-
-function setPinned(on: boolean): void {
-  if (!searchField || !searchPin || on === isPinned()) {
-    return;
-  }
-
-  if (on) {
-    searchField.style.height = `${searchField.getBoundingClientRect().height}px`;
-  }
-
-  searchPin.classList.toggle('is-pinned', on);
-  searchPin.querySelector('label')?.classList.toggle('visually-hidden', on);
-  if (!on) {
-    searchField.style.height = '';
-  }
-}
-
-function updatePin(): void {
-  pinFrame = 0;
-  const header = document.querySelector('.site-header');
-  const results = document.getElementById('ket-qua');
-  if (!searchField || !(search instanceof HTMLInputElement) || !header || !results || !phone.matches) {
-    setPinned(false);
-    return;
-  }
-
-  const top = header.getBoundingClientRect().bottom;
-  const used = search.value !== '' || document.activeElement === search;
-  setPinned(used && searchField.getBoundingClientRect().top < top && results.getBoundingClientRect().bottom > top);
-}
-
-function schedulePin(): void {
-  if (pinFrame === 0) {
-    pinFrame = window.requestAnimationFrame(updatePin);
-  }
-}
+const pin = wireSearchPin(search, phone);
 
 // The suggestion list under the field (F17, lib/suggest.ts).
-const suggestions = searchPin && search instanceof HTMLInputElement && filters
-  ? wireSuggestions({ pin: searchPin, field: search, form: filters, search: (onFail, address) => searchNow(onFail, address), swap })
+const suggestions = pin.element && search instanceof HTMLInputElement && filters
+  ? wireSuggestions({ pin: pin.element, field: search, form: filters, search: (onFail, address) => searchNow(onFail, address), swap })
   : null;
 
 function stopSearch(): void {
@@ -212,11 +177,11 @@ function searchNow(onFail?: () => void, address?: URL): void {
         wireHint();
         say(`${shown.querySelector('.items__count span')?.textContent?.trim() ?? ''} ${heard}`.trim());
         // On a phone the first answer scrolls the list up under the box; once the box is pinned the list is already there.
-        if (typing && phone.matches && !isPinned()) {
+        if (typing && phone.matches && !pin.isPinned()) {
           shown.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
 
-        schedulePin();
+        pin.schedule();
       }
 
       // The address now says what is on screen, so reload and Back keep the search.
@@ -236,17 +201,9 @@ function searchSoon(): void {
   searchTimer = window.setTimeout(() => searchNow(), SEARCH_DELAY_MS);
 }
 
-window.addEventListener('scroll', schedulePin, { passive: true });
-window.addEventListener('resize', schedulePin);
-phone.addEventListener('change', schedulePin);
-
 if (search instanceof HTMLInputElement) {
-  search.addEventListener('focus', schedulePin);
-  search.addEventListener('blur', schedulePin);
-  schedulePin();
   // A letter being composed (Telex, VNI) is not final yet: wait for the composition to end.
   search.addEventListener('input', (event) => {
-    schedulePin();
     if (!(event instanceof InputEvent && event.isComposing)) {
       searchSoon();
     }
@@ -276,7 +233,7 @@ if (search instanceof HTMLInputElement) {
   // a link still does what it says), and so does the start of a swipe, when the browser takes the touch over to scroll
   // the page (pointercancel). Some browsers keep the keyboard open on a tap on plain text, so this is done here.
   const closeKeyboard = (event: PointerEvent): void => {
-    const inside = event.target instanceof Node && searchPin?.contains(event.target);
+    const inside = event.target instanceof Node && pin.element?.contains(event.target);
     if (event.pointerType === 'touch' && document.activeElement === search && !inside) {
       search.blur();
     }
@@ -291,7 +248,6 @@ if (search instanceof HTMLInputElement) {
 // "Vượt X" on the others), "Hộp của bạn", the phone bar, the step strip, the header's cart count and step 3. It never works out a price: every
 // number it shows comes from the server's page.
 
-const status = document.getElementById('box-status');
 let sending = false;
 
 type Place = 'card' | 'panel';
@@ -313,19 +269,6 @@ function nameOf(slug: string): string {
 function quantityIn(root: ParentNode, slug: string): number {
   const count = root.querySelector(`#mon-${CSS.escape(slug)} .qty__count, #hop-${CSS.escape(slug)} .qty__count`);
   return count ? Number(count.textContent) : 0;
-}
-
-// Replaces old with its twin from the new page (same selector), adds it after `after` when it is new, or removes it.
-function swap(selector: string, fresh: Document, after?: Element | null): void {
-  const old = document.querySelector(selector);
-  const next = fresh.querySelector(selector);
-  if (old && next) {
-    old.replaceWith(document.importNode(next, true));
-  } else if (old) {
-    old.remove();
-  } else if (next && after) {
-    after.after(document.importNode(next, true));
-  }
 }
 
 // "Hộp của bạn" is the phone's sheet too: a sheet that is open stays open when the new panel comes in.
@@ -388,46 +331,6 @@ function refocus(place: Place, slug: string, step: string): void {
   }
 }
 
-const toast = document.getElementById('box-toast');
-let toastTimer = 0;
-
-// The same words, seen: the toast shows for a few seconds (screen readers hear the status instead).
-function showToast(text: string): void {
-  if (!toast) {
-    return;
-  }
-
-  toast.textContent = text;
-  // Shown again each time, so it comes above a sheet that was opened after it.
-  if (toast.matches(':popover-open')) {
-    toast.hidePopover();
-  }
-  toast.showPopover();
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    toast.hidePopover();
-  }, 3500);
-}
-
-// The toast shows what changed on one line and what is left on the next ("\n"); a screen reader hears the two as sentences.
-function announce(text: string): void {
-  showToast(text);
-  say(text.replace(/\n/g, '. '));
-}
-
-// The status line that screen readers hear, without the toast.
-function say(text: string): void {
-  if (!status) {
-    return;
-  }
-
-  // Emptied first, so the same words twice in a row are read again.
-  status.textContent = '';
-  window.setTimeout(() => {
-    status.textContent = text;
-  }, 50);
-}
-
 // ---- The answer to an add (decision 2026-11-20) ----
 // A card that got one more of its item shows a soft ring once, the − n + control that appears when the first one is added
 // pops in, and the header's cart and the phone's "Xem hộp" button grow once. Only the CSS moves (and only for visitors who
@@ -472,63 +375,6 @@ function message(name: string, before: number, asked: number, now: number): stri
   return now > before ? `Đã thêm ${name}${count}\n${money}` : `Đã bớt ${name}${count}\n${money}`;
 }
 
-// ---- Undo after a removal (wave 5) ----
-// Taking the last one of an item out of the box ("−" at 1) shows a card with "Hoàn tác" for a few seconds; it sends the same
-// form again with the amount the box had. Only a removal gets it: a step of one is as easy to take back with "+". The card
-// stays while the pointer or the keyboard is on it, so a slow hand is not run out of time. For a keyboard visitor the item's
-// own "Thêm" button (focus goes back to it) is the way back, and it is as short.
-const undo = document.getElementById('box-undo');
-const undoText = undo?.querySelector<HTMLElement>('.box-undo__text') ?? null;
-const undoButton = undo?.querySelector<HTMLButtonElement>('.box-undo__button') ?? null;
-const UNDO_SHOWN_FOR_MS = 6000;
-let undoTimer = 0;
-let undoWith: (() => void) | null = null;
-
-function hideUndo(): void {
-  window.clearTimeout(undoTimer);
-  undoWith = null;
-  if (undo?.matches(':popover-open')) {
-    undo.hidePopover();
-  }
-}
-
-function armUndoTimer(): void {
-  window.clearTimeout(undoTimer);
-  undoTimer = window.setTimeout(hideUndo, UNDO_SHOWN_FOR_MS);
-}
-
-function offerUndo(text: string, name: string, restore: () => void): void {
-  if (!undo || !undoText || !undoButton) {
-    showToast(text);
-    return;
-  }
-
-  // The toast of an earlier add sits at the same place and would peek out from under the card.
-  window.clearTimeout(toastTimer);
-  if (toast?.matches(':popover-open')) {
-    toast.hidePopover();
-  }
-
-  undoText.textContent = text;
-  undoButton.setAttribute('aria-label', `Hoàn tác: đưa ${name} trở lại hộp`);
-  undoWith = restore;
-  if (undo.matches(':popover-open')) {
-    undo.hidePopover();
-  }
-  undo.showPopover();
-  armUndoTimer();
-}
-
-undo?.addEventListener('pointerenter', () => window.clearTimeout(undoTimer));
-undo?.addEventListener('focusin', () => window.clearTimeout(undoTimer));
-undo?.addEventListener('pointerleave', armUndoTimer);
-undo?.addEventListener('focusout', armUndoTimer);
-undoButton?.addEventListener('click', () => {
-  const restore = undoWith;
-  hideUndo();
-  restore?.();
-});
-
 // Sends one change to the box and shows what came of it. The submit handler below and the undo card both use it; `failed` is what
 // is done when the background request goes wrong (the form is sent the plain way; an undo says so in a toast).
 function change(body: FormData, action: string, slug: string, place: Place, step: string, busy: HTMLFormElement | null, failed: () => void): void {
@@ -537,7 +383,7 @@ function change(body: FormData, action: string, slug: string, place: Place, step
   const before = quantityIn(document, slug);
   sending = true;
   const done = busy ? markBusy(busy) : () => {};
-  hideUndo();
+  undo.hide();
 
   fetchPage(action, { method: 'POST', body })
     .then(({ page: fresh }) => {
@@ -554,7 +400,7 @@ function change(body: FormData, action: string, slug: string, place: Place, step
           again.append(key, key === 'quantity' ? String(before) : value);
         }
         say(text);
-        offerUndo(text, name, () => {
+        undo.offer(text, name, () => {
           if (!sending) {
             change(again, action, slug, place, 'add', null, () => showToast('Không hoàn tác được. Hãy bấm “Thêm” ở món đó.'));
           }
@@ -591,86 +437,8 @@ document.addEventListener('submit', (event) => {
   });
 });
 
-// ---- Packaging (F33) ----
-// A new choice is saved at once, in the background, and the totals of "Hộp của bạn" (#hop-tong), its one-line choice on a
-// short window and the phone bar are swapped in from the page the server sends back (the total includes the packaging
-// fee). The tiles themselves are not swapped, so focus and the arrow keys stay where they are. Listened for on the document: the section is replaced when the box changes.
-// Saves go one at a time, in the order chosen, and a choice already replaced by a newer one is not sent: sent side by
-// side, two saves could reach the server in either order and leave saved a packaging that the screen does not show.
-let packagingAsked = 0;
-let packagingQueue: Promise<void> = Promise.resolve();
-
-// Which choices are off depends on the packaging saved (a cheaper one always can be chosen: Pricing.PackagingFits), so
-// after a save each card takes its class, its radio's state and its "Vượt ngân sách" line from the page the server sent.
-// The radios stay the same elements. Returns the name of the choice the server saved: a refused one is not it.
-function syncPackaging(fresh: Document): string {
-  let saved = '';
-  for (const card of fresh.querySelectorAll<HTMLLabelElement>('#dong-goi-form .packaging-option')) {
-    const old = document.querySelector<HTMLLabelElement>(`#dong-goi-form .packaging-option[for="${CSS.escape(card.htmlFor)}"]`);
-    const radio = card.querySelector<HTMLInputElement>('input[type="radio"]');
-    const oldRadio = old?.querySelector<HTMLInputElement>('input[type="radio"]');
-    if (!old || !radio || !oldRadio) {
-      continue;
-    }
-
-    old.className = card.className;
-    oldRadio.checked = radio.checked;
-    oldRadio.disabled = radio.disabled;
-    const describedBy = radio.getAttribute('aria-describedby');
-    if (describedBy) {
-      oldRadio.setAttribute('aria-describedby', describedBy);
-    } else {
-      oldRadio.removeAttribute('aria-describedby');
-    }
-
-    old.querySelector('.packaging-option__over')?.remove();
-    const over = card.querySelector('.packaging-option__over');
-    if (over) {
-      old.append(document.importNode(over, true));
-    }
-
-    if (radio.checked) {
-      saved = card.querySelector('.packaging-option__name')?.textContent?.trim() ?? '';
-    }
-  }
-
-  return saved;
-}
-
-document.addEventListener('change', (event) => {
-  const radio = event.target;
-  if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio' || radio.form?.id !== 'dong-goi-form') {
-    return;
-  }
-
-  const form = radio.form;
-  const body = new FormData(form); // the choice as it is now, not as it is when its turn comes
-  const asked = ++packagingAsked;
-  const done = markBusy(form);
-  packagingQueue = packagingQueue.then(async () => {
-    if (asked !== packagingAsked) {
-      done();
-      return; // a newer choice is waiting: this one would only be overwritten
-    }
-
-    try {
-      const { page: fresh } = await fetchPage(form.action, { method: 'POST', body });
-      if (asked === packagingAsked) {
-        swap('#hop-tong', fresh);
-        swap('.box-pack__line', fresh);
-        swap('.box-bar', fresh);
-        const name = syncPackaging(fresh);
-        const total = document.querySelector('#hop-cua-ban .box-sums__row--total dd')?.textContent?.trim() ?? '';
-        announce(`Đã chọn ${name}\nTổng cộng ${total}`);
-      }
-    } catch {
-      // Send it the plain way: the server saves it and the reloaded page shows the choice.
-      form.submit();
-    } finally {
-      done();
-    }
-  });
-});
+// ---- Packaging (F33, lib/box-packaging.ts) ----
+wirePackaging(announce);
 
 // ---- Rows (decision 2026-11-17) ----
 // The ← → buttons of every category row; under it, the position: "1–3 / 8 món",
@@ -691,42 +459,7 @@ function writePosition(row: HTMLElement, position: RowPosition): void {
 
 wireRows(document, writePosition);
 
-// ---- The phone hint ----
-// "Vuốt sang trái…" shows on a phone until the first sideways swipe of a category row, remembered in the browser. With
-// storage blocked it shows on every visit, which is harmless.
-const HINT_KEY = 'peekbox-row-hint-seen';
-
-function hintSeen(): boolean {
-  try {
-    return window.localStorage.getItem(HINT_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function wireHint(): void {
-  const hint = document.getElementById('vuot-hint');
-  if (!hint || hintSeen() || !window.matchMedia('(max-width: 899px)').matches) {
-    return;
-  }
-
-  hint.hidden = false;
-  // After the first swipe the hint goes quiet but keeps its place: taking it out of the page would move every row up under the
-  // finger that is swiping (decision 2026-12-01). The next visit does not show it at all.
-  const done = (): void => {
-    hint.classList.add('is-quiet');
-    try {
-      window.localStorage.setItem(HINT_KEY, '1');
-    } catch {
-      // nothing to remember it in
-    }
-  };
-  for (const track of document.querySelectorAll('.item-row [data-row-track]')) {
-    track.addEventListener('scroll', done, { once: true, passive: true });
-  }
-}
-
-wireHint();
+wireHint();   // the phone's swipe hint (lib/phone-hints.ts); again after each swap of the list
 
 // ---- Open lists ----
 // One list of the filters open at a time; a click outside or Escape closes it (a <details> does neither by itself). On a
@@ -758,28 +491,4 @@ document.addEventListener('keydown', (event) => {
 // The fade at the edges of a list that scrolls is in lib/edges.ts (the occasion page's budget row uses it too).
 wireEdges();
 
-// ---- The chip row's nudge ----
-// The first time the phone shows the chip row, it slides 64 px to the left and back once, so the buyer sees it scrolls.
-// Remembered in the browser; not for visitors who asked for less motion.
-const NUDGE_KEY = 'peekbox-chip-nudge-seen';
-const chips = document.querySelector<HTMLElement>('.item-filters__chips');
-
-function nudgeSeen(): boolean {
-  try {
-    return window.localStorage.getItem(NUDGE_KEY) === '1';
-  } catch {
-    return true;   // nothing to remember it in: no nudge on every visit
-  }
-}
-
-if (chips && phone.matches && !nudgeSeen() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && chips.scrollWidth > chips.clientWidth) {
-  window.setTimeout(() => {
-    chips.scrollTo({ left: 64, behavior: 'smooth' });
-    window.setTimeout(() => chips.scrollTo({ left: 0, behavior: 'smooth' }), 450);
-    try {
-      window.localStorage.setItem(NUDGE_KEY, '1');
-    } catch {
-      // nothing to remember it in
-    }
-  }, 600);
-}
+nudgeChips(phone);   // lib/phone-hints.ts

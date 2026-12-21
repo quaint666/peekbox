@@ -22,7 +22,7 @@
 /* The green note after "Chọn hộp này" (steps 1 and 2). */
 .ok-note { padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); }
 
-@media (max-width: 860px) {
+@media (max-width: 899px) {
   .builder-page { padding-bottom: 24px; }
   .steps__list { gap: 6px; padding-top: var(--space-3); }
   .steps__step { flex: 1; }
