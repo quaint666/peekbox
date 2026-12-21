@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -17,55 +15,9 @@ namespace Peekbox.Tests;
 public class ItemPageTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
+    private const string ItemPath = "/items/tra-sen";
 
     // A visitor with a cookie (or none), and the anti-forgery cookie and token of the last page read.
-    private sealed class Visitor(HttpClient client, string? hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string? HamperToken => hamperToken;
-
-        public async Task<HttpResponseMessage> GetAsync(string path) => await SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
-
-        public async Task<string> PageAsync(string slug = "tra-sen")
-        {
-            var response = await GetAsync("/items/" + slug);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var raw = await response.Content.ReadAsStringAsync();
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            return raw;
-        }
-
-        // Presses a button of the item page's add control: the form posts to its action with the item and the amount.
-        public async Task<HttpResponseMessage> SetAsync(string action, string slug, int quantity)
-        {
-            var fields = new Dictionary<string, string>
-            {
-                ["slug"] = slug,
-                ["quantity"] = quantity.ToString(CultureInfo.InvariantCulture),
-                ["__RequestVerificationToken"] = _formToken,
-            };
-            return await SendAsync(new HttpRequestMessage(HttpMethod.Post, action) { Content = new FormUrlEncodedContent(fields) });
-        }
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            var cookies = new[] { hamperToken is null ? "" : $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0).ToList();
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            return client.SendAsync(request);
-        }
-    }
-
     private async Task<Visitor> VisitorAsync(DateOnly? delivery)
     {
         var token = Guid.NewGuid().ToString("N");
@@ -99,7 +51,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_page_shows_the_item_its_facts_and_the_way_back()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
 
         Assert.Contains("<title>Trà sen · Peekbox</title>", html);
         Assert.Contains("<li><a href=\"/builder\">Tạo hộp quà</a></li> <li><a href=\"/builder/chon-mon?category=tra-ca-phe#chon-mon\">Trà và cà phê</a></li> <li><span aria-current=\"page\">Trà sen</span></li>", html);
@@ -117,7 +69,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task Without_a_saved_budget_and_date_the_page_asks_for_them_instead_of_offering_to_add()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
 
         Assert.Contains("Chọn ngày giao để kiểm tra hạn dùng của món này.", html);
         Assert.Contains("<a class=\"btn btn--primary item-buy__go\" href=\"/builder\">Đặt ngân sách và ngày giao</a>", BuyCard(html));
@@ -127,7 +79,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task A_saved_date_that_has_passed_locks_the_add_control_as_on_the_builder()
     {
-        var html = Text(await (await VisitorAsync(TodayInVietnam)).PageAsync());
+        var html = Text(await (await VisitorAsync(TodayInVietnam)).RawPageAsync(ItemPath));
 
         Assert.Contains("Lưu ngân sách và ngày giao để thêm món.", BuyCard(html));
         Assert.DoesNotContain("/builder/quantity", html);
@@ -136,7 +88,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task With_a_saved_date_the_item_is_checked_and_can_be_added()
     {
-        var html = Text(await (await VisitorAsync(Delivery)).PageAsync());
+        var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync(ItemPath));
 
         Assert.Contains("<strong>Đủ hạn cho ngày giao 15/01/2027.</strong> Hạn sử dụng 31/12/2027 còn xa hơn ngày giao cộng 7 ngày dự phòng.", html);
         var card = BuyCard(html);
@@ -150,7 +102,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_item_with_no_expiry_date_says_so_instead_of_checking_the_date()
     {
-        var html = Text(await (await VisitorAsync(Delivery)).PageAsync("nen-thom"));
+        var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync("/items/nen-thom"));
 
         Assert.Contains("Không có hạn dùng</li>", html);
         Assert.Contains("<div><dt>Hạn sử dụng</dt><dd>Không có hạn dùng</dd></div>", html);
@@ -163,22 +115,22 @@ public class ItemPageTests(PeekboxFixture fixture)
     public async Task Adding_from_the_item_page_comes_back_to_it_with_the_pill()
     {
         var visitor = await VisitorAsync(Delivery);
-        await visitor.PageAsync();
+        await visitor.RawPageAsync(ItemPath);
 
-        var response = await visitor.SetAsync("/builder/quantity?from=item", "tra-sen", 1);
+        var response = await visitor.SetQuantityAsync("/builder/quantity?from=item", "tra-sen", 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/items/tra-sen#them", response.Headers.Location?.OriginalString);
         Assert.Equal(new Dictionary<string, int> { ["tra-sen"] = 1 }, await LinesAsync(visitor));
 
-        var card = BuyCard(Text(await visitor.PageAsync()));
+        var card = BuyCard(Text(await visitor.RawPageAsync(ItemPath)));
         Assert.Contains("<span class=\"qty__count\">1</span>", card);
         Assert.Contains("name=\"quantity\" value=\"0\" aria-label=\"Bớt một Trà sen\"", card);
         Assert.Contains("<span>Đã có trong hộp</span> <strong>180.000đ</strong>", card);
         Assert.Contains("<dt>Còn lại</dt><dd>320.000đ</dd>", card);
         Assert.DoesNotContain(">Thêm vào hộp</button>", card);
 
-        await visitor.SetAsync("/builder/quantity?from=item", "tra-sen", 0);
+        await visitor.SetQuantityAsync("/builder/quantity?from=item", "tra-sen", 0);
         Assert.Empty(await LinesAsync(visitor));
     }
 
@@ -190,9 +142,9 @@ public class ItemPageTests(PeekboxFixture fixture)
     public async Task Any_other_from_is_refused(string from)
     {
         var visitor = await VisitorAsync(Delivery);
-        await visitor.PageAsync();
+        await visitor.RawPageAsync(ItemPath);
 
-        var response = await visitor.SetAsync("/builder/quantity?from=" + Uri.EscapeDataString(from), "tra-sen", 1);
+        var response = await visitor.SetQuantityAsync("/builder/quantity?from=" + Uri.EscapeDataString(from), "tra-sen", 1);
 
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null(response.Headers.Location);
@@ -201,7 +153,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_item_out_of_date_for_the_delivery_date_says_so_and_cannot_be_added()
     {
-        var html = Text(await (await VisitorAsync(Delivery)).PageAsync("banh-quy-bo"));   // expires 10/01/2027
+        var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync("/items/banh-quy-bo"));   // expires 10/01/2027
 
         Assert.Contains("<strong>Không đủ hạn cho ngày giao 15/01/2027.</strong> Hạn sử dụng 10/01/2027 không còn xa hơn ngày giao cộng 7 ngày dự phòng.", html);
         Assert.Contains("disabled>Không chọn được cho ngày giao này</button>", BuyCard(html));
@@ -214,7 +166,7 @@ public class ItemPageTests(PeekboxFixture fixture)
         await SetStockAsync("tra-sen", 0);
         try
         {
-            var html = Text(await (await VisitorAsync(Delivery)).PageAsync());
+            var html = Text(await (await VisitorAsync(Delivery)).RawPageAsync(ItemPath));
 
             Assert.Contains("<strong>Hết hàng.</strong> Món này tạm thời không đặt được.", html);
             Assert.Contains("disabled>Hết hàng</button>", BuyCard(html));
@@ -239,12 +191,12 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task Every_state_of_the_page_is_well_formed()
     {
-        BuilderItemsTests.AssertWellFormed("no hamper", await new Visitor(fixture.Client(), null).PageAsync());
+        BuilderItemsTests.AssertWellFormed("no hamper", await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
         var visitor = await VisitorAsync(Delivery);
-        BuilderItemsTests.AssertWellFormed("can add", await visitor.PageAsync());
-        await visitor.SetAsync("/builder/quantity?from=item", "tra-sen", 1);
-        BuilderItemsTests.AssertWellFormed("in the box", await visitor.PageAsync());
-        BuilderItemsTests.AssertWellFormed("out of date", await visitor.PageAsync("banh-quy-bo"));
+        BuilderItemsTests.AssertWellFormed("can add", await visitor.RawPageAsync(ItemPath));
+        await visitor.SetQuantityAsync("/builder/quantity?from=item", "tra-sen", 1);
+        BuilderItemsTests.AssertWellFormed("in the box", await visitor.RawPageAsync(ItemPath));
+        BuilderItemsTests.AssertWellFormed("out of date", await visitor.RawPageAsync("/items/banh-quy-bo"));
     }
 
     private Task SetStockAsync(string slug, int stock) =>
@@ -255,7 +207,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_page_has_ingredients_allergens_storage_and_the_date_with_a_note_that_they_are_samples()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
 
         Assert.Contains("<h2 class=\"item-about__title\" id=\"thanh-phan-title\">Thành phần và bảo quản</h2>", html);
         Assert.Contains("<dt>Thành phần</dt><dd>Lá trà hoặc hạt cà phê, có thể ướp hương hoa tự nhiên (tùy loại).</dd>", html);
@@ -271,7 +223,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task Three_tabs_are_radio_buttons_with_labels_and_the_first_is_chosen_and_each_has_its_panel()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
         var tabs = System.Text.RegularExpressions.Regex.Match(html, @"<section class=""card item-about item-tabs""[\s\S]*?</section>").Value;
 
         Assert.Matches(@"<label class=""item-tabs__tab"" for=""tab-mo-ta""><input class=""item-tabs__radio"" id=""tab-mo-ta"" type=""radio"" name=""item-tab"" value=""mo-ta"" checked><span>Mô tả</span></label>", tabs);
@@ -294,7 +246,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_delivery_tab_says_the_windows_and_the_fees_from_the_shops_own_numbers_and_points_to_the_terms_for_returns()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
         var panel = System.Text.RegularExpressions.Regex.Match(html, @"<div class=""item-tabs__panel"" data-panel=""giao-hang"">[\s\S]*?</section>").Value;
 
         foreach (var window in Peekbox.Web.Services.DeliveryWindows.All)
@@ -310,7 +262,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_allergen_line_sits_between_the_price_and_the_facts_not_in_a_tab()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());   // Trà sen: the tea and coffee group
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));   // Trà sen: the tea and coffee group
 
         var price = html.IndexOf("class=\"item-price\"", StringComparison.Ordinal);
         var allergen = html.IndexOf("<p class=\"item-allergen\">", StringComparison.Ordinal);
@@ -338,7 +290,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     {
         var slug = await fixture.WithDbAsync(db => db.Products.AsNoTracking().Where(p => p.CategoryId == "qua-khong-an").Select(p => p.Slug).FirstAsync());
 
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync(slug));
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync("/items/" + slug));
 
         Assert.DoesNotContain("<dt>Thành phần</dt>", html);
         Assert.Contains("<dt>Chất gây dị ứng</dt>", html);
@@ -358,7 +310,7 @@ public class ItemPageTests(PeekboxFixture fixture)
     [Fact]
     public async Task The_page_names_its_item_for_the_recently_viewed_strip_and_starts_with_it_hidden()
     {
-        var html = Text(await new Visitor(fixture.Client(), null).PageAsync());
+        var html = Text(await new Visitor(fixture.Client(), null).RawPageAsync(ItemPath));
 
         // The strip is filled by recent.ts from the browser's own list: the server only says which item this is.
         Assert.Matches(@"<section [^>]*data-recent[ >][^>]*data-slug=""tra-sen""[^>]*data-name=""Trà sen""[^>]*data-image=""/images/products/[^""]+""[^>]*data-href-prefix=""/items/""[^>]* hidden>", html);

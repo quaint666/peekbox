@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 using Peekbox.Web.Services;
@@ -14,53 +13,7 @@ namespace Peekbox.Tests;
 public class BuilderBoxTests(PeekboxFixture fixture)
 {
     private static readonly DateOnly Delivery = new(2027, 1, 15);
-
-    // A visitor who already saved a budget and a date, with the anti-forgery cookie and token of the page.
-    private sealed class Visitor(HttpClient client, string hamperToken)
-    {
-        private string _antiForgeryCookie = "";
-        private string _formToken = "";
-
-        public string HamperToken => hamperToken;
-
-        // Step 2 by default; step 1 (path "/builder") for a visitor whose items are locked, as step 2 sends them there.
-        public async Task<string> PageAsync(string query = "", string path = "/builder/chon-mon")
-        {
-            var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, path + query));
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var raw = await response.Content.ReadAsStringAsync();
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-            {
-                _antiForgeryCookie = cookies.FirstOrDefault(c => c.Contains("Antiforgery", StringComparison.Ordinal))?.Split(';')[0] ?? _antiForgeryCookie;
-            }
-
-            _formToken = Regex.Match(raw, @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""").Groups[1].Value;
-            return WebUtility.HtmlDecode(raw);
-        }
-
-        // Presses a button: posts the item and the amount, as the card's form does.
-        public async Task<HttpResponseMessage> SetAsync(string slug, int quantity, string query = "", bool withToken = true)
-        {
-            if (_formToken.Length == 0)
-            {
-                await PageAsync();
-            }
-
-            var fields = new Dictionary<string, string> { ["slug"] = slug, ["quantity"] = quantity.ToString(System.Globalization.CultureInfo.InvariantCulture) };
-            if (withToken)
-            {
-                fields["__RequestVerificationToken"] = _formToken;
-            }
-
-            return await SendAsync(new HttpRequestMessage(HttpMethod.Post, "/builder/quantity" + query) { Content = new FormUrlEncodedContent(fields) });
-        }
-
-        private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-        {
-            request.Headers.Add("Cookie", string.Join("; ", new[] { $"{HamperCookie.Name}={hamperToken}", _antiForgeryCookie }.Where(c => c.Length > 0)));
-            return client.SendAsync(request);
-        }
-    }
+    private const string StepTwo = "/builder/chon-mon";
 
     private async Task<Visitor> VisitorAsync(long budget = 500_000, DateOnly? delivery = null)
     {
@@ -70,7 +23,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
             db.Hampers.Add(new Hamper { Token = token, BudgetVnd = budget, DeliveryDate = delivery ?? Delivery, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             return db.SaveChangesAsync();
         });
-        return new Visitor(fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }), token);
+        return new Visitor(fixture.Client(), token);
     }
 
     private Task<Dictionary<string, int>> LinesAsync(Visitor visitor) =>
@@ -98,13 +51,13 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     {
         var visitor = await VisitorAsync();
 
-        var response = await visitor.SetAsync("tra-sen", 1);
+        var response = await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/builder/chon-mon#mon-tra-sen", response.Headers.Location?.OriginalString);
         Assert.Equal(new Dictionary<string, int> { ["tra-sen"] = 1 }, await LinesAsync(visitor));
 
-        var html = await visitor.PageAsync();
+        var html = await visitor.PageAsync(StepTwo);
         var card = Card(html, "tra-sen");
         Assert.Contains("<span class=\"qty__count\">1</span>", card);
         Assert.Contains("aria-label=\"Bớt một Trà sen\"", card);
@@ -120,7 +73,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     [Fact]
     public async Task An_empty_box_says_so_and_keeps_packaging_locked_and_continue_off()
     {
-        var html = await (await VisitorAsync()).PageAsync();
+        var html = await (await VisitorAsync()).PageAsync(StepTwo);
 
         Assert.Contains("<p class=\"box-panel__empty\">Món bạn chọn sẽ hiện ở đây.</p>", html);
         Assert.Contains("<p class=\"box-panel__locked\" id=\"packaging-lock\">Chọn ít nhất 1 món để chọn cách gói quà.</p>", html);
@@ -136,20 +89,20 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task Plus_and_minus_change_the_amount_and_minus_at_one_takes_it_out_and_brings_Them_back()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("tra-sen", 1);
-        await visitor.SetAsync("tra-sen", 2);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 2);
 
-        var two = await visitor.PageAsync();
+        var two = await visitor.PageAsync(StepTwo);
         Assert.Contains("<span class=\"qty__count\">2</span>", Card(two, "tra-sen"));
         Assert.Matches(Line("Trà sen", "360.000đ"), Panel(two));   // the line, not the unit price
         Assert.Contains("name=\"quantity\" value=\"1\" aria-label=\"Bớt một Trà sen\"", Card(two, "tra-sen"));
         Assert.Contains("name=\"quantity\" value=\"3\" aria-label=\"Thêm một Trà sen\"", Card(two, "tra-sen"));
 
-        await visitor.SetAsync("tra-sen", 1);
-        await visitor.SetAsync("tra-sen", 0);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 0);
 
         Assert.Empty(await LinesAsync(visitor));
-        var none = await visitor.PageAsync();
+        var none = await visitor.PageAsync(StepTwo);
         Assert.Contains("data-qty-step=\"add\"", Card(none, "tra-sen"));
         Assert.Contains("Món bạn chọn sẽ hiện ở đây.", none);
     }
@@ -158,10 +111,10 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task The_budget_is_a_hard_cap_and_costing_exactly_what_is_left_is_fine()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("tra-sen", 2);   // 360.000, 140.000 left
-        await visitor.SetAsync("mut-gung", 1);  // 90.000, 50.000 left
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 2);   // 360.000, 140.000 left
+        await visitor.SetQuantityAsync("/builder/quantity", "mut-gung", 1);  // 90.000, 50.000 left
 
-        var html = await visitor.PageAsync();
+        var html = await visitor.PageAsync(StepTwo);
         // "+ Thêm" is greyed out and the card says by how much (2026-12-20 mockup: the reason under the card).
         Assert.Equal("Vượt ngân sách 100.000đ", Reason(html, "hat-dieu-rang-muoi"));   // 150.000 - 50.000
         Assert.Contains("class=\"qty-add\" disabled", Card(html, "hat-dieu-rang-muoi"));
@@ -171,24 +124,24 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         Assert.Contains("data-qty-step=\"add\"", Card(html, "muoi-tom-tay-ninh"));
 
         // A button the page showed as off changes nothing when sent anyway.
-        await visitor.SetAsync("hat-dieu-rang-muoi", 1);
-        await visitor.SetAsync("tra-sen", 3);
+        await visitor.SetQuantityAsync("/builder/quantity", "hat-dieu-rang-muoi", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 3);
         Assert.Equal(new Dictionary<string, int> { ["tra-sen"] = 2, ["mut-gung"] = 1 }, await LinesAsync(visitor));
 
-        await visitor.SetAsync("muoi-tom-tay-ninh", 1);
-        Assert.Equal("0đ", Left(await visitor.PageAsync()));
+        await visitor.SetQuantityAsync("/builder/quantity", "muoi-tom-tay-ninh", 1);
+        Assert.Equal("0đ", Left(await visitor.PageAsync(StepTwo)));
     }
 
     [Fact]
     public async Task The_stock_is_a_cap_too()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("keo-dua", 5);   // the whole stock; a jump to the amount is checked on the last one added
+        await visitor.SetQuantityAsync("/builder/quantity", "keo-dua", 5);   // the whole stock; a jump to the amount is checked on the last one added
 
-        var html = await visitor.PageAsync();
+        var html = await visitor.PageAsync(StepTwo);
         Assert.Contains("value=\"6\" aria-label=\"Thêm một Kẹo dừa\" data-qty-step=\"plus\" disabled", Card(html, "keo-dua"));
 
-        await visitor.SetAsync("keo-dua", 6);
+        await visitor.SetQuantityAsync("/builder/quantity", "keo-dua", 6);
         Assert.Equal(5, (await LinesAsync(visitor))["keo-dua"]);
     }
 
@@ -197,10 +150,10 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     {
         var visitor = await VisitorAsync();
 
-        await visitor.SetAsync("banh-quy-bo", 1);   // expires 10/01/2027, before 15/01 + 7 days
+        await visitor.SetQuantityAsync("/builder/quantity", "banh-quy-bo", 1);   // expires 10/01/2027, before 15/01 + 7 days
 
         Assert.Empty(await LinesAsync(visitor));
-        var html = await visitor.PageAsync("?inDate=false");
+        var html = await visitor.PageAsync(StepTwo + "?inDate=false");
         Assert.Equal("Hết hạn trước ngày giao", Reason(html, "banh-quy-bo"));
         Assert.Contains("class=\"qty-add\" disabled", Card(html, "banh-quy-bo"));
     }
@@ -209,11 +162,11 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task A_line_that_went_out_of_date_after_the_date_changed_is_flagged_in_the_panel()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("mut-gung", 1);   // expires 31/03/2027
+        await visitor.SetQuantityAsync("/builder/quantity", "mut-gung", 1);   // expires 31/03/2027
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.DeliveryDate, new DateOnly(2027, 3, 28))));
 
-        var panel = Panel(await visitor.PageAsync());
+        var panel = Panel(await visitor.PageAsync(StepTwo));
 
         Assert.Contains("<span class=\"is-late\">HSD 31/03/2027, trước ngày giao</span>", panel);
         Assert.Contains("<p class=\"box-total__late\">Mứt gừng hết hạn trước ngày giao. Bạn bỏ món này hoặc chọn ngày giao sớm hơn nhé.</p>", panel);
@@ -223,15 +176,15 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task After_the_budget_is_lowered_the_box_shows_how_far_over_and_items_can_still_come_out()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("tra-sen", 2);   // 360.000
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 2);   // 360.000
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.BudgetVnd, 300_000L)));
 
-        var html = await visitor.PageAsync();
+        var html = await visitor.PageAsync(StepTwo);
         Assert.Equal("60.000đ", Over(html));
         Assert.Contains("Trong hộp: 2 món, vượt 60.000đ", html);   // the phone bar
 
-        await visitor.SetAsync("tra-sen", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
         Assert.Equal(1, (await LinesAsync(visitor))["tra-sen"]);
     }
 
@@ -240,13 +193,13 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     {
         var visitor = await VisitorAsync();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.SetAsync("khong-co", 1)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.SetAsync("tra-sen", 1, withToken: false)).StatusCode);   // anti-forgery
-        await visitor.SetAsync("tra-sen", 9);   // 9 x 180.000 is over the budget
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.SetQuantityAsync("/builder/quantity", "khong-co", 1)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1, withToken: false)).StatusCode);   // anti-forgery
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 9);   // 9 x 180.000 is over the budget
         Assert.Empty(await LinesAsync(visitor));
 
-        await visitor.SetAsync("tra-sen", 1);
-        await visitor.SetAsync("tra-sen", -5);   // below 0 takes it out, nothing worse
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", -5);   // below 0 takes it out, nothing worse
         Assert.Empty(await LinesAsync(visitor));
     }
 
@@ -254,29 +207,29 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task Without_a_hamper_or_with_the_items_locked_nothing_is_saved()
     {
         var locked = await VisitorAsync();
-        await locked.PageAsync();   // the page's form token, read while the items are open (locked, the page sends to step 1)
+        await locked.PageAsync(StepTwo);   // the page's form token, read while the items are open (locked, the page sends to step 1)
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == locked.HamperToken)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.DeliveryDate, (DateOnly?)null)));
 
-        var response = await locked.SetAsync("tra-sen", 1);
+        var response = await locked.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Empty(await LinesAsync(locked));
 
-        var stranger = new Visitor(fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false }), "not-a-token");
-        await stranger.PageAsync(path: "/builder");
-        Assert.Equal(HttpStatusCode.Redirect, (await stranger.SetAsync("tra-sen", 1)).StatusCode);
+        var stranger = new Visitor(fixture.Client(), "not-a-token");
+        await stranger.PageAsync("/builder");
+        Assert.Equal(HttpStatusCode.Redirect, (await stranger.SetQuantityAsync("/builder/quantity", "tra-sen", 1)).StatusCode);
     }
 
     [Fact]
     public async Task The_redirect_keeps_the_list_filters_and_the_forms_post_with_them()
     {
         var visitor = await VisitorAsync();
-        var html = await visitor.PageAsync("?category=banh&q=gung&sort=price-asc&inDate=false");
+        var html = await visitor.PageAsync(StepTwo + "?category=banh&q=gung&sort=price-asc&inDate=false");
 
         Assert.Contains("action=\"/builder/quantity?category=banh&q=gung&sort=price-asc&inDate=false\"", html);
 
-        var response = await visitor.SetAsync("banh-gung", 1, "?category=banh&q=gung&sort=price-asc&inDate=false");
+        var response = await visitor.SetQuantityAsync("/builder/quantity?category=banh&q=gung&sort=price-asc&inDate=false", "banh-gung", 1);
         Assert.Equal("/builder/chon-mon?category=banh&q=gung&sort=price-asc&inDate=false#mon-banh-gung", response.Headers.Location?.OriginalString);
     }
 
@@ -284,7 +237,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task Deleting_a_hamper_deletes_its_lines_and_an_item_in_a_hamper_cannot_be_deleted()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("tra-sen", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 1);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => fixture.WithDbAsync(async db =>
         {
@@ -300,8 +253,8 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     public async Task The_page_is_well_formed_with_items_in_the_box_and_over_budget()
     {
         var visitor = await VisitorAsync();
-        await visitor.SetAsync("tra-sen", 2);
-        await visitor.SetAsync("mut-gung", 1);
+        await visitor.SetQuantityAsync("/builder/quantity", "tra-sen", 2);
+        await visitor.SetQuantityAsync("/builder/quantity", "mut-gung", 1);
         BuilderItemsTests.AssertWellFormed("items in the box", await RawAsync(visitor));
 
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken)
@@ -310,5 +263,5 @@ public class BuilderBoxTests(PeekboxFixture fixture)
     }
 
     // AssertWellFormed reads ids, labels and file paths, which decoding does not change.
-    private static Task<string> RawAsync(Visitor visitor) => visitor.PageAsync();
+    private static Task<string> RawAsync(Visitor visitor) => visitor.PageAsync(StepTwo);
 }
