@@ -1,7 +1,8 @@
 @inject Peekbox.Web.Content.BuilderContent Text
-@model int
+@model Peekbox.Web.Models.StepsBar
 @* The three steps of the builder (2026-12-19 mockup): a step already done has a tick and is a link back to it; the
-   current one is marked; the next ones are plain. The model is the index of the current step: 0 budget, 1 items, 2 review. *@
+   current one is marked; the next ones are plain. A step behind the current one that is not done (step 2 with an empty
+   box) keeps its number and stays a link. *@
 @{
     var to = new[] { SiteLinks.Builder.Href, SiteLinks.BuilderItemsPath, SiteLinks.ReviewPath };
 }
@@ -9,13 +10,17 @@
     <ol class="steps__list">
         @for (var i = 0; i < Text.Steps.Count; i++)
         {
-            if (i < Model)
+            if (i < Model.Current && (i != 1 || Model.ItemsDone))
             {
                 <li class="steps__step is-done"><a href="@to[i]" aria-label="@string.Format(Text.StepDone, Text.Steps[i])"><i aria-hidden="true">✓</i>@Text.Steps[i]</a></li>
             }
+            else if (i < Model.Current)
+            {
+                <li class="steps__step"><a href="@to[i]" aria-label="@string.Format(Text.StepTodo, Text.Steps[i])"><i aria-hidden="true">@(i + 1)</i>@Text.Steps[i]</a></li>
+            }
             else
             {
-                <li class="steps__step@(i == Model ? " is-current" : "")"><span aria-current="@(i == Model ? "step" : null)"><i>@(i + 1)</i>@Text.Steps[i]</span></li>
+                <li class="steps__step@(i == Model.Current ? " is-current" : "")"><span aria-current="@(i == Model.Current ? "step" : null)"><i>@(i + 1)</i>@Text.Steps[i]</span></li>
             }
         }
     </ol>

@@ -57,10 +57,19 @@ describe('builder.ts: Hoàn tác after a removal', () => {
 
     expect(isOpen('box-undo')).toBe(true);
     expect(isOpen('box-toast')).toBe(false);   // the plain toast stays out: one card, not two
-    expect(document.querySelector('.box-undo__text')!.textContent).toBe('Đã bỏ Trà sen khỏi hộp\nCòn lại 200.000đ');
+    expect(document.querySelector('.box-undo__text')!.textContent).toBe('Đã bỏ Trà sen khỏi hộp.');   // one line, no money (C6)
     expect(document.querySelector('.box-undo__button')!.getAttribute('aria-label')).toBe('Hoàn tác: đưa Trà sen trở lại hộp');
     await vi.advanceTimersByTimeAsync(60);
     expect(document.getElementById('box-status')!.textContent).toContain('Đã bỏ Trà sen khỏi hộp');   // a screen reader hears it
+  });
+
+  it('closes the toast of an earlier add, so it does not peek out from under the card', async () => {
+    document.getElementById('box-toast')!.showPopover();
+    press('minus');
+    await settle();
+
+    expect(isOpen('box-undo')).toBe(true);
+    expect(isOpen('box-toast')).toBe(false);
   });
 
   it('puts the amount the box had back with the same form and the same token, and closes the card', async () => {

@@ -1,0 +1,31 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Box
+@{
+    var current = Model.Packaging!;
+    // A choice whose fee does not fit is off, with how far over it would go under the tiles (the server refuses it too).
+    var tooDear = Model.PackagingOptions.Where(p => p.Id != current.Id && !Model.PackagingFits(p)).ToList();
+}
+@* F33: each tile is a button of a plain form, so a choice is saved at once without a script. *@
+<section class="card rv-card" id="@Anchors.ReviewPackaging" aria-labelledby="rv-packing-title">
+    <h2 class="rv-card__title" id="rv-packing-title">@Text.Box.PackagingLabel</h2>
+    <form method="post" action="@SiteLinks.PackagingPath" asp-antiforgery="true">
+        <input type="hidden" name="next" value="@ReturnTo.Review.Value()">
+        <div class="box-pack__tiles rv-tiles">
+            @foreach (var option in Model.PackagingOptions)
+            {
+                var off = tooDear.Contains(option);
+                <button type="submit" class="packaging-option rv-tile@(off ? " packaging-option--off" : "")" name="packaging" value="@option.Id" aria-pressed="@(option.Id == current.Id ? "true" : "false")" disabled="@off">
+                    <img class="packaging-option__img" src="@option.ImagePath" alt="" width="600" height="448">
+                    <span class="packaging-option__name">@option.Name</span>
+                    <span class="packaging-option__fee">@(option.FeeVnd == 0 ? Text.Box.PackagingFree : "+" + Vnd.Format(option.FeeVnd))</span>
+                </button>
+            }
+        </div>
+    </form>
+    @foreach (var option in tooDear)
+    {
+        <p class="packaging-option__over">@string.Format(Text.Review.PackOver, option.Name, Vnd.Format(Model.PackagingOverVnd(option)))</p>
+    }
+</section>

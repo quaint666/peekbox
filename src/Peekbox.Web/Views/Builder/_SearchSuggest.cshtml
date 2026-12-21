@@ -1,0 +1,31 @@
+@using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Peekbox.Web.Services.ItemList
+@{
+    var t = Text.Items;
+    var list = ItemListQuery.Of(Model);
+    var found = Model.Suggestions;
+}
+@* The suggestion list (F17): rendered hidden, plain links. builder.ts takes it from each answer of the live search and
+   shows it while the search field is in use; without scripts it stays hidden and the list below does the work. *@
+@if (found.Items.Count > 0)
+{
+    <div class="sug-box" id="@Anchors.Suggest" hidden aria-label="@t.SuggestLabel" data-say="@string.Format(t.SuggestCount, found.Items.Count + found.Categories.Count)">
+        <p class="sug-box__head">@t.SuggestItems</p>
+        <ul>
+            @foreach (var item in found.Items)
+            {
+                <li><a class="sug-box__row" href="@list.ForSuggestedItem(item.Name).Href(Anchors.Link(Anchors.Items))"><span>@item.Name</span> <span class="sug-box__price">@Vnd.Format(item.PriceVnd)</span></a></li>
+            }
+        </ul>
+        <p class="sug-box__head">@t.SuggestCategories</p>
+        <ul>
+            @foreach (var category in found.Categories)
+            {
+                <li><a class="sug-box__row" href="@list.ForCategory(category.Id).Href(Anchors.Link(Anchors.Items))"><span>@category.Name</span></a></li>
+            }
+        </ul>
+        @* Pointer help only (the arrow keys already reach every row); the script un-hides it when rows are out of sight. *@
+        <button type="button" class="sug-box__more" tabindex="-1" aria-hidden="true" hidden>@t.SuggestMore <partial name="_Icon" model='"chevron-down"' /></button>
+    </div>
+}

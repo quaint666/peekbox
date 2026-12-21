@@ -58,6 +58,9 @@ public static class SiteLinks
     // Step 4 of the builder, the review page (F34 to F36).
     public const string ReviewPath = "/builder/review";
 
+    // "Bỏ món hết hạn" on the review page (POST).
+    public const string ReviewDropLatePath = ReviewPath + "/bo-mon-het-han";
+
     // Step 2 of the builder, choosing the items (2026-12-19 redesign: step 1, the budget and the date, stays on BuilderPath).
     public const string BuilderItemsPath = "/builder/chon-mon";
 

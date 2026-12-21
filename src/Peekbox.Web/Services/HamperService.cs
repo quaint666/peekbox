@@ -253,6 +253,15 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         return hamper;
     }
 
+    // "Bỏ món hết hạn": each late line goes the same way "−" at one does, so what the last one out clears stays in one place.
+    public async Task RemoveLateAsync(Hamper hamper, Box box, CancellationToken cancellationToken = default)
+    {
+        foreach (var line in box.OutOfDate)
+        {
+            await SetQuantityAsync(hamper, line.Slug, 0, cancellationToken);
+        }
+    }
+
     // Sets how many of an item are in the hamper (F20). 0 or less takes it out. Going up is allowed only when the last
     // one added still passes every rule of Pricing.StatusOf (stock, the delivery date, the budget); going down always is,
     // so a visitor who lowered the budget can still take things out.

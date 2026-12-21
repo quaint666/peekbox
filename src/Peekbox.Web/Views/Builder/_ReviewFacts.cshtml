@@ -1,0 +1,14 @@
+@using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.BuilderContent Text
+@model ReviewPage
+@* The budget and the delivery day, with the way back to step 1. *@
+<section class="card rv-card" aria-labelledby="rv-facts-title">
+    <div class="rv-card__head">
+        <h2 class="rv-card__title" id="rv-facts-title">@Text.Review.FactsTitle</h2>
+        <a class="rv-link" href="@SiteLinks.Builder.Href" aria-label="@Text.Items.ChangeLink">@Text.Box.PackagingChange</a>
+    </div>
+    <dl class="rv-facts">
+        <div><dt>@Text.Budget.BudgetLabel</dt><dd>@Vnd.Format(Model.Box.BudgetVnd)</dd></div>
+        <div><dt>@Text.Budget.DateLabel</dt><dd>@BuilderDay.Name(Text, Model.Box.DeliveryDate!.Value, Model.Today)</dd></div>
+    </dl>
+</section>

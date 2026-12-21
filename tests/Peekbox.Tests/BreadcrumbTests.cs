@@ -59,7 +59,6 @@ public class BreadcrumbTests(PeekboxFixture fixture)
         {
             ("/blog", ["Trang chủ>/", "Blog|"]),
             ($"/blog/{postSlug}", ["Trang chủ>/", "Blog>/blog", "*|"]),
-            ("/builder/review", ["Trang chủ>/", "Tạo hộp quà>/builder", "Xem lại hộp quà|"]),
             ("/cart", ["Trang chủ>/", "Giỏ hàng|"]),
             ("/checkout", ["Trang chủ>/", "Giỏ hàng>/cart", "Thanh toán|"]),
             ($"/orders/{order}", ["Trang chủ>/", "Tra cứu đơn hàng>/track", "*|"]),
@@ -113,7 +112,7 @@ public class BreadcrumbTests(PeekboxFixture fixture)
     }
 
     [Fact]
-    public async Task Step_2_of_the_builder_has_no_trail_either()
+    public async Task Steps_2_and_3_of_the_builder_have_no_trail_either()
     {
         // The step strip already says where the buyer is (user 2026-12-20: "theres already 3 steps showed with huge text and
         // icons, so i think breadcrumb is unnecessary for the builder").
@@ -121,6 +120,9 @@ public class BreadcrumbTests(PeekboxFixture fixture)
         var html = await visitor.PageAsync("/builder/chon-mon");
         Assert.Contains("<nav class=\"steps\"", html);
         Assert.Empty(Nav.Matches(html));
+        var review = await visitor.PageAsync("/builder/review");
+        Assert.Contains("<nav class=\"steps\"", review);
+        Assert.Empty(Nav.Matches(review));
     }
 
     [Fact]

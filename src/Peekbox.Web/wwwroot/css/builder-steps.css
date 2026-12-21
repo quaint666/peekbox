@@ -15,7 +15,9 @@
 .steps__step.is-done > *, .steps__step.is-current > * { border-color: var(--color-primary); color: var(--color-text); }
 .steps__step.is-current > * { font-weight: 600; }
 .steps__step.is-done i, .steps__step.is-current i { background: var(--color-primary); color: var(--color-on-primary); }
-@media (hover: hover) { .steps__step.is-done a:hover { color: var(--color-primary-text); } }
+@media (hover: hover) { .steps__step a:hover { color: var(--color-primary-text); } }
+/* A step behind that is not done (step 2 with an empty box) is grey but a link: the same words colour on focus. */
+.steps__step:not(.is-done) a:focus-visible { color: var(--color-primary-text); }
 
 /* The green note after "Dùng hộp này" (steps 1 and 2). */
 .ok-note { padding: var(--space-3) 14px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); }

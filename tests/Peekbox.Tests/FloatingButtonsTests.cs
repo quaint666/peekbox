@@ -51,7 +51,7 @@ public class FloatingButtonsTests(PeekboxFixture fixture)
         var views = Directory.GetFiles(Path.Combine(RepoRoot.WebProject, "Views"), "*.cshtml", SearchOption.AllDirectories).Select(File.ReadAllText).ToList();
         var found = new List<string>();
 
-        foreach (var file in new[] { "builder.css", "builder-items.css", "cart.css", "checkout.css", "review.css", "hamper.css", "item.css" })
+        foreach (var file in new[] { "builder.css", "builder-items.css", "cart.css", "checkout.css", "builder-review.css", "hamper.css", "item.css" })
         {
             foreach (Match bar in Regex.Matches(Css(file), @"^\s*\.(?<name>[a-z-]*bar)\s*\{[^}]*(position:\s*sticky|position:\s*fixed)[^}]*bottom:\s*0", RegexOptions.Multiline))
             {
@@ -62,7 +62,7 @@ public class FloatingButtonsTests(PeekboxFixture fixture)
         }
 
         // The scan finds the bars it should (a change to the CSS that hid them from it would otherwise pass in silence).
-        Assert.Equal(["box-bar", "cart-bar", "checkout-bar", "hp-bar", "item-bar", "review-bar"], found.Order());
+        Assert.Equal(["box-bar", "cart-bar", "checkout-bar", "hp-bar", "item-bar", "rv-bar"], found.Order());
     }
 
     [Fact]

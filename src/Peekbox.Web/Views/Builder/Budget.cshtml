@@ -19,8 +19,7 @@
         _ => "",
     };
 
-    // "Thứ Hai 21/12"; a day of another year keeps its year (21/12/2027).
-    string DayName(DateOnly d) => $"{t.Weekdays[(int)d.DayOfWeek]} {(d.Year == Model.Today.Year ? d.ToString("dd/MM", CultureInfo.InvariantCulture) : VnDate.Day(d))}";
+    string DayName(DateOnly d) => BuilderDay.Name(Text, d, Model.Today);
     string Iso(DateOnly d) => d.ToString(BuilderLimits.DateFormat, CultureInfo.InvariantCulture);
 
     // The amount in the field and the day in the date box mark their chip (a value that is no chip marks none, and
@@ -40,7 +39,7 @@
 }
 
 <div class="container wide builder-page">
-    <partial name="_Steps" model="0" />
+    <partial name="_Steps" model="new StepsBar(0)" />
 
     <form class="start" id="budget-form" method="post" action="@SiteLinks.BuilderPath" asp-antiforgery="true" novalidate
           data-earliest="@Iso(Model.Earliest)" data-latest="@Iso(Model.Latest)" data-today="@Iso(Model.Today)"

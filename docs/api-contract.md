@@ -77,7 +77,8 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/builder/chon-mon` | `GET,HEAD` | Step 2: the items and packaging (F16 to F20, F33); without a saved budget and a date that can still be delivered, back to `/builder` |
 | `/builder/packaging` | `POST` | Choose the packaging |
 | `/builder/quantity` | `POST` | Add, change or remove an item (a quantity of 0 removes it). `from=item&on=<slug>`: come back to that item's page at "Hay đi cùng" (an unknown `on` is ignored) |
-| `/builder/review` | `GET,HEAD` | Review the box before checkout |
+| `/builder/review` | `GET,HEAD` | Step 3: review and change the box before the cart (F33 to F36); an empty box shows its own card; without a saved budget and a date that can still be delivered, back to `/builder` |
+| `/builder/review/bo-mon-het-han` | `POST` | "Bỏ món hết hạn": takes every item that expires before the delivery date out of the box |
 | `/cart` | `GET,HEAD` | The cart |
 | `/cart/add` | `POST` | Put the box in the cart |
 | `/cart/clear` | `POST` | Empty the cart |

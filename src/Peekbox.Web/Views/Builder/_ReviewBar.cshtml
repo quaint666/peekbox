@@ -1,0 +1,9 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.BuilderContent Text
+@model Box
+@* Phone only: the total and the cart button, fixed to the bottom of the screen. *@
+<div class="rv-bar" data-bottom-bar role="region" aria-label="@Text.Review.BarLabel">
+    <p class="rv-bar__sum">@Text.Review.SlipTitle<strong>@Vnd.Format(Model.Quote.TotalVnd)</strong></p>
+    <partial name="_ReviewBuy" model="Model" />
+</div>
