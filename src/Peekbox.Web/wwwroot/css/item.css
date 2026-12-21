@@ -27,7 +27,7 @@
 .item-facts dd, .item-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .item-facts div:first-child { border-top: 0; padding-top: 0; }
 
-/* The action block. A wide screen has it here, beside the photo; a phone has the bar at the bottom of the screen instead. */
+/* The action block. A wide screen has it here, beside the photo; the bar at the bottom of the screen has it too (a phone: only there). */
 .item-buy { display: none; }
 .item-buy__note { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
 .item-buy__go { align-self: flex-start; width: 100%; max-width: 420px; min-height: 48px; }
@@ -80,7 +80,12 @@
     .item-price__value { font-size: var(--title-xl); }
     .item-facts div:first-child { border-top: 1px solid var(--color-border-soft); padding-top: var(--space-3); }
     .item-buy { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
-    .item-bar { display: none; }
+    /* The bar stays on a wide screen too (decision 2026-12-01, H; kept 2026-12-22): the block beside the photo scrolls away while the visitor reads the sections. One row. */
+    .item-bar { flex-direction: row; align-items: center; gap: var(--space-6); margin-inline: 0; padding: var(--space-3) var(--space-5); border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    .item-bar .item-buy__sums { flex: 1; min-width: 0; }
+    .item-bar .item-buy__foot { flex: 0 0 320px; }
+    .item-bar .item-buy__note, .item-bar .item-buy__late { flex: 1; min-width: 0; }
+    .item-bar .item-buy__go { flex: 0 0 320px; width: auto; }
     .item-sec { margin-top: var(--space-4); }
     .item-sec__title { font-size: var(--title-md); }
     .item-sec__text, .item-facts div, .item-details div { font-size: var(--text-md); }

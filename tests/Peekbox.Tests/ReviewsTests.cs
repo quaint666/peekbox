@@ -250,6 +250,15 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_price_bar_is_not_switched_off_on_a_wide_screen()
+    {
+        var css = await fixture.Client().GetStringAsync("/css/item.css", TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(".item-bar { display: none; }", css);
+        Assert.Contains(".item-bar { flex-direction: row;", css);
+    }
+
+    [Fact]
     public async Task Only_approved_reviews_show_with_their_average_and_count_newest_first_and_at_most_ten()
     {
         await ReviewAsync(ReviewStatus.Approved, 5, "Năm Sao", "Rất tốt");
