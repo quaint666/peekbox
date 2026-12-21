@@ -129,7 +129,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             return LocalRedirect(SiteLinks.Builder.Href);
         }
 
-        var change = string.IsNullOrEmpty(packaging) ? PackagingChange.Done : await hampers.SetPackagingAsync(o.Hamper, o.Box, packaging, cancellationToken);
+        var change = string.IsNullOrEmpty(packaging) ? PackagingChange.Done : await hampers.SetPackagingAsync(o.Hamper, packaging, cancellationToken);
         if (change == PackagingChange.UnknownPackaging)
         {
             return NotFound();

@@ -26,6 +26,56 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         return new Visitor(fixture.Client(), token);
     }
 
+    // What the box costs now: the goods and the fee of the packaging it has (0 when none is chosen).
+    private async Task<long> CostAsync(Visitor visitor)
+    {
+        var goods = await fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == visitor.HamperToken).SumAsync(l => l.Quantity * l.Product!.PriceVnd));
+        var fee = await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == visitor.HamperToken).Select(h => h.Packaging == null ? 0 : h.Packaging.FeeVnd).SingleAsync());
+        return goods + fee;
+    }
+
+    // Requests that arrive together, each from a visitor of its own (as two tabs are) holding the same hamper cookie.
+    private Task<HttpResponseMessage[]> TogetherAsync(Visitor visitor, params Func<Visitor, Task<HttpResponseMessage>>[] requests) =>
+        Task.WhenAll(requests.Select(request => request(new Visitor(fixture.Client(), visitor.HamperToken))));
+
+    // The budget is a hard cap, also for requests at the same moment: each of these fits alone (260.000 to 320.000 of 500.000)
+    // and no two fit together, yet 4 of 4 were added when each checked the box before any had written (decision 2026-11-11).
+    [Fact]
+    public async Task Adds_that_arrive_together_never_take_the_box_past_the_budget()
+    {
+        var visitor = await VisitorAsync();
+        var slugs = new[] { "hat-hon-hop", "mat-ong-rung", "banh-trung-thu-thap-cam", "socola-truffle-hop-tim" };
+
+        await TogetherAsync(visitor, slugs.Select<string, Func<Visitor, Task<HttpResponseMessage>>>(slug => v => v.SetQuantityAsync("/builder/quantity", slug, 1)).ToArray());
+
+        Assert.Single(await LinesAsync(visitor));
+        Assert.True(await CostAsync(visitor) <= 500_000);
+    }
+
+    // The same for an add and a packaging at the same moment: the box holds 260.000, an item of 240.000 fits (kraft costs 0),
+    // and so does the hard box (40.000), but not both (260.000 + 240.000 + 40.000 is over 500.000). Twelve boxes at once, because
+    // which request reads first depends on timing, and one box did not always show it.
+    [Fact]
+    public async Task An_add_and_a_packaging_that_arrive_together_never_take_the_box_past_the_budget()
+    {
+        var visitors = new List<Visitor>();
+        for (var i = 0; i < 12; i++)
+        {
+            var visitor = await VisitorAsync();
+            await visitor.SetQuantityAsync("/builder/quantity", "hat-hon-hop", 1);
+            visitors.Add(visitor);
+        }
+
+        await Task.WhenAll(visitors.Select(visitor => TogetherAsync(visitor,
+            v => v.SetQuantityAsync("/builder/quantity", "nuoc-yen-6-hu", 1),
+            v => v.PostAsync("/builder/packaging", new() { ["packaging"] = "hard-bow" }))));
+
+        foreach (var visitor in visitors)
+        {
+            Assert.True(await CostAsync(visitor) <= 500_000);
+        }
+    }
+
     private Task<Dictionary<string, int>> LinesAsync(Visitor visitor) =>
         fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == visitor.HamperToken)
             .Select(l => new { l.Product!.Slug, l.Quantity }).ToDictionaryAsync(l => l.Slug, l => l.Quantity));

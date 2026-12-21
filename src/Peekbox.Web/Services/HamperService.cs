@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Peekbox.Web.Data;
 using Peekbox.Web.Security;
@@ -142,9 +143,12 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
 
     // Saves the visitor's packaging (F33). Nothing is saved for an id that is not a packaging, nor for one whose fee does
     // not fit in the budget (Box.PackagingFits: the page shows that choice turned off, so only an old page or a hand-made
-    // request meets this).
-    public async Task<PackagingChange> SetPackagingAsync(Hamper hamper, Box box, string packagingId, CancellationToken cancellationToken = default)
+    // request meets this). The box is read again under the hamper's lock (LockAsync), not taken from the request: an item added
+    // at the same moment would otherwise not be counted.
+    public async Task<PackagingChange> SetPackagingAsync(Hamper hamper, string packagingId, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await LockAsync(hamper, cancellationToken);
+        var box = await BoxAsync(hamper, cancellationToken);
         var option = box.PackagingOptions.FirstOrDefault(p => p.Id == packagingId);
         if (option is null)
         {
@@ -159,8 +163,25 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
         hamper.PackagingId = packagingId;
         hamper.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return PackagingChange.Done;
     }
+
+    // The two changes that check the budget (an item added, a packaging chosen) run one at a time for one hamper: the second
+    // waits here and then checks the box the first left. Without it two requests at the same moment (two tabs, a double tap)
+    // both read the box before either wrote, and both passed a cap that only one fits under (19 of 20 pairs on the published
+    // build). The lock is a PostgreSQL advisory lock held until the transaction ends, as OrderService holds one per delivery
+    // day. The hamper is read again, since its budget or packaging may have changed after this request first read it.
+    private async Task<IDbContextTransaction> LockAsync(Hamper hamper, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({HamperLockKey(hamper.Id)})", cancellationToken);
+        await db.Entry(hamper).ReloadAsync(cancellationToken);
+        return transaction;
+    }
+
+    // One number per hamper for pg_advisory_xact_lock; its prefix keeps it clear of the other locks (delivery days, first owner).
+    private static long HamperLockKey(int hamperId) => 0x50_45_48_4D_00_00_00_00L + hamperId;
 
     // How many hampers the header's cart link counts (F37): the visitor's hamper is in the cart once it holds an item
     // (decision 2026-11-16), so this is 1 or 0; an ordered hamper is no longer in the cart. One small query, run on every page.
@@ -269,17 +290,25 @@ public sealed class HamperService(PeekboxDbContext db, TimeProvider clock, Build
     {
         try
         {
-            return await ChangeQuantityAsync(hamper, slug, quantity, cancellationToken);
+            return await ChangeQuantityLockedAsync(hamper, slug, quantity, cancellationToken);
         }
         catch (Exception e) when (e is DbUpdateConcurrencyException || e is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
         {
-            // Another request changed the same line at the same moment (a double click, two tabs): two adds of a new item
-            // both insert its line, and two removals both delete it. The first one is stored now, so look again from the
-            // database and apply this request once more; it then updates the line or finds nothing left to do.
+            // The hamper's lock keeps two changes of one box apart, so this is for a writer that does not take it ("Xóa hộp", the
+            // nightly clean-up) changing the same line at the same moment. Look again from the database and apply this request
+            // once more; it then updates the line or finds nothing left to do.
             db.ChangeTracker.Clear();
             var fresh = await db.Hampers.FirstAsync(h => h.Id == hamper.Id, cancellationToken);
-            return await ChangeQuantityAsync(fresh, slug, quantity, cancellationToken);
+            return await ChangeQuantityLockedAsync(fresh, slug, quantity, cancellationToken);
         }
+    }
+
+    private async Task<QuantityChange> ChangeQuantityLockedAsync(Hamper hamper, string slug, int quantity, CancellationToken cancellationToken)
+    {
+        await using var transaction = await LockAsync(hamper, cancellationToken);
+        var change = await ChangeQuantityAsync(hamper, slug, quantity, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return change;
     }
 
     private async Task<QuantityChange> ChangeQuantityAsync(Hamper hamper, string slug, int quantity, CancellationToken cancellationToken)
