@@ -238,6 +238,21 @@ public class OccasionPageTests(PeekboxFixture fixture)
         }
     }
 
+    // Every accent has its own rule giving the ink, the soft colour and the solid colour the budget bar and the buttons use; an
+    // accent with no rule shows white buttons on a white page (found on the Christmas page).
+    [Theory]
+    [InlineData("tet")]
+    [InlineData("teachers")]
+    [InlineData("women")]
+    [InlineData("valentine")]
+    [InlineData("midautumn")]
+    [InlineData("christmas")]
+    public async Task Every_accent_has_a_rule_with_its_ink_soft_and_solid_colours(string accent)
+    {
+        var css = await File.ReadAllTextAsync(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "occasion.css"), TestContext.Current.CancellationToken);
+        Assert.Matches($@"(?m)^\.occ--{accent} \{{ --occ-ink: var\(--occasion-ink-{accent}\);[^}}\n]*--occ-soft: var\(--occasion-soft-{accent}\);[^}}\n]*--occ-solid: var\(--accent-{accent}\); \}}$", css);
+    }
+
     // The slim bar: where you are. The other occasions are in the header's "Dịp" menu, so the page has no "Dịp khác" menu of its
     // own (owner, 2026-11-21); the breadcrumb stays (owner's rule, decisions.md 2026-11-21).
     [Fact]
