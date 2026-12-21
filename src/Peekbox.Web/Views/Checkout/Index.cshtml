@@ -1,191 +1,56 @@
-@using Peekbox.Web.Data
-@using Peekbox.Web.Formatting
-@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CheckoutContent Text
 @model CheckoutViewModel
 @{
-    ViewData["Title"] = "Thanh toán";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Cart), Crumbs.Here("Thanh toán"));
-    var form = Model.Form;
-    var box = Model.Box;
-
-    // The attributes of a field with an error: red border, and the message read with the field.
-    string? Invalid(string field) => Model.ErrorFor(field) is null ? null : "true";
-    string? Described(string field) => Model.ErrorFor(field) is null ? null : field + "-error";
+    ViewData["Title"] = Text.Title;
+    ViewData["FullWidth"] = true;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true">
 }
 
-@* Checkout (F41 to F48; mockups 06 and state 02, redrawn for M3). Without scripts everything works: the fee shows after
-   "Đặt hàng" if no ward was picked before, and the button says "Đặt hàng". checkout.ts swaps in the summary of a picked
-   ward and names the payment on the button. *@
-<div class="checkout">
-    <h1 class="checkout__title">Thanh toán</h1>
-
-    @if (Model.TooManyTries)
-    {
-        <div class="alert checkout-alert" role="alert" tabindex="-1" autofocus>
-            <strong class="checkout-alert__title">Bạn đã thử quá nhiều lần.</strong>
-            <p class="checkout-alert__text">Hãy đợi vài phút rồi thử lại. Những gì bạn đã nhập vẫn được giữ.</p>
-        </div>
-    }
-    else if (Model.Errors.Count > 0)
-    {
-        <div class="alert checkout-alert" role="alert" tabindex="-1" autofocus id="loi">
-            <strong class="checkout-alert__title">Cần sửa @Model.Errors.Count chỗ trước khi đặt hàng</strong>
-            <ul class="checkout-alert__list">
-                @foreach (var error in Model.Errors)
-                {
-                    <li><a href="#@error.Field">@error.Summary</a></li>
-                }
-            </ul>
-        </div>
-    }
+@* Checkout (F41 to F48), redesigned 2026-12-22 (mockup round 2, "One page, cleaner"). Without scripts everything works: the
+   fee shows after the order button if no ward was picked before. checkout.ts swaps in the summary of a picked ward and names
+   the payment on the button. *@
+<div class="container wide checkout">
+    <h1 class="checkout__title">@Text.Title</h1>
 
     <div class="checkout-main">
-        <form class="checkout-form" id="checkout-form" method="post" action="@SiteLinks.CheckoutPath" asp-antiforgery="true" novalidate>
-            @* novalidate: the server checks every field and says what is wrong in Vietnamese; the browser's own bubbles would not. *@
-            <fieldset class="card checkout-set">
-                <legend class="checkout-set__title">1. Người gửi</legend>
-                <div class="checkout-row">
-                    <div class="field">
-                        <label class="field__label" for="sender-name">Họ và tên</label>
-                        <input class="input" id="sender-name" name="senderName" value="@form.SenderName" maxlength="@CheckoutCheck.NameMax" autocomplete="name" required aria-invalid="@Invalid("sender-name")" aria-describedby="@Described("sender-name")">
-                        <partial name="_FieldError" model='(Model.ErrorFor("sender-name"), "sender-name")' />
-                    </div>
-                    <div class="field">
-                        <label class="field__label" for="sender-phone">Số điện thoại</label>
-                        <input class="input" id="sender-phone" name="senderPhone" type="tel" value="@form.SenderPhone" inputmode="tel" autocomplete="tel" required aria-invalid="@Invalid("sender-phone")" aria-describedby="@Described("sender-phone")">
-                        <partial name="_FieldError" model='(Model.ErrorFor("sender-phone"), "sender-phone")' />
-                    </div>
+        <div class="checkout-left">
+            @if (Model.TooManyTries)
+            {
+                <div class="alert checkout-alert" role="alert" tabindex="-1" autofocus>
+                    <strong class="checkout-alert__title">@Text.TooManyTitle</strong>
+                    <p class="checkout-alert__text">@Text.TooManyText</p>
                 </div>
-                <div class="field">
-                    <label class="field__label" for="sender-email">Email nhận xác nhận đơn hàng <span class="meta">(không bắt buộc)</span></label>
-                    <input class="input" id="sender-email" name="senderEmail" type="email" value="@form.SenderEmail" maxlength="@CheckoutCheck.EmailMax" autocomplete="email" aria-invalid="@Invalid("sender-email")" aria-describedby="sender-email-hint @Described("sender-email")">
-                    <p class="meta checkout-hint" id="sender-email-hint">Không nhập email vẫn đặt được. Sau khi đặt, bạn sẽ thấy mã đơn hàng và đường dẫn đơn; hãy lưu lại. Bạn cũng có thể tra cứu bằng mã đơn hàng và số điện thoại người đặt tại mục <a href="@SiteLinks.Track.Href">Tra cứu đơn hàng</a>.</p>
-                    <partial name="_FieldError" model='(Model.ErrorFor("sender-email"), "sender-email")' />
-                </div>
-                @* F45 (wave 4b): the company invoice. The boxes show when the checkbox is ticked (CSS only, where :has is understood; else
-                   they are always shown); unticked, the server ignores them. The site records the request, it does not issue the invoice. *@
-                <div class="checkout-invoice">
-                    <label class="checkout-choice" for="invoice-requested"><input type="checkbox" id="invoice-requested" name="invoiceRequested" value="true" checked="@form.InvoiceRequested"><span>Tôi muốn xuất hóa đơn công ty</span></label>
-                    <div class="checkout-invoice__fields">
-                        <div class="field">
-                            <label class="field__label" for="invoice-company">Tên công ty hoặc đơn vị</label>
-                            <input class="input" id="invoice-company" name="invoiceCompany" value="@form.InvoiceCompany" maxlength="@InvoiceRules.CompanyMax" autocomplete="organization" aria-invalid="@Invalid("invoice-company")" aria-describedby="@Described("invoice-company")">
-                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-company"), "invoice-company")' />
-                        </div>
-                        <div class="field">
-                            <label class="field__label" for="invoice-tax-code">Mã số thuế</label>
-                            <input class="input" id="invoice-tax-code" name="invoiceTaxCode" value="@form.InvoiceTaxCode" inputmode="numeric" maxlength="20" placeholder="10 hoặc 13 chữ số" aria-invalid="@Invalid("invoice-tax-code")" aria-describedby="@Described("invoice-tax-code")">
-                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-tax-code"), "invoice-tax-code")' />
-                        </div>
-                        <div class="field">
-                            <label class="field__label" for="invoice-address">Địa chỉ xuất hóa đơn</label>
-                            <textarea class="input" id="invoice-address" name="invoiceAddress" rows="2" maxlength="@InvoiceRules.AddressMax" autocomplete="street-address" aria-invalid="@Invalid("invoice-address")" aria-describedby="@Described("invoice-address")">@form.InvoiceAddress</textarea>
-                            <partial name="_FieldError" model='(Model.ErrorFor("invoice-address"), "invoice-address")' />
-                        </div>
-                        <p class="checkout-hint meta">Bạn chịu trách nhiệm về thông tin đã nhập. Chúng tôi ghi nhận yêu cầu xuất hóa đơn cùng đơn hàng; xem thêm ở Điều khoản.</p>
-                    </div>
-                </div>
-            </fieldset>
-
-            <fieldset class="card checkout-set">
-                <legend class="checkout-set__title">2. Người nhận và địa chỉ giao</legend>
-                <div class="checkout-row">
-                    <div class="field">
-                        <label class="field__label" for="recipient-name">Họ và tên người nhận</label>
-                        <input class="input" id="recipient-name" name="recipientName" value="@form.RecipientName" maxlength="@CheckoutCheck.NameMax" required aria-invalid="@Invalid("recipient-name")" aria-describedby="@Described("recipient-name")">
-                        <partial name="_FieldError" model='(Model.ErrorFor("recipient-name"), "recipient-name")' />
-                    </div>
-                    <div class="field">
-                        <label class="field__label" for="recipient-phone">Số điện thoại người nhận</label>
-                        <input class="input" id="recipient-phone" name="recipientPhone" type="tel" value="@form.RecipientPhone" inputmode="tel" required aria-invalid="@Invalid("recipient-phone")" aria-describedby="@Described("recipient-phone")">
-                        <partial name="_FieldError" model='(Model.ErrorFor("recipient-phone"), "recipient-phone")' />
-                    </div>
-                </div>
-                <div class="checkout-row">
-                    <div class="field">
-                        <label class="field__label" for="ward">Phường</label>
-                        <select class="input" id="ward" name="ward" required aria-invalid="@Invalid("ward")" aria-describedby="@Described("ward")">
-                            <option value="" selected="@(form.Ward is null)">Chọn phường</option>
-                            @foreach (var ward in Model.Wards)
-                            {
-                                <option value="@ward.Id" selected="@(ward.Id == form.Ward)">@ward.Name</option>
-                            }
-                        </select>
-                        <partial name="_FieldError" model='(Model.ErrorFor("ward"), "ward")' />
-                    </div>
-                    <div class="field">
-                        <label class="field__label" for="street">Số nhà, đường</label>
-                        <input class="input" id="street" name="street" value="@form.Street" maxlength="@CheckoutCheck.StreetMax" placeholder="Ví dụ: 12 đường mẫu" autocomplete="address-line1" required aria-invalid="@Invalid("street")" aria-describedby="@Described("street")">
-                        <partial name="_FieldError" model='(Model.ErrorFor("street"), "street")' />
-                    </div>
-                </div>
-                <div class="checkout-row">
-                    @* The date is chosen in the builder and read-only here (decision M3-2): changing it means checking every
-                       item's expiry again, which the builder does. *@
-                    <div class="field">
-                        <span class="field__label" id="date-label">Ngày giao</span>
-                        <p class="checkout-date" aria-labelledby="date-label"><span>@VnDate.Day(box.DeliveryDate!.Value)</span><a href="@(SiteLinks.Builder.Href)#delivery-date">Đổi ngày</a></p>
-                        <p class="checkout-hint meta">Ngày giao đã chọn khi tạo hộp. Đổi ngày ở trang tạo hộp để kiểm tra lại hạn dùng.</p>
-                    </div>
-                    <fieldset class="checkout-choices">
-                        <legend class="field__label">Khung giờ</legend>
-                        @foreach (var window in DeliveryWindows.All)
+            }
+            else if (Model.Errors.Count > 0)
+            {
+                <div class="alert checkout-alert" role="alert" tabindex="-1" autofocus id="loi">
+                    <strong class="checkout-alert__title">@string.Format(Text.ErrorsTitle, Model.Errors.Count)</strong>
+                    <ul class="checkout-alert__list">
+                        @foreach (var error in Model.Errors)
                         {
-                            var id = "window-" + window.ToString().ToLowerInvariant();
-                            var full = Model.Slots.Full.Contains(window);
-                            <label class="checkout-choice@(full ? " checkout-choice--full" : "")" for="@id"><input type="radio" id="@id" name="window" value="@window" checked="@(form.Window == window && !full)" disabled="@full"><span>@DeliveryWindows.Label(window)</span>@if (full) {<span class="checkout-choice__full meta">Đã đầy</span>}</label>
+                            <li><a href="#@error.Field">@error.Summary</a></li>
                         }
-                        <partial name="_FieldError" model='(Model.ErrorFor("window-morning"), "window-morning")' />
-                    </fieldset>
+                    </ul>
                 </div>
-                @if (Model.Slots.DayFull)
-                {
-                    @* F42: all three windows are taken. The date is chosen in the builder, so the way out is a link there. *@
-                    <p class="alert checkout-full" role="status" id="ngay-day">
-                        Ngày @VnDate.Day(box.DeliveryDate!.Value) đã đầy.
-                        @if (Model.Slots.NearestFreeDay is { } free)
-                        {
-                            <text>Ngày gần nhất còn chỗ là <strong>@VnDate.Day(free)</strong>. </text>
-                        }
-                        <a href="@(SiteLinks.Builder.Href)#delivery-date">Đổi ngày giao</a>
-                    </p>
-                }
-            </fieldset>
+            }
 
-            <fieldset class="card checkout-set">
-                <legend class="checkout-set__title">3. Lời nhắn và gói quà</legend>
-                <div class="field">
-                    <label class="field__label" for="card-message">Lời nhắn trên thiệp <span class="meta">(không bắt buộc)</span></label>
-                    <textarea class="input checkout-card" id="card-message" name="cardMessage" rows="3" maxlength="@CardMessageRules.MaxLength" placeholder="Ví dụ: Chúc mừng sinh nhật, thật nhiều niềm vui nhé!" aria-invalid="@Invalid("card-message")" aria-describedby="@Described("card-message")">@form.CardMessage</textarea>
-                    <partial name="_FieldError" model='(Model.ErrorFor("card-message"), "card-message")' />
-                </div>
-                <label class="checkout-choice" for="hide-prices"><input type="checkbox" id="hide-prices" name="hidePrices" value="true" checked="@form.HidePrices"><span>Ẩn giá bên trong hộp quà</span></label>
-                <p class="checkout-hint meta">Người nhận sẽ không thấy giá của từng món. Giá vẫn hiện trong đơn hàng của bạn.</p>
-            </fieldset>
-
-            <fieldset class="card checkout-set">
-                <legend class="checkout-set__title">4. Thanh toán</legend>
-                <label class="checkout-pay" for="payment-zalopay">
-                    <input type="radio" id="payment-zalopay" name="payment" value="@PaymentMethod.ZaloPay" checked="@(form.Payment == PaymentMethod.ZaloPay)">
-                    <span><span class="checkout-pay__name">ZaloPay</span><span class="checkout-pay__desc meta">Thanh toán bằng ví ZaloPay sau khi đặt hàng.</span></span>
-                </label>
-                <label class="checkout-pay" for="payment-cod">
-                    <input type="radio" id="payment-cod" name="payment" value="@PaymentMethod.CashOnDelivery" checked="@(form.Payment == PaymentMethod.CashOnDelivery)">
-                    <span><span class="checkout-pay__name">Thanh toán khi nhận hàng</span><span class="checkout-pay__desc meta">Trả tiền mặt cho người giao hàng.</span></span>
-                </label>
-            </fieldset>
-        </form>
+            <form class="checkout-form" id="checkout-form" method="post" action="@SiteLinks.CheckoutPath" asp-antiforgery="true" novalidate>
+                @* novalidate: the server checks every field and says what is wrong in Vietnamese; the browser's own bubbles would not. *@
+                <partial name="_CheckoutSender" model="Model" />
+                <partial name="_CheckoutRecipient" model="Model" />
+                <partial name="_CheckoutCardPay" model="Model" />
+            </form>
+        </div>
 
         <partial name="_CheckoutSummary" model="Model" />
     </div>
 
-    <div class="checkout-bar" data-bottom-bar id="checkout-bar" role="region" aria-label="Tổng cộng">
+    <div class="checkout-bar" data-bottom-bar id="checkout-bar" role="region" aria-label="@Text.Total">
         <partial name="_CheckoutTotal" model="Model" />
-        <button type="submit" form="checkout-form" class="btn btn--primary checkout-submit" data-label-zalopay="Đặt hàng và thanh toán ZaloPay" data-label-cod="Đặt hàng">Đặt hàng</button>
+        <partial name="_CheckoutSubmit" model="Model" />
     </div>
 </div>
 

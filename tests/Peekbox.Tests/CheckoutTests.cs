@@ -52,6 +52,9 @@ public class CheckoutTests(PeekboxFixture fixture)
     private Task SetStockAsync(string slug, int stock) =>
         fixture.WithDbAsync(db => db.Products.Where(p => p.Slug == slug).ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, stock)));
 
+    // What a visitor reads: tags gone, entities decoded, one space between words.
+    private static string Words(string html) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), @"\s+", " ").Trim();
+
     private static Dictionary<string, string> Form(int wardId, string payment = "ZaloPay") => new()
     {
         ["senderName"] = "Nguyễn Văn A",
@@ -65,7 +68,7 @@ public class CheckoutTests(PeekboxFixture fixture)
         ["payment"] = payment,
     };
 
-    private static string Summary(string html) => Regex.Match(html, @"<aside class=""card checkout-summary""[\s\S]*?</aside>").Value;
+    private static string Summary(string html) => Regex.Match(html, @"<aside class=""checkout-summary""[\s\S]*?</aside>").Value;
 
     private static string Bar(string html) => Regex.Match(html, @"<div class=""checkout-bar""[\s\S]*?</div>").Value;
 
@@ -93,27 +96,41 @@ public class CheckoutTests(PeekboxFixture fixture)
 
         var html = await visitor.PageAsync("/checkout");
 
-        Assert.Contains("<title>Thanh toán · Peekbox</title>", html);
+        Assert.Contains("<title>Đặt hàng · Peekbox</title>", html);
         Assert.Contains("<meta name=\"robots\" content=\"noindex\">", html);
         Assert.DoesNotContain("checkout-alert", html);
         Assert.Contains("<form class=\"checkout-form\" id=\"checkout-form\" method=\"post\" action=\"/checkout\" novalidate>", html);
         Assert.Contains("<option value=\"\" selected=\"selected\">Chọn phường</option>", html);
         Assert.Equal(101 + 1, Regex.Matches(html, "<option ").Count);
-        Assert.Contains($"<span>{VnDay(Delivery)}</span><a href=\"/builder#delivery-date\">Đổi ngày</a>", html);
-        Assert.Contains("<input type=\"radio\" id=\"window-morning\" name=\"window\" value=\"Morning\" checked=\"checked\"><span>Sáng 8:00 – 12:00</span>", html);
-        Assert.Contains("<input type=\"radio\" id=\"window-evening\" name=\"window\" value=\"Evening\"><span>Tối 17:00 – 21:00</span>", html);
+        var page = Words(html);
+        Assert.Contains($"{VnDay(Delivery)} Đổi ngày", page);
+        Assert.Contains("href=\"/builder#delivery-date\">", html);
+        // One page, four groups in this order, and no breadcrumb.
+        Assert.Equal(["Người đặt", "Người nhận", "Thiệp và giá", "Thanh toán"],
+            Regex.Matches(html, @"<h2 class=""checkout-group__title""[^>]*>([^<]*)</h2>").Select(m => WebUtility.HtmlDecode(m.Groups[1].Value)));
+        Assert.DoesNotContain("class=\"breadcrumb", html);
+        Assert.Contains("Phí giao hàng 25.000đ, 35.000đ hoặc 45.000đ tùy phường.", page);
+        foreach (var name in new[] { "senderName", "senderPhone", "senderEmail", "invoiceRequested", "recipientName", "recipientPhone", "ward", "street", "cardMessage", "hidePrices" })
+        {
+            Assert.Contains($"name=\"{name}\"", html);
+        }
+        Assert.Contains("<input type=\"radio\" id=\"window-morning\" name=\"window\" value=\"Morning\" checked=\"checked\">", html);
+        Assert.Contains("Sáng 8:00 – 12:00", page);
+        Assert.Contains("Tối 17:00 – 21:00", page);
+        Assert.Contains("<input type=\"radio\" id=\"window-evening\" name=\"window\" value=\"Evening\">", html);
         Assert.Contains("<input type=\"radio\" id=\"payment-zalopay\" name=\"payment\" value=\"ZaloPay\" checked=\"checked\">", html);
         Assert.Contains("<input type=\"radio\" id=\"payment-cod\" name=\"payment\" value=\"CashOnDelivery\">", html);
 
         var summary = Summary(html);
-        Assert.Contains("<li><span>Trà sen <span class=\"checkout-lines__meta\">· 100 g</span></span><span>180.000đ</span></li>", summary);
-        Assert.Contains("<div><dt>Tiền hàng</dt><dd>180.000đ</dd></div>", summary);
-        Assert.Contains("<div><dt>Đóng gói (Hộp cứng có nơ)</dt><dd>40.000đ</dd></div>", summary);
-        Assert.Contains("<div class=\"checkout-sums__later\"><dt>Phí giao hàng</dt><dd>Chọn phường để tính</dd></div>", summary);
-        Assert.Contains("<span>Tạm tính (chưa gồm phí giao)</span> <strong>220.000đ</strong>", summary);
-        Assert.Contains("<span>Tạm tính (chưa gồm phí giao)</span> <strong>220.000đ</strong>", Bar(html));
-        Assert.Contains("Ngân sách 500.000đ gồm cả tiền gói quà, không tính phí giao hàng.", summary);
+        var slip = Words(summary);
+        Assert.Contains("Đơn hàng của bạn Sửa", slip);
+        Assert.Contains("Hộp quà của bạn, giao", slip);
+        Assert.Contains("Trà sen 180.000đ Hộp cứng có nơ 40.000đ Phí giao hàng Chọn phường", slip);
+        Assert.Contains("Tạm tính 220.000đ", slip);
+        Assert.Contains("Tạm tính 220.000đ", Words(Bar(html)));
+        Assert.Contains("Đã gồm thuế. Ngân sách 500.000đ gồm cả tiền gói quà, không tính phí giao hàng.", slip);
         Assert.Equal(2, Regex.Matches(html, "form=\"checkout-form\" class=\"btn btn--primary checkout-submit\"").Count);
+        Assert.Contains("Đặt hàng và trả bằng ZaloPay", Words(Bar(html)));
     }
 
     [Fact]
@@ -126,22 +143,22 @@ public class CheckoutTests(PeekboxFixture fixture)
         var html = await visitor.PageAsync($"/checkout?ward={near.Id}");
 
         Assert.Contains($"<option value=\"{near.Id}\" selected=\"selected\">{near.Name}</option>", html);
-        Assert.Contains("<div><dt>Phí giao hàng</dt><dd>25.000đ</dd></div>", Summary(html));
-        Assert.Contains("<span>Tổng cộng (đã gồm thuế)</span> <strong>245.000đ</strong>", Summary(html));
-        Assert.Contains("<span>Tổng cộng (đã gồm thuế)</span> <strong>245.000đ</strong>", Bar(html));
+        Assert.Contains("Phí giao hàng 25.000đ", Words(Summary(html)));
+        Assert.Contains("Phí giao hàng đến phường này: 25.000đ", Words(html));
+        Assert.Contains("Tổng cộng 245.000đ", Words(Summary(html)));
+        Assert.Contains("Tổng cộng 245.000đ", Words(Bar(html)));
         Assert.Contains("<strong>265.000đ</strong>", Summary(await visitor.PageAsync($"/checkout?ward={far.Id}")));
-        Assert.Contains("Chọn phường để tính", Summary(await visitor.PageAsync("/checkout?ward=999999")));   // not a ward: no fee
+        Assert.Contains("Phí giao hàng Chọn phường Tạm tính", Words(Summary(await visitor.PageAsync("/checkout?ward=999999"))));   // not a ward: no fee
     }
 
     [Fact]
-    public async Task The_email_box_says_it_is_optional_and_how_to_find_the_order_again_and_is_not_required()
+    public async Task The_email_box_says_it_is_optional_and_is_not_required()
     {
         var html = await (await VisitorAsync(("tra-sen", 1))).PageAsync("/checkout");
 
         Assert.Contains("(không bắt buộc)", Regex.Match(html, @"<label class=""field__label"" for=""sender-email"">[\s\S]*?</label>").Value);
-        Assert.DoesNotMatch(@"<input[^>]*id=""sender-email""[^>]*\brequired\b", html);
-        Assert.Contains("Không nhập email vẫn đặt được. Sau khi đặt, bạn sẽ thấy mã đơn hàng và đường dẫn đơn; hãy lưu lại.", html);
-        Assert.Contains("<a href=\"/track\">Tra cứu đơn hàng</a>", html);
+        Assert.Contains("Để nhận email xác nhận đơn. Không có email vẫn đặt được.", Words(html));
+        Assert.DoesNotContain("required", Regex.Match(html, @"<input[^>]*id=""sender-email""[^>]*>").Value);
     }
 
     [Fact]
@@ -159,7 +176,7 @@ public class CheckoutTests(PeekboxFixture fixture)
         var html = await visitor.TextAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("<div class=\"alert checkout-alert\" role=\"alert\" tabindex=\"-1\" autofocus id=\"loi\"> <strong class=\"checkout-alert__title\">Cần sửa 3 chỗ trước khi đặt hàng</strong>", html);
+        Assert.Contains("<div class=\"alert checkout-alert\" role=\"alert\" tabindex=\"-1\" autofocus id=\"loi\"> <strong class=\"checkout-alert__title\">Còn 3 mục cần điền hoặc sửa trước khi đặt hàng</strong>", html);
         Assert.Contains("<li><a href=\"#sender-email\">Email chưa đúng dạng</a></li>", html);
         Assert.Contains("<li><a href=\"#recipient-phone\">Số điện thoại người nhận cần 10 chữ số</a></li>", html);
         Assert.Contains("<li><a href=\"#street\">Nhập số nhà và tên đường</a></li>", html);
@@ -172,6 +189,21 @@ public class CheckoutTests(PeekboxFixture fixture)
         Assert.Single(Regex.Matches(html, "aria-invalid=\"true\" aria-describedby=\"sender-email-hint sender-email-error\""));
         Assert.DoesNotContain("aria-invalid=\"true\" aria-describedby=\"sender-name-error\"", html);
         Assert.Equal(stock["tra-sen"], (await StockAsync())["tra-sen"]);   // nothing placed
+    }
+
+    [Fact]
+    public async Task Without_a_script_the_button_names_the_payment_that_was_picked()
+    {
+        var visitor = await VisitorAsync(("tra-sen", 1));
+        var near = await WardAsync(1);
+        await visitor.PageAsync("/checkout");
+        var form = Form(near.Id, "CashOnDelivery");
+        form["recipientName"] = "";   // comes back to the page, so nothing is placed
+
+        var html = await (await visitor.PostAsync("/checkout", form)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Đặt hàng và trả tiền khi nhận", Words(Summary(html)));
+        Assert.Contains("Đặt hàng và trả tiền khi nhận", Words(Bar(html)));
     }
 
     [Fact]
@@ -237,7 +269,7 @@ public class CheckoutTests(PeekboxFixture fixture)
 
             // Shown once: a reload goes back to checkout, which now has the box that is left.
             Assert.Equal("/checkout", (await visitor.GetAsync("/checkout/soldout")).Headers.Location?.OriginalString);
-            Assert.Contains("<div><dt>Tiền hàng</dt><dd>180.000đ</dd></div>", Summary(await visitor.PageAsync("/checkout")));
+            Assert.Contains("<li><span>Trà sen</span><span>180.000đ</span></li>", Summary(await visitor.PageAsync("/checkout")));
         }
         finally
         {
@@ -263,7 +295,7 @@ public class CheckoutTests(PeekboxFixture fixture)
         Assert.Contains("<strong class=\"checkout-alert__title\">Bạn đã thử quá nhiều lần.</strong>", html);
         Assert.Contains("Hãy đợi vài phút rồi thử lại. Những gì bạn đã nhập vẫn được giữ.", html);
         Assert.Contains("value=\"Nguyễn Văn A\"", html);
-        Assert.DoesNotContain("Cần sửa", html);
+        Assert.DoesNotContain("mục cần điền", html);
     }
 
     [Fact]
@@ -320,7 +352,7 @@ public class CheckoutTests(PeekboxFixture fixture)
             var html = await visitor.PageAsync("/checkout");
 
             Assert.Contains("id=\"window-morning\" name=\"window\" value=\"Morning\" disabled=\"disabled\"", html);
-            Assert.Contains("<span class=\"checkout-choice__full meta\">Đã đầy</span>", html);
+            Assert.Contains("<span class=\"meta\"> Đã đầy</span>", html);
             Assert.Contains("id=\"window-afternoon\" name=\"window\" value=\"Afternoon\" checked=\"checked\"", html);   // the first with room is chosen
             Assert.DoesNotContain("checkout-full", html);
 
