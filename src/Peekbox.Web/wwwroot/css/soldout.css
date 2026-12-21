@@ -1,0 +1,37 @@
+/* SOLD OUT: /checkout/soldout only (mockup round2/build/out/soldout-B.html, "With replacements"). Sizes in px without a token
+   are from the mockup. */
+.soldout { max-width: 680px; margin-inline: auto; font-variant-numeric: tabular-nums; }
+.soldout__title { margin: 0; font-size: var(--title-xl); line-height: 1.25; }
+.soldout__lead { margin: var(--space-2) 0 0; color: var(--color-muted); }
+.soldout-card { margin-top: var(--space-5); padding: var(--space-5); border-radius: var(--radius-sm); }
+.soldout-card__title { margin: 0 0 var(--space-2); font-size: var(--text-xl); }
+.soldout-empty { margin: 0; color: var(--color-muted); }
+.soldout-lines { margin: 0; padding: 0; list-style: none; }
+.soldout-lines li, .soldout-goods { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; }
+.soldout-lines li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.soldout-lines .meta { display: block; font-size: var(--text-sm); }
+.soldout-lines__gone { color: var(--color-muted); }
+.soldout-price { white-space: nowrap; }
+.soldout-goods { margin: var(--space-1) 0; padding-top: 14px; border-top: 1px dashed var(--color-border); font-size: var(--text-xl); font-weight: 700; }
+.soldout-amount { color: var(--color-text); }
+.soldout-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 14px 0 0; padding: 0; list-style: none; }
+.soldout-offers li { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.soldout-offers img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.soldout-offers .meta { font-size: var(--text-sm); }
+.soldout-offers form { margin: auto 0 0; padding-top: 6px; }
+.soldout-add { width: 100%; min-height: var(--tap-min); padding-inline: var(--space-3); }
+.soldout-all { margin: var(--space-4) 0 0; text-align: center; }
+.soldout-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.soldout-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.soldout-actions .btn { min-height: 48px; }
+
+@media (max-width: 899px) {
+    .soldout__title { font-size: var(--title-page); }
+    .soldout-card { padding: 18px; }
+}
+
+/* A phone shows two offers in a row, so two are shown. */
+@media (max-width: 420px) {
+    .soldout-offers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .soldout-offers li:nth-child(3) { display: none; }
+}

@@ -86,7 +86,7 @@ Every address the site answers, with the methods it takes. Any other method on t
 | `/cart/coupon/remove` | `POST` | F38: take the code off |
 | `/checkout` | `GET,HEAD` | The checkout form |
 | `/checkout` | `POST` | Place the order |
-| `/checkout/soldout` | `GET` | Where the checkout sends a visitor whose item sold out |
+| `/checkout/soldout` | `GET` | Where the checkout sends a visitor whose item sold out; offers replacements ("+ Thêm" posts to `/builder/quantity?from=soldout` and comes back). Kept until `/checkout` or `/cart` is opened, at most 30 minutes |
 | `/dip/dung-hop` | `POST` | "Chọn hộp này": put a ready hamper in the box |
 | `/dip/{id}` | `GET,HEAD` | One occasion page (F15); `ngan-sach` (a number: one of the occasion's budgets, else all) and `hop` (a hamper slug shown on the page, else the cheapest) choose the cards and the slip |
 | `/error` | `any` | The error page, shown by the exception handler only (a direct visit is a 404) |
