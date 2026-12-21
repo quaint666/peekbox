@@ -52,7 +52,7 @@ public class OccasionPageTests(PeekboxFixture fixture)
         });
         try
         {
-            Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/dip/empty-test")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await fixture.Client().GetAsync("/dip/empty-test", TestContext.Current.CancellationToken)).StatusCode);
         }
         finally
         {
