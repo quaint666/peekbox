@@ -25,6 +25,7 @@ public sealed record ItemContent(
     string BuyInDate,
     string BuyAdd,
     string BuyLate,
+    string BuyLateMargin,
     string BuyChangeDate,
     string SoldOut,
     string DescriptionTitle,

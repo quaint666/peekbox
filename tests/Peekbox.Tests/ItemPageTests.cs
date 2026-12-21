@@ -210,6 +210,20 @@ public class ItemPageTests(PeekboxFixture fixture)
         Assert.DoesNotContain("data-qty-step", Bar(html));
     }
 
+    // Banh quy bo expires 10/01/2027. Delivery on 07/01 is before that day, but the shop wants 7 spare days after delivery: the red line
+    // must not say "before the delivery day" there, because the expiry is after it.
+    [Fact]
+    public async Task An_item_that_expires_inside_the_spare_days_after_delivery_does_not_say_it_expires_before_the_delivery_day()
+    {
+        var html = Text(await (await VisitorAsync(new DateOnly(2027, 1, 7))).RawPageAsync("/items/banh-quy-bo"));
+        var card = BuyCard(html);
+
+        Assert.Contains("Món này hết hạn ngày 10/01/2027, sát ngày giao 07/01/2027 của hộp bạn. Cần còn hạn thêm 7 ngày sau ngày giao. Bạn chọn ngày giao sớm hơn hoặc đổi món khác nhé.", card);
+        Assert.DoesNotContain("trước ngày giao", card);
+        Assert.Contains("href=\"/builder?from=item&on=banh-quy-bo\">Đổi ngày giao</a>", card);
+        Assert.DoesNotContain("data-qty-step", card);
+    }
+
     [Fact]
     public async Task A_sold_out_item_still_has_its_page_says_so_and_has_no_add_control()
     {

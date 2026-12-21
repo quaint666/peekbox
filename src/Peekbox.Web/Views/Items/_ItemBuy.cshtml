@@ -1,4 +1,5 @@
 @using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
 @inject Peekbox.Web.Content.ItemContent Text
 @model ItemViewModel
 @* The action block of the item page (F28), by what the visitor has: no budget and date yet (A), a box and the item in date (B), a box
@@ -22,7 +23,12 @@ else if (box is null)
 else if (Model.InDate == false && quantity == 0)
 {
     @* C: this item expires before the day the box is delivered, so it cannot go in. *@
-    <p class="alert item-buy__late" role="alert">@string.Format(Text.BuyLate, VnDate.Day(item.ExpiryDate!.Value), VnDate.Day(Model.DeliveryDate!.Value))</p>
+    @* The shop wants the item to last the spare days after delivery too, so it can expire after the delivery day and still be too old. *@
+    var expiry = item.ExpiryDate!.Value;
+    var delivery = Model.DeliveryDate!.Value;
+    <p class="alert item-buy__late" role="alert">@(expiry < delivery
+        ? string.Format(Text.BuyLate, VnDate.Day(expiry), VnDate.Day(delivery))
+        : string.Format(Text.BuyLateMargin, VnDate.Day(expiry), VnDate.Day(delivery), BuilderLimits.ShelfMarginDays))</p>
     <a class="item-buy__change" href="@SiteLinks.BuilderFromItem(item.Slug)">@Text.BuyChangeDate</a>
 }
 else

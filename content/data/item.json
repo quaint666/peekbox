@@ -19,6 +19,7 @@
   "buy_in_date": "Món này còn hạn đến ngày giao.",
   "buy_add": "Thêm vào hộp quà",
   "buy_late": "Món này hết hạn ngày {0}, trước ngày giao {1} của hộp bạn. Bạn chọn ngày giao sớm hơn hoặc đổi món khác nhé.",
+  "buy_late_margin": "Món này hết hạn ngày {0}, sát ngày giao {1} của hộp bạn. Cần còn hạn thêm {2} ngày sau ngày giao. Bạn chọn ngày giao sớm hơn hoặc đổi món khác nhé.",
   "buy_change_date": "Đổi ngày giao",
   "sold_out": "Hết hàng. Món này tạm thời không đặt được.",
   "description_title": "Mô tả",
