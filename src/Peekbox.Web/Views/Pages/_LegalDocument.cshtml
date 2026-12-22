@@ -7,9 +7,10 @@
     {
         <p class="legal-text__updated">@line</p>
     }
-    @foreach (var part in Model.Document.Sections)
+    @for (var i = 0; i < Model.Document.Sections.Count; i++)
     {
-        <h3 class="legal-text__heading">@part.Heading</h3>
+        var part = Model.Document.Sections[i];
+        <h3 class="legal-text__heading" id="@Model.Id-@(i + 1)">@part.Heading</h3>
         @foreach (var paragraph in part.Paragraphs)
         {
             <p class="legal-text__body">@paragraph</p>

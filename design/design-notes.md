@@ -143,6 +143,10 @@ Built differently: the section headings and the steps' words are those of `conte
 
 ## Sold out
 Redesigned 2026-12-22 (round 2, "With replacements"). A centred 680 px column: what happened, "Hộp của bạn bây giờ" with the gone item struck through, "Món cùng nhóm vừa số tiền còn lại" (three tiles, two on a phone up to 420 px; at most two rows when several items are gone), one button to order what is left. No breadcrumb.
+## Legal and error pages
+Redesigned 2026-12-22 (round 2: "Contents only" for the legal page, "Plain, with ways out" for the errors). Legal: a visible title, a 260 px contents list that stays beside a 720 px text column, "Mục lục" that opens on a phone, an id on every section. Errors (400, 404, 429, 500): the code large, one heading, one line, "Về trang chủ", "Tạo hộp quà", the shop's help line; the 404 adds "Xem các dịp", the 500 its incident code. This replaces the note about the legal page's box of links and the card of state 05.
+
+Built differently: one column below 900 px (mockup 860); no occasion grid on the 404; the contents list stops under the header, not at 96 px.
 
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.

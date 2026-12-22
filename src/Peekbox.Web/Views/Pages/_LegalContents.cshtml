@@ -1,0 +1,15 @@
+@model IReadOnlyList<(Peekbox.Web.Content.LegalDocument Document, string Id)>
+@using Peekbox.Web.Content
+@using System.Text.RegularExpressions
+
+@* The contents of the legal page: each text and its sections. The list numbers them, so the number in a heading is left out. *@
+@foreach (var (document, id) in Model)
+{
+    <p><a href="#@id">@document.Title</a></p>
+    <ol>
+        @for (var i = 0; i < document.Sections.Count; i++)
+        {
+            <li><a href="#@id-@(i + 1)">@Regex.Replace(document.Sections[i].Heading, @"^\d+\.\s*", "")</a></li>
+        }
+    </ol>
+}

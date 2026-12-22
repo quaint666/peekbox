@@ -1,0 +1,23 @@
+@inject Peekbox.Web.Content.PagesContent Text
+@model Problem
+
+@* The body of an error page (400, 404, 429, 500), redesigned 2026-12-22 (mockup round 2, "Plain, with ways out"). It reads no
+   data, so it shows when the database is down. *@
+<section class="not-found" aria-labelledby="not-found-title">
+    <p class="not-found__code" aria-hidden="true">@Model.Code</p>
+    <h1 class="not-found__title" id="not-found-title">@Model.Title</h1>
+    <p class="not-found__lead">@Model.Text</p>
+    <div class="not-found__actions">
+        <a class="btn btn--primary" href="@SiteLinks.Home.Href">@Text.ErrorHome</a>
+        <a class="not-found__link" href="@SiteLinks.Builder.Href">@Text.ErrorBuild</a>
+        @if (Model.Occasions)
+        {
+            <a class="not-found__link" href="@SiteLinks.Occasions.Href">@Text.ErrorOccasions</a>
+        }
+    </div>
+    <p class="not-found__help"><partial name="_SupportLine" /></p>
+    @if (Model.Incident is { } incident)
+    {
+        <p class="not-found__help">@Text.Incident <code data-trace-id>@incident</code>. @Text.IncidentHint</p>
+    }
+</section>

@@ -150,10 +150,10 @@ public class RoutesTests(PeekboxFixture fixture)
             .UseSetting("ConnectionStrings:Default", "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2"));
 
         var response = await fixture.Client(broken).GetAsync("/items/tra-sen", TestContext.Current.CancellationToken);
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var html = System.Net.WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Contains("<h1 class=\"not-found__title\" id=\"error-title\">Có lỗi xảy ra</h1>", html);
+        Assert.Contains("<h1 class=\"not-found__title\" id=\"not-found-title\">Có lỗi ở phía chúng tôi</h1>", html);
         Assert.DoesNotContain("Npgsql", html);
     }
 }

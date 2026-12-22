@@ -22,7 +22,7 @@ public class ErrorPageTests(PeekboxFixture fixture)
         var request = new HttpRequestMessage(HttpMethod.Get, SiteLinks.BuilderPath);
         request.Headers.Add("Cookie", $"{HamperCookie.Name}={new string('A', 43)}");
         var response = await client.SendAsync(request);
-        return (response, await response.Content.ReadAsStringAsync());
+        return (response, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
     }
 
     [Fact]
@@ -33,7 +33,8 @@ public class ErrorPageTests(PeekboxFixture fixture)
         var (response, html) = await BreakAsync(fixture.Client(broken));
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Contains("Có lỗi xảy ra", html);
+        Assert.Contains("Có lỗi ở phía chúng tôi", html);
+        Assert.Single(Regex.Matches(html, "<h1[ >]"));
         Assert.Contains("Về trang chủ", html);
         Assert.Contains("</html>", html);   // the layout was made to the end, header and footer included
     }
@@ -47,7 +48,7 @@ public class ErrorPageTests(PeekboxFixture fixture)
 
         // The request id (Kestrel's looks like "0HNQERSTPR3HP:00000001"): the log line of the error carries the same RequestId
         // (Logging:Console:IncludeScopes, checked below).
-        Assert.Matches(@"Mã sự cố: <code data-trace-id>\S{6,}</code>", WebUtility.HtmlDecode(html));
+        Assert.Matches(@"Mã sự cố: <code data-trace-id>\S{6,}</code>\. Đọc mã này", WebUtility.HtmlDecode(html));
     }
 
     [Fact]

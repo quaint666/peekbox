@@ -1,22 +1,36 @@
 @model LegalContent
 @using Peekbox.Web.Content
+@inject PagesContent Text
 @{
     ViewData["FullWidth"] = true;   // the page sets its own width and spacing
     ViewData["Title"] = $"{Model.Terms.Title} và {Model.Privacy.Title}";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here("Điều khoản và bảo mật"));
+    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.Here(Text.LegalTitle));
+    var texts = new[] { (Model.Terms, SiteLinks.TermsAnchor), (Model.Privacy, SiteLinks.PrivacyAnchor) };
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/legal.css" asp-append-version="true">
 }
 
-@* Terms and privacy (F55; mockup 11): one page, two texts. The mockup's box of links to the two texts ("Trang này") is left out at
-   the owner's request (2026-11-21); the footer links ("Điều khoản", "Chính sách bảo mật") still jump to each text. The texts are in
-   content/legal/*.vi.md. *@
+@* Terms and privacy (F55), redesigned 2026-12-22 (mockup round 2): one page, two texts, with a contents list beside them (a
+   "Mục lục" that opens on a phone). The texts are in content/legal/*.vi.md. *@
 <div class="container legal">
-    <h1 class="visually-hidden">Điều khoản và bảo mật</h1>   @* the page's one h1: the two texts below are its h2 (the mockup draws no page title) *@
-    <div class="legal__texts">
-        <partial name="_LegalDocument" model="@((Model.Terms, SiteLinks.TermsAnchor))" />
-        <partial name="_LegalDocument" model="@((Model.Privacy, SiteLinks.PrivacyAnchor))" />
+    <h1 class="legal__title">@Text.LegalTitle</h1>
+    <div class="legal__body">
+        <nav class="legal-toc legal-toc--side" aria-label="@Text.LegalContents">
+            <partial name="_LegalContents" model="texts" />
+        </nav>
+        <div class="legal__texts">
+            <details class="legal-toc legal-toc--fold">
+                <summary>@Text.LegalContents</summary>
+                <nav aria-label="@Text.LegalContents">
+                    <partial name="_LegalContents" model="texts" />
+                </nav>
+            </details>
+            @foreach (var text in texts)
+            {
+                <partial name="_LegalDocument" model="@text" />
+            }
+        </div>
     </div>
 </div>
