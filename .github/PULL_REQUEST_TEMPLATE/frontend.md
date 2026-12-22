@@ -19,5 +19,4 @@
 - [ ] Works with the keyboard; no errors in the browser console
 - [ ] No passwords, keys or personal data
 
-## What I did NOT test
-<!-- Be honest. "Nothing" is almost never true. -->
+Checked: <!-- What you ran and saw, and what you did not check. Be honest: "nothing left" is almost never true. -->

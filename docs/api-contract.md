@@ -1,6 +1,8 @@
 # API contract
 
-**Status:** in use, brought up to date 2026-12-05. The site is server-rendered (see `docs/architecture.md`), so there is no HTTP contract between a front end and a backend: products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders and the admin are plain C# in controllers and services. This page keeps what is shared: the conventions and the request map (every address with its methods). The only machine-to-machine address is the ZaloPay callback; the scripts fetch the same HTML pages a browser would.
+Last edited: 2026-12-22
+
+**Status:** in use, brought up to date 2026-12-22. The site is server-rendered (see `docs/architecture.md`), so there is no HTTP contract between a front end and a backend: products, packaging, campaigns, settings, delivery days, wards, delivery fee, coupons, orders and the admin are plain C# in controllers and services. This page keeps what is shared: the conventions and the request map (every address with its methods). The only machine-to-machine address is the ZaloPay callback; the scripts fetch the same HTML pages a browser would.
 
 Where a row names a function, it is an F-number from `docs/functions.md`.
 

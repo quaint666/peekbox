@@ -1,5 +1,7 @@
 # Peekbox design notes
 
+Last edited: 2026-12-22
+
 Written 2026-11-11. This is the visual language the mockups use, and the rules the screens assume.
 
 ## Look
@@ -43,16 +45,16 @@ Be Vietnam Pro (400, 600, 700). It supports Vietnamese diacritics well. Body tex
 - Cards: 14 to 16 px radius, 1 px border, a soft shadow.
 - Buttons and inputs: at least 44 px tall (48 px for the main button).
 - A 3 px sage bar along the top of the header, and the Peekbox logo (an open box with an eye peeking out) beside the name. The name is set in Be Vietnam Pro Bold. Light sage `#9EC3A5` (the dark-mode link green) is used for the logo in dark mode.
-- The home page has a soft sage band behind the hero and a "Tết · 20/11 · 8/3" pill with the three seasonal colours. Below the hero the page uses only the page colour, with white cards on it (the three promises sit between two thin lines, not on a white band).
+- (Replaced on 2026-12-18: see `docs/decisions.md`) The home page has a soft sage band behind the hero and a "Tết · 20/11 · 8/3" pill with the three seasonal colours. Below the hero the page uses only the page colour, with white cards on it (the three promises sit between two thin lines, not on a white band).
 - No emoji. Icons are simple stroked line icons.
 
 ## Rules the screens assume
 1. **Budget first.** The customer sets a budget, then picks items. A budget bar shows what is left. The budget covers the goods and the packaging, not the delivery fee (decision 2026-12-20).
-2. **Safe expiry.** An item whose expiry is before the delivery date plus a margin (a setting, 7 days in the examples) cannot be ordered. The customer removes it or changes the delivery date. Where it shows: amber badge on a card, red banner and a disabled button on the review page, a check under the date field at checkout.
+2. **Safe expiry.** An item whose expiry is before the delivery date plus a margin (7 days, fixed in code) cannot be ordered. The customer removes it or changes the delivery date. Where it shows: the expiry day in red on a card, red banner and a disabled button on the review page, a check under the date field at checkout.
 3. **Guest checkout.** No customer accounts. Order status is on the order confirmation page.
 4. **Delivery only** for now. Payment by ZaloPay or cash on delivery.
 5. **Vietnamese only.** A light/dark button sits in every customer header, directly to the left of the cart. There is no language switch.
-6. **Admin** has 11 screens (login, orders, items and stock, campaigns, settings, delivery cutoffs, coupons, reviews, stats, users, account). On mobile the menu becomes a scrolling row of tabs and tables become cards.
+6. **Admin**: the mockups draw 11 screens, and the built admin has more (`docs/sitemap.md`) (login, orders, items and stock, campaigns, settings, delivery cutoffs, coupons, reviews, stats, users, account). On mobile the menu becomes a scrolling row of tabs and tables become cards.
 
 ## Breakpoints
 900 px is the one that changes the layout of a page (28 rules), 1100 px is where the header's links come out of the menu, and 600, 640, 720 and 1280 px are used by one component each (the occasion cards, the home page, the item page, the admin); 419 px and 379 px narrow the builder's rows. A CSS media query cannot read a variable, so the numbers are written where they are used; a new one needs a reason. The admin writes its 900 px edge as `max-width: 899.98px`, the same edge as `min-width: 900px` for fractional screen widths.
@@ -86,7 +88,7 @@ Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews a
 - **Admin:** search and a status filter on the items list.
 
 ## Header and footer on every page
-Every customer page and every state starts with the same header (logo, Trang chủ, Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng, light/dark button, cart) and ends with the same footer. The page you are on is bold and green in the header. A page shorter than the screen keeps the footer at the bottom of the screen. The only drawn exception is the phone share sheet, which shows the screen with the sheet open. On a phone the header links are in the menu (state 21) and the footer is the same footer, stacked.
+Every customer page and every state starts with the same header (logo, Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng, light/dark button, cart) and ends with the same footer. The page you are on is bold and green in the header. A page shorter than the screen keeps the footer at the bottom of the screen. The only drawn exception is the phone share sheet, which shows the screen with the sheet open. On a phone the header links are in the menu (state 21) and the footer is the same footer, stacked.
 
 ## Interaction states
 Every control has five looks: default, hover, keyboard focus, pressed, disabled. They are drawn once on the "Interaction states" board (light and dark, in `mockups/foundations/`) and are the same on every page.
@@ -102,9 +104,13 @@ Every control has five looks: default, hover, keyboard focus, pressed, disabled.
 - **Pressed** on a phone: the same pressed colour, no movement.
 
 ## Home: Cho từng dịp
+
+**Replaced on 2026-12-18:** the large Tết card is gone; the home page shows the season's hampers and then cards for the other occasions. What follows is the earlier design.
 The second highlight of the home page, after the hero. A large Tết card on the left (520 px high, photo with a gradient in the occasion colour) and two smaller cards (20/11 and 8/3) on the right, where the occasion colour fills the left side and the photo sits on the right; on a phone they stack, with Tết taller. Each card is one link with a white date chip ("Mùa Tết 2027", "Ngày Nhà giáo Việt Nam", "Ngày Phụ nữ"), the name, one sentence and a white button with an arrow. The text sits on the opaque part of the colour (measured on the Tết card: white text at 7 to 1 or better; the two other colours are darker). The photos are placeholders.
 
 ## Occasion pages and ready hampers
+
+**Replaced on 2026-12-21** (grid of cards, budget buttons and a packing slip; `docs/decisions.md`). What follows is the earlier design; the builder's "Hộp gợi ý" strip was removed on 2026-12-20.
 Drawn 2026-11-17 (`Occasion*.dc.html`; exports `customer/13-occasion-tet`, `14-occasion-20-11`, `15-occasion-8-3-and-20-10` and their dark copies). One source draws all three pages: `const occasion` at the top of its script is `tet`, `teachers` or `women`.
 - Hero in the occasion's deep colour with a glow (gold, lilac, rose) and a 4 px line in a second colour; breadcrumb, occasion chip, the last delivery date as `[NGÀY]`, "Tự tạo hộp từ đầu", links to the other two occasions.
 - Budget chips under the hero are plain links to the sections below. Labels from 1 million up are short ("1 triệu"); section headings and totals use the full amount.
@@ -117,6 +123,8 @@ Drawn 2026-11-17 (`Occasion*.dc.html`; exports `customer/13-occasion-tet`, `14-o
 Redrawn 2026-11-17 (Builder boards, stages 26 and 27, light and dark). On "Tất cả" with no search and the default sort, each category is a sideways row: the heading (name, "n món", "✓ n trong hộp"), "Xem tất cả", ← → (desktop; ← grey at the start), the cards (232 px desktop, 148 px phone), a dashed "Xem tất cả …" end tile, and a 4 px position bar with "1–3 / 8 món". Desktop rows fade out over the last 64 px. A card in the box: 2 px green border, a green "✓ Trong hộp" tag on the photo, the −/+ pill. The category chips were replaced the same day by the "Danh mục" control (see "Builder: the two pickers"). Phone: no brand or origin line on the cards, full-width buttons, the swipe hint (stage 26 only, as on a first visit). A chosen category, a search or another sort keeps the grid of the earlier boards (not redrawn).
 
 ## Builder: the two pickers
+
+**Replaced:** step 1 was redrawn on 2026-12-19, and on 2026-12-20 category tabs took the place of the "Danh mục" control. What follows is the earlier design.
 Drawn 2026-11-17 (Builder boards; a `view` value draws each moment; states 33 to 36). On desktop, step 1 is two lines: the budget field with "Chọn nhanh", the date field and "Lưu" on one line (labels above), then one full-width line with the notes (the amber "not saved" note, then the help text). "Chọn nhanh" (wallet icon, chevron) is a 48 px button on the budget field's line; its panel has the seven amounts in four columns (two on a phone), the field's amount highlighted, and "Ngân sách chỉ đổi khi bạn bấm Lưu." After a pick (state 36) the field shows the new amount and an amber note under it: "Chưa lưu: ngân sách đang dùng vẫn là 500.000đ. Bấm Lưu để dùng 800.000đ." "Danh mục" is labelled like "Tìm món" and "Sắp xếp" and drawn like the sort menu (48 px, 10 px corners, field border); its panel (600 px, three columns; two on a phone) has "Tất cả · 81 món" and a tile per category with its count and "✓ n" when items of it are in the box; the current one is outlined in green. Chosen (state 35): the control is green with "Socola" and a separate ✕ button, the count line reads "Socola: hiện 3 món.", and the list is the grid. Phone: search on its own line, then "Danh mục" and "Sắp xếp" side by side; panels open as a sheet with a handle and ✕ over a dimmed page.
 
 ## Item page

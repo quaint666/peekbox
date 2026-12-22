@@ -1,5 +1,7 @@
 # Anonymising an order by hand
 
+Last edited: 2026-12-22
+
 The privacy page (sections 5 and 7) promises that, on request, the personal data of an order is anonymised by hand: Peekbox answers within 2 working days and does it within 20 days of confirming who is asking. The order's number, items, amounts and dates stay, for the accounts. The site has no button for this; it is SQL the operator runs. Anonymising orders after 10 years is a different job and is not built (`docs/repo-review.md`).
 
 It cannot be undone, except by restoring a backup.
@@ -69,4 +71,4 @@ SQL
 - **Write down the order number and the date,** somewhere outside this database. A restore from an older backup brings the data back, and this has to be run again.
 
 ## Backups
-They are not edited; the data leaves them as they age out `[stated: the homelab repository's settings, read 2026-12-05]`: the database dumps on `dellapps` (the newest 28, seven days) and on the ASUS (seven days), and the nightly backups of the whole VM on the backup server (7 daily, 4 weekly, 3 monthly), so about three months in all.
+They are not edited; the data leaves them as they age out `[stated: the homelab repository's settings, read 2026-12-05]`: the database dumps on `dellapps` (the newest 28, seven days) on the backup machine that pulls them and its mirror at a second site (seven days), and the nightly backups of the whole VM on the backup server (7 daily, 4 weekly, 3 monthly), so about three months in all.

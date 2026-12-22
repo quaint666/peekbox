@@ -1,8 +1,10 @@
 # Front-end plan
 
+Last edited: 2026-12-22
+
 For the teammate who builds the pages, and for the people who review them. How the whole app fits together is in `docs/architecture.md`; read it once.
 
-**Status (2026-12-01):** milestones M0 to M6 are built (the shop in M0 to M5 and the waves after them, the admin in M6); M7, the report, is the lecturer's deliverable. This page is now the rules and the way of working; what each page does is in `docs/functions.md`, and what was decided and why is in `docs/decisions.md`.
+**Status (2026-12-22):** milestones M0 to M6 are built (the shop in M0 to M5 and the waves after them, the admin in M6); M7, the report, is the lecturer's deliverable. This page is now the rules and the way of working; what each page does is in `docs/functions.md`, and what was decided and why is in `docs/decisions.md`.
 
 ## 1. What we are building
 
@@ -20,7 +22,7 @@ The Peekbox website. It is one ASP.NET Core MVC app, and each page is a **Razor 
 Install these (you use Linux):
 
 1. **Git.**
-2. **The .NET 10 SDK and the ASP.NET Core runtime.** On Arch Linux: `sudo pacman -S dotnet-sdk-10.0 aspnet-runtime-10.0`. On Fedora: `sudo dnf install dotnet-sdk-10.0 aspnetcore-runtime-10.0`. (These are the package names in the official repositories; the exact set is confirmed when M0 is merged, so tell us if a build complains about something missing).
+2. **The .NET 10 SDK and the ASP.NET Core runtime.** On Arch Linux: `sudo pacman -S dotnet-sdk-10.0 aspnet-runtime-10.0`. On Fedora: `sudo dnf install dotnet-sdk-10.0 aspnetcore-runtime-10.0`. (These are the package names in the official repositories; tell us if a build complains about something missing.)
 3. **Node 22.22.2 or newer** (24.15 or newer on the 24 line; GitHub uses 26). It builds the TypeScript and runs the script tests.
 4. **PostgreSQL**. The deployed site and the tests on GitHub use version 19. Your distribution's default package may be older (on 2026-12-05 Arch and Fedora 45's `postgresql-server` were 18); the Docker command below gives 19 without installing it.
 
@@ -149,7 +151,7 @@ F02 (language switch) was dropped. F17 and F19 (search and sort) were built with
 | The site stops at start with "connection string 'Default' is missing", or the tests cannot connect | PostgreSQL is not running, or the user secret from section 2 was not set |
 | A style or script change does not show | Hard reload (Ctrl+Shift+R); make sure the TypeScript was rebuilt |
 
-This table grows once the project exists. Ask early: a 5-minute question is cheaper than a day in the wrong direction.
+Ask early: a 5-minute question is cheaper than a day in the wrong direction.
 
 ## 9. For the report
 

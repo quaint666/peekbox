@@ -1,5 +1,7 @@
 # Functions
 
+Last edited: 2026-12-22
+
 What each part of the site does. The IDs (F01 and so on) are reused in the sitemap, the use cases and the front-end plan.
 
 **Priority:** **M** must have, **S** should have, **C** could have.
@@ -8,10 +10,10 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | ID | Function | Where | Pri |
 |---|---|---|---|
 | **Whole site** | | | |
-| F01 | Header: logo, menu (Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng; "Dịp" jumps to the six occasion cards on the home page and opens a menu of the six occasion pages on hover), cart link with item count | all | M |
+| F01 | Header: logo, menu (Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng; "Dịp" jumps to the occasion cards on the home page and opens a menu of the six occasion pages on hover), cart link with item count | all | M |
 | F02 | Dropped (2026-11-11): the site is Vietnamese only, so there is no language switch. The number is kept so the other F-numbers do not change | all | – |
 | F03 | Light/dark button; follows the system by default; the choice is remembered | all | M |
-| F04 | Footer on every customer page and every state: brand line, Khám phá (Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng), Dịp (the six occasions), contact (the shop's phone, email and address from the `Shop` settings), and Điều khoản · Chính sách bảo mật in one small line at the bottom. The one exception is the phone share sheet, which shows only the screen | all | M |
+| F04 | Footer on every customer page and every state: brand line, Khám phá (Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng), Dịp (the six occasions), contact (the shop's phone, email and address from the `Shop` settings), and Điều khoản · Chính sách bảo mật in one small line at the bottom; round phone and Zalo buttons under the brand; and a last line saying this is a UEH student project, not a real shop. The one exception is the phone share sheet, which shows only the screen | all | M |
 | F05 | Season banner for one occasion, chosen in the admin's campaigns screen (`Banner__Occasion` is only the starting value), no dates | Home, Builder | S |
 | F06 | Floating contact button: Zalo, phone, email, support hours [placeholders] | all | S |
 | F07 | Back-to-top button after scrolling | all | C |
@@ -21,7 +23,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F10 | A part that is being reloaded and is slow is dimmed (no skeletons, decision 2026-11-22) | Builder, Cart, Checkout | C |
 | **Home** | | | |
 | F11 | Hero with the promise and a button to start a hamper | Home | M |
-| F12 | "How it works" steps and the six occasion cards | Home | M |
+| F12 | The current season's ready hampers, three commitments with pictures, and cards for the other five occasions | Home | M |
 | F13 | Banner "you have an unfinished hamper": continue or start over. Built on the home page only: the builder already is the unfinished hamper, and its box has its own "Xóa hộp" | Home | S |
 | **Builder** | | | |
 | F14 | Set the budget (typed, or the seven quick amounts, 300.000đ to 10.000.000đ) and the delivery date | Builder | M |
@@ -31,7 +33,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F18 | Category tabs; filters by price range, brand and origin with counts; checkbox "only items in date for the delivery date" (on by default) with a message saying how many are hidden; a grid shows 24 items, "Xem thêm" 24 more (decision 2026-12-20) | Builder | M |
 | F19 | Sort: default, price up, price down, expiry latest, name A to Z | Builder | S |
 | F20 | Add an item, change its quantity, remove it | Builder | M |
-| F21 | Budget bar: goods total and what is left. An item that would exceed what is left is disabled and its card says "Vượt ngân sách X". Delivery is not counted | Builder | M |
+| F21 | Budget bar: goods and packaging against the budget, and what is left. An item that would exceed what is left is disabled and its card says "Vượt ngân sách X". Delivery is not counted | Builder | M |
 | F22 | Shelf-life check: expiry must be later than the delivery date plus the margin (7 days, fixed in `BuilderLimits.ShelfMarginDays`). An item too early shows its expiry day in red and "Hết hạn trước ngày giao" | Builder | M |
 | F23 | Sold-out items disabled | Builder | M |
 | F24 | "Continue" to packaging | Builder | M |
@@ -75,7 +77,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F60 | Track-an-order page: order number and sender's phone; one message for any mismatch; rate-limited; a match redirects to the confirmation page | Track | M |
 | F61 | The confirmation email carries the link to the confirmation page (the email is optional at checkout; sent by Resend when `Email:Mode` is `send`, else logged) | Email | S |
 | **Content** | | | |
-| F52 | Blog list with category and cards | Blog | S |
+| F52 | Blog list: one row per post with its topic, first paragraph and reading time | Blog | S |
 | F53 | Blog post with related posts and a call to action | Blog post | S |
 | F54 | About and Commitments, including how the safe expiry rule works | About | M |
 | F55 | Terms and Privacy with a table of contents | Legal | M |

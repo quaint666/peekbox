@@ -1,10 +1,12 @@
 # Backup and restore
 
+Last edited: 2026-12-22
+
 What is kept, what a restore must bring back, and the two commands to take and restore a dump. Tags: `[verified]` = seen in real output on this machine, `[stated]` = read in the homelab repository (`~/ansible-homelab`, not seen live), `[seen 2026-12-05]` = in output from the hosts that the owner pasted, `[inferred]` = reasoned, not seen.
 
 ## What there is today
 - **Staging** (`dellstaging`, a VM on the Dell OptiPlex) has the nightly Proxmox backup of the whole VM `[stated]` and no database dump of its own `[seen 2026-12-05: no timer]`. The data is sample data, so a restore of staging is a rebuild.
-- **Production** (`dellapps`) is dumped every 6 hours `[seen 2026-12-05: `peekbox-backup.timer` and the files]` to `/mnt/data/backups/peekbox`, 28 kept `[stated]`; the ASUS pulls them `[seen 2026-12-05]` and keeps 7 days `[stated]`. There is no copy off the premises `[stated]`. The VM is also in the nightly Proxmox backup `[stated]`. The dumps are not encrypted and hold the buyers' personal data.
+- **Production** (`dellapps`) is dumped every 6 hours `[seen 2026-12-05: `peekbox-backup.timer` and the files]` to `/mnt/data/backups/peekbox`, 28 kept `[stated]`; a second machine pulls them every hour, keeps 7 days and mirrors them to a second site `[stated]`. The VM is also in the nightly Proxmox backup `[stated]`. The dumps are not encrypted and hold the buyers' personal data.
 
 ## What a restore must bring back
 Everything is in the one PostgreSQL database `[verified: the tables below, on a local copy]`:
