@@ -14,6 +14,9 @@ public sealed record BudgetPage
 
     public string DateText { get; init; } = "";
 
+    // The slug of the item page the visitor came from (a real item, checked), kept in the form as hidden fields; null otherwise.
+    public string? ReturnToItem { get; init; }
+
     public BudgetProblem BudgetProblem { get; init; }
 
     public DateProblem DateProblem { get; init; }

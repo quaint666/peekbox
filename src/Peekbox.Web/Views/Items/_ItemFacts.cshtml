@@ -1,0 +1,16 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.ItemContent Text
+@model ItemViewModel
+@* The five facts under the price, one list: the expiry, the weight, the origin, the brand and the allergens. The allergens are the
+   group's sample text (ItemDetails), as in the section "Thành phần và bảo quản". *@
+@{
+    var item = Model.Item;
+}
+<dl class="item-facts">
+    <div><dt>@Text.FactExpiry</dt><dd>@(item.ExpiryDate is { } expiry ? VnDate.Day(expiry) : VnDate.NoExpiry)</dd></div>
+    <div><dt>@Text.FactWeight</dt><dd>@item.WeightGrams g</dd></div>
+    <div><dt>@Text.FactOrigin</dt><dd>@item.Origin</dd></div>
+    <div><dt>@Text.FactBrand</dt><dd>@item.Brand</dd></div>
+    <div><dt>@Text.FactAllergens</dt><dd>@ItemDetails.For(item.CategoryId).Allergens</dd></div>
+</dl>
