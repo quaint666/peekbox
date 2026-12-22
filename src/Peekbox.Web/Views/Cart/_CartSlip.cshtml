@@ -1,0 +1,84 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Data
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CartContent Text
+@model CartViewModel
+@{
+    var box = Model.Box!;
+    var packaging = box.Packaging!;
+}
+@* F39: the totals. The delivery fee by ward is an estimate before checkout; every number comes from the server. *@
+<aside class="cart-summary" aria-labelledby="summary-title">
+    <div class="slip-shadow">
+        <div class="slip">
+            <h2 class="slip__title" id="summary-title">@Text.SlipTitle</h2>
+            <dl class="cart-sums">
+                <div><dt>@string.Format(Text.Count, box.Count)</dt><dd>@Vnd.Format(box.Quote.GoodsVnd)</dd></div>
+                <div><dt>@packaging.Name</dt><dd>@(box.Quote.PackagingVnd == 0 ? Text.Free : Vnd.Format(box.Quote.PackagingVnd))</dd></div>
+                @if (box.Coupon is { Works: true } applied)
+                {
+                    <div class="cart-sums__discount"><dt>@string.Format(Text.CouponLine, applied.Code, applied.Label.ToLowerInvariant())</dt><dd>−@Vnd.Format(applied.DiscountVnd)</dd></div>
+                }
+            </dl>
+            @if (box.Coupon is { } code)
+            {
+                <div class="cart-coupon" id="@Anchors.Coupon">
+                    <form class="cart-coupon__applied" method="post" action="@SiteLinks.CartCouponRemovePath" asp-antiforgery="true">
+                        @if (!code.Works)
+                        {
+                            <span class="cart-coupon__code">@code.Code</span>
+                        }
+                        <button type="submit" class="cart-link-text" aria-label="@string.Format(Text.CouponRemoveLabel, code.Code)">@Text.CouponRemove</button>
+                    </form>
+                    @if (code.Note is { } note)
+                    {
+                        <p class="field__error" role="alert">@note</p>
+                    }
+                </div>
+            }
+            @* Wave 5: the fee before checkout. A GET form, so it works without scripts (the button shows then); cart-fee.js sends it
+               on a change and swaps only the numbers, so the menu keeps its place. The checkout asks for the ward again. *@
+            <form class="cart-ward" id="cart-ward-form" method="get" action="@SiteLinks.CartPath">
+                <label class="field__label" for="cart-ward">@Text.WardLabel</label>
+                <select class="input" id="cart-ward" name="ward">
+                    <option value="" selected="@(Model.Ward is null)">@Text.WardNone</option>
+                    @foreach (var option in Model.Wards ?? [])
+                    {
+                        <option value="@option.Id" selected="@(option.Id == Model.Ward?.Id)">@option.Name</option>
+                    }
+                </select>
+                <noscript><button type="submit" class="btn btn--outline">@Text.WardButton</button></noscript>
+            </form>
+            <dl class="cart-sums cart-fee">
+                @if (Model.Ward is { } picked)
+                {
+                    <div><dt>@Text.Fee</dt><dd>@Vnd.Format(picked.FeeVnd)</dd></div>
+                }
+                else
+                {
+                    <div class="cart-sums__later"><dt>@Text.Fee</dt><dd>@Text.FeeLater</dd></div>
+                }
+            </dl>
+            @* F38: a code that does not work says why under the field, and the field is open then. *@
+            @if (box.Coupon is null)
+            {
+                <details class="cart-coupon" id="@Anchors.Coupon" open="@(Model.CouponError is not null)">
+                    <summary class="cart-link-text">@Text.CouponOpen</summary>
+                    <form class="cart-coupon__form" method="post" action="@SiteLinks.CartCouponPath" asp-antiforgery="true">
+                        <div class="cart-coupon__row">
+                            <input class="input" id="coupon-code" name="code" value="@Model.CouponTyped" maxlength="@Coupon.CodeMaxLength" placeholder="@Text.CouponPlaceholder" aria-label="@Text.CouponLabel" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-invalid="@(Model.CouponError is null ? null : "true")" aria-describedby="@(Model.CouponError is null ? null : "coupon-code-error")">
+                            <button type="submit" class="btn btn--outline cart-coupon__btn">@Text.CouponApply</button>
+                        </div>
+                        @if (Model.CouponError is { } error)
+                        {
+                            <p class="field__error" id="coupon-code-error" role="alert">@error</p>
+                        }
+                    </form>
+                </details>
+            }
+            <div class="cart-end">
+                <partial name="_CartTotal" model='(Model, "slip")' />
+            </div>
+        </div>
+    </div>
+</aside>

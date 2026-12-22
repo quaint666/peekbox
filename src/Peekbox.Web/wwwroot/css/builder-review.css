@@ -6,11 +6,7 @@
 .rv { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; }
 .rv-side { position: sticky; top: calc(var(--site-header-height) + 28px); font-variant-numeric: tabular-nums; }   /* 96 px under a 68 px header */
 
-.rv-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .rv-main { min-width: 0; }
-.rv-late { margin-bottom: 20px; padding: var(--space-3) 14px; }
-.rv-late__actions { display: flex; flex-wrap: wrap; column-gap: 20px; }
-.rv-late__actions .rv-link { color: inherit; }
 
 .rv-card { margin-bottom: 20px; border-radius: var(--radius-sm); box-shadow: none; }
 .rv-page h2.rv-card__title { font-size: var(--text-xl); line-height: 1.25; }

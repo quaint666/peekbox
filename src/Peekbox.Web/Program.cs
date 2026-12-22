@@ -44,6 +44,7 @@ builder.Services.AddSingleton(HomeContent.Load(HomeContent.FilePath));
 builder.Services.AddSingleton(BuilderContent.Load(BuilderContent.FilePath));
 builder.Services.AddSingleton(OccasionDatesContent.Load(OccasionDatesContent.FilePath));
 builder.Services.AddSingleton(OccasionsContent.Load(OccasionsContent.FilePath));
+builder.Services.AddSingleton(CartContent.Load(CartContent.FilePath));
 builder.Services.AddSingleton(PagesContent.Load(PagesContent.FilePath));
 builder.Services.AddSingleton(BlogPosts.Load(BlogPosts.FolderPath));
 builder.Services.AddSingleton(AboutContent.Load(AboutContent.FilePath));
