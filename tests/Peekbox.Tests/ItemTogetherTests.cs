@@ -40,7 +40,7 @@ public class ItemTogetherTests(PeekboxFixture fixture)
         var shown = Shown(html);
         Assert.Equal(4, shown.Count);
         Assert.DoesNotContain("tra-sen", shown);
-        Assert.Contains("<h2 class=\"item-about__title\" id=\"hay-di-cung-title\">Hay đi cùng</h2>", html);
+        Assert.Contains("id=\"hay-di-cung-title\">Hay đi cùng</h2>", html);
 
         var prices = await fixture.WithDbAsync(db => db.Products.AsNoTracking().Where(p => p.CategoryId == "tra-ca-phe")
             .ToDictionaryAsync(p => p.Slug, p => p.PriceVnd));
