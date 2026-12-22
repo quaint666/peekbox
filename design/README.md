@@ -2,6 +2,8 @@
 
 Written 2026-11-11. The screens are drawn for desktop (1440 px wide) and mobile (390 px wide).
 
+**These are the first designs.** In December 2026 the home, builder, item, cart, checkout, order, occasion, hamper, About, blog, legal, sold-out and error pages were redesigned from later mockups that are not in this folder. Where a picture here differs from the site, the site is right; `design-notes.md` and `docs/decisions.md` say what changed.
+
 ## The easiest way to look
 Open the images in `mockups/` (lossless WebP; any browser or GitHub shows them). They are exports of the design, cropped to the content.
 
@@ -28,7 +30,7 @@ The photos are in `src/Peekbox.Web/wwwroot/images/` and the written content (blo
 Anything in [BRACKETS] is a fact the team must fill in. Prices, stock, reviews and statistics are samples. The brands in the site's data are invented (the mockups still show "Thương hiệu A"). All photos are AI-generated placeholders.
 
 ## Things that are not obvious
-- **The `.dc.html` files in `source/` are not a website.** They are Claude Design canvas files: they use template tags that only that canvas understands, inline styles, and photos stored inside the canvas. Opened in a browser on their own they will not show the design, and they have no working buttons, cart, forms or data. Keep them as a backup. Build the real frontend from the images, `design-notes.md` and the rules in `docs/decisions.md`.
+- **The `.dc.html` files in `source/` are not a website.** They are Claude Design canvas files: they use template tags that only that canvas understands, inline styles, and photos stored inside the canvas. Opened in a browser on their own they will not show the design, and they have no working buttons, cart, forms or data. Keep them as a backup. The built pages started from these images and follow `design-notes.md` and `docs/decisions.md`.
 - **One builder source draws three images.** `Builder.dc.html` and its dark and phone copies have a `stage` value at the top of their script: "02" draws `customer/02-builder`, "26" draws `states/26-builder-items-unlocked` and "27" draws `states/27-builder-packaging-unlocked` (redrawn 2026-11-16 with the −/+ pill, the photo and name as links, and locked steps shown only as a note).
 - **Each screen shows one moment, not behaviour.** Hover and focus looks are drawn once, on the interaction states board in `foundations/`, not on each page. Animation, loading states beyond the skeleton, and tablet width are not drawn. Only 1440 px and 390 px wide.
 - **The site is Vietnamese only, so no screen has a language switch.** The 48 desktop and the 48 mobile customer and state screens that used to show a VI/EN button in the header were redrawn without it (2026-11-13), and the admin screens lost their English-name fields and the default-language setting. On every customer screen the light/dark button sits directly to the left of the cart.
