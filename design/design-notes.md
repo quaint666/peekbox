@@ -132,15 +132,19 @@ Redesigned 2026-12-22 (round 2, "Box and slip"). The cart is the visitor's one h
 
 ## Checkout
 Redesigned 2026-12-22 (round 2, "One page, cleaner"). One form in four groups split by a thin line (Người đặt, Người nhận, Thiệp và giá, Thanh toán), no cards; the delivery windows are three tiles; the slip "Đơn hàng của bạn" on the right, under the form below 900 px with the total and the button in a bar. A full window is a dashed, greyed tile with "Đã đầy".
+## Order pages
+Redesigned 2026-12-22 (round 2: order "Delivery first", payment failed "One main way", lookup "Short and centred"). Order page: a head by state (thanks, for an hour after ordering; then "Đơn hàng {number}"; a red cross for a failed payment or a cancelled order), the delivery day and address big on the tint, then the status steps and the items on the left, delivery details and money on the right. Payment failed: a red cross over a centred title, one card; no breadcrumb. From 1100 px its column is as wide as the header's menu and lines up with it (`--menu-column-width`, `--menu-column-start`); 900 to 1099 px it is 640 px. Lookup: 520 px, the title above the card.
+
+Built differently from these mockups: two columns and the one-column switch at 899 px (mockup 860); the failed state's head has a red cross and three lines, and its red box has one link and no buttons; the help lines are the shared support line; the coupon, tracking code, price-hiding and invoice rows and the awaiting-ZaloPay box are not drawn but stay; "Về trang chủ" is gone (the header has it).
 
 ## Sold out
 Redesigned 2026-12-22 (round 2, "With replacements"). A centred 680 px column: what happened, "Hộp của bạn bây giờ" with the gone item struck through, "Món cùng nhóm vừa số tiền còn lại" (three tiles, two on a phone up to 420 px; at most two rows when several items are gone), one button to order what is left. No breadcrumb.
 
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
-- **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.
+- **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email. (Replaced on 2026-12-22: see "Order pages".)
 - **Confirmation sums** have an "Đóng gói" row: the mockup's 0đ kraft box let Tiền hàng + Phí giao hàng equal the total, a 40.000đ box does not. The footnote is "Giá và phí giao hàng là giá mẫu." (the order number is real now).
-- **Cancelled order, dark:** the banner's edge is the existing `--color-danger-border` (#A32A1E), not the mockup's #7A3B33, to keep one dark red.
+- **Cancelled order, dark:** the banner's edge is the existing `--color-danger-border` (#A32A1E), not the mockup's #7A3B33, to keep one dark red. (Replaced on 2026-12-22: see "Order pages".)
 - **Header:** the seven links (with "Dịp") sit in a row from 1100 px wide (measured 2026-11-21 in Chromium: at 1100 px the links end 32 px before the theme button, no sideways scroll); below that they are in the menu, as on a phone. Only 1440 and 390 are drawn.
 
 ## Admin account

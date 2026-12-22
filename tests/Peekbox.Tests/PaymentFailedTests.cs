@@ -73,7 +73,9 @@ public class PaymentFailedTests(PeekboxFixture fixture)
 
             var html = await visitor.PageAsync(location);
             Assert.Contains("Thanh toán chưa thành công</h1>", html);
-            Assert.Contains($"Đơn hàng <strong>{order.Number}</strong> và hộp quà của bạn vẫn được giữ, chưa có khoản nào bị tính.", html);
+            Assert.Contains($"Đơn {order.Number} và hộp quà của bạn vẫn được giữ. Bạn chưa bị trừ tiền.", html);
+            Assert.Contains($"href=\"{OrderPath(location)}\">Xem đơn hàng</a>", html);
+            Assert.DoesNotContain("class=\"breadcrumb", html);
             Assert.Contains($"action=\"{location}/retry\"", html);
             Assert.Contains($"action=\"{location}/cash\"", html);
             Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "name=\"__RequestVerificationToken\"").Count);
@@ -83,6 +85,11 @@ public class PaymentFailedTests(PeekboxFixture fixture)
             var orderPage = await visitor.PageAsync(OrderPath(location));
             Assert.Contains("Thanh toán: <strong>Thanh toán ZaloPay chưa thành công</strong>", orderPage);
             Assert.Contains($"<a href=\"{location}\">Thử lại hoặc chọn thanh toán khi nhận hàng</a>", orderPage);
+            Assert.Contains("Thanh toán chưa thành công</h1>", orderPage);
+            Assert.Contains("Đơn hàng đã được ghi nhận và hộp quà vẫn được giữ. Bạn chưa bị trừ tiền.", orderPage);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(orderPage, "Mã đơn hàng "));
+            Assert.DoesNotContain("/payment/retry", orderPage);   // the two choices are only on the payment page
+            Assert.DoesNotContain("/payment/cash", orderPage);
         }
         finally
         {
