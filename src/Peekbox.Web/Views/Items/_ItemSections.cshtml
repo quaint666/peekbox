@@ -1,0 +1,41 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.ItemContent Text
+@model ItemViewModel
+@* The four sections of the item page, one after another (decision 2026-12-21: sections, not tabs): Mô tả, Thành phần và bảo quản,
+   Giao hàng và đổi trả, Đánh giá. Each has an address (Anchors.Item*). *@
+@{
+    var item = Model.Item;
+    var detail = ItemDetails.For(item.CategoryId);
+}
+<section class="item-sec" id="@Anchors.ItemDescription" aria-labelledby="mo-ta-title">
+    <h2 class="item-sec__title" id="mo-ta-title">@Text.DescriptionTitle</h2>
+    <p class="item-sec__text">@item.Description</p>
+</section>
+
+<section class="item-sec" id="@Anchors.ItemSafety" aria-labelledby="thanh-phan-title">
+    <h2 class="item-sec__title" id="thanh-phan-title">@Text.SafetyTitle</h2>
+    @* F29: placeholders (Services/ItemDetails.cs): one text for the group of items, and the page says so. *@
+    <dl class="item-details">
+        @if (detail.Ingredients is { } ingredients)
+        {
+            <div><dt>@Text.SafetyIngredients</dt><dd>@ingredients</dd></div>
+        }
+        <div><dt>@Text.SafetyAllergens</dt><dd>@detail.Allergens</dd></div>
+        <div><dt>@Text.SafetyStorage</dt><dd>@detail.Storage</dd></div>
+        <div><dt>@Text.SafetyUpdated</dt><dd>@VnDate.Day(ItemDetails.ReviewedOn)</dd></div>
+    </dl>
+    <p class="item-sec__note meta">@Text.SafetyNote</p>
+</section>
+
+<section class="item-sec" id="@Anchors.ItemDelivery" aria-labelledby="giao-hang-title">
+    <h2 class="item-sec__title" id="giao-hang-title">@Text.DeliveryTitle</h2>
+    <dl class="item-details">
+        <div><dt>@Text.DeliveryShipping</dt><dd>@string.Format(Text.DeliveryShippingText, string.Join("; ", DeliveryWindows.All.Select(DeliveryWindows.Label)))</dd></div>
+        <div><dt>@Text.DeliveryFee</dt><dd>@string.Format(Text.DeliveryFeeText, string.Join(", ", new[] { 1, 2, 3 }.Select(r => Vnd.Format(DeliveryFees.ForRing(r))))) <a href="@SiteLinks.Cart.Href">@Text.DeliveryFeeLink</a> @Text.DeliveryFeeEnd</dd></div>
+        <div><dt>@Text.DeliveryExpiry</dt><dd>@Text.DeliveryExpiryText</dd></div>
+        <div><dt>@Text.DeliveryReturns</dt><dd>@Text.DeliveryReturnsText <a href="@SiteLinks.Terms.Href">@Text.DeliveryReturnsLink</a>.</dd></div>
+    </dl>
+</section>
+
+<partial name="_Reviews" model="Model.Reviews" view-data="ViewData" />

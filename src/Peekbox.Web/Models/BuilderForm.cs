@@ -7,4 +7,9 @@ public sealed class BuilderForm
     public string? Budget { get; set; }
 
     public string? DeliveryDate { get; set; }
+
+    // Hidden fields: the item page that sent the visitor here (from=item, on={slug}); the save returns there.
+    public string? From { get; set; }
+
+    public string? On { get; set; }
 }

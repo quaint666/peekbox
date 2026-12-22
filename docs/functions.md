@@ -37,18 +37,18 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F24 | "Continue" to packaging | Builder | M |
 | F25 | The hamper in progress is saved on the server and found again by a cookie | Builder | M |
 | **Item page** | | | |
-| F26 | Photo, name, brand, price, facts table (category, brand, weight, origin, expiry; no production date, see decisions 2026-11-16) | Item | M |
-| F27 | In-date notice for the chosen delivery date | Item | M |
-| F28 | Add to hamper, with the budget bar | Item | M |
+| F26 | Photo, name, brand, price, one list of five facts (expiry, weight, origin, brand, allergens; no production date, see decisions 2026-11-16) | Item | M |
+| F27 | In-date check for the chosen delivery date, said in the action block: "Món này còn hạn đến ngày giao", or a red line with both days and "Đổi ngày giao" | Item | M |
+| F28 | Action block: add to hamper with the budget bar; with no box, a link to step 1 that returns to the item | Item | M |
 | F29 | Description; ingredients, allergens, storage and "last reviewed" date [placeholders] | Item | S |
 | F30 | Reviews: a customer with a delivered order that holds the item can write one (order number and sender's phone); it shows after the shop approves it. No invented reviews | Item | C |
 | F31 | Share: copy link, system share sheet (no Facebook link, H 2026-12-01) | Item | S |
 | F32 | "Recently viewed" strip | Item | C |
 | F62 | Gallery: a main photo and up to 4 thumbnails; a tap or click shows that photo (on a phone, swipe). **Not built:** it waits for real photos (one photo per item today) | Item | S |
 | F63 | Rating summary under the name (average and count, a link to the reviews) and, in the reviews box, the average with a bar for each star count | Item | S |
-| F64 | Quantity stepper beside "Thêm vào hộp"; the card says what is left of the budget after adding; on a phone the add bar stays at the bottom of the screen | Item | M |
+| F64 | Quantity stepper beside "Thêm vào hộp quà"; the card says what is left of the budget after adding; on a phone the add bar stays at the bottom of the screen | Item | M |
 | F65 | "Hay đi cùng món này": up to 4 other items with an add button; items that would exceed the budget or expire before the delivery date are disabled as in the builder | Item | C |
-| F66 | Tabs for Mô tả, Thông tin chi tiết, Giao hàng và đổi trả. Ingredients, allergens and storage are NOT in a tab: they stay visible, and an allergen line sits next to the price | Item | S |
+| F66 | Four sections one after another instead of tabs: Mô tả, Thành phần và bảo quản, Giao hàng và đổi trả, Đánh giá (each has an address). The allergens are a row of the facts under the price and a row of "Thành phần và bảo quản" | Item | S |
 | **Packaging and review** | | | |
 | F33 | Packaging choice: kraft box 0đ, hard box with bow +40.000đ, rattan basket +70.000đ [sample fees]; chosen on step 2 and changed on the review page by pressing a picture | Review | M |
 | F34 | List of the items in the hamper on the review page: change the amount, or remove an item after it asks | Review | M |

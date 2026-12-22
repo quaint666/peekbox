@@ -1,62 +1,40 @@
-/* ITEM PAGE: /items/{slug} only (mockup 03, redrawn 2026-11-16). The add control, the budget sums and the bar's
-   meter come from builder.css, which the page also loads. Sizes in px without a token are from the mockup. */
-.item-page { display: flex; flex-direction: column; gap: 20px; }
+/* ITEM PAGE: /items/{slug} only (round 2 mockup, option A, built 2026-12-21: sections one after another, no tabs). The add control,
+   the budget sums and the bar's meter come from builder.css, which the page also loads. Switch between phone and desktop at
+   899/900 px, as on every page. Sizes in px without a token are from the mockup (item.mjs). */
+.item-page { display: flex; flex-direction: column; gap: var(--space-5); }
 
-
-.item-main { display: flex; flex-direction: column; gap: var(--space-5); }
-.item-photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-lg); background: var(--color-border-soft); }
+.item-main { display: flex; flex-direction: column; gap: 20px; }   /* mockup: gap 20 on a phone */
+.item-photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-border-soft); }
 
 .item-info { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-.item-info__head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.item-chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    text-decoration: none;
-}
-.item-title { margin: 0; font-size: var(--text-2xl); line-height: 1.25; }
-.item-brand { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.item-info__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.item-tag { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--color-muted); }
+.item-title { margin: 0; font-size: var(--text-2xl); line-height: 1.25; overflow-wrap: anywhere; }
+.item-brand { margin: 0; font-size: var(--text-sm); color: var(--color-muted); overflow-wrap: anywhere; }
 /* F63: the rating under the brand, a link to the reviews. */
 .item-rating { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
 .item-rating__link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text); }
 .item-rating__link--none { color: var(--color-muted); }
 .item-rating__star { color: var(--color-warn-text); }
-/* F66: the allergen line beside the price. */
-.item-allergen { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
-.item-allergen .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
-.item-price { display: flex; align-items: baseline; gap: var(--space-3); margin: 0; }
-.item-price__value { font-size: var(--title-page); font-weight: 700; }  /* 26px */
+.item-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; }
+.item-price__value { font-size: var(--text-2xl); font-weight: 700; line-height: 1.2; }   /* 28px on a phone, 32px (title-xl) on desktop */
 .item-price__tax { font-size: var(--text-xs); color: var(--color-muted); }
 
-.item-facts { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; }
-.item-facts li {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 36px;
-    padding: 0 var(--space-3);
-    border-radius: 999px;
-    background: var(--color-tint);
-    color: var(--color-on-tint);
-    font-size: var(--text-xs);
-    font-weight: 600;
-}
-.item-facts .icon { width: 16px; height: 16px; }
+/* The facts and the details of the sections are the same kind of list: a muted label and its value, a thin line between rows. */
+.item-facts, .item-details { margin: 0; }
+.item-facts div, .item-details div { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--color-border-soft); font-size: var(--text-sm); }
+.item-facts dt, .item-details dt { flex: 0 0 100%; font-weight: 600; color: var(--color-muted); }
+.item-facts dd, .item-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.item-facts div:first-child { border-top: 0; padding-top: 0; }
 
-.item-note { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; padding: 14px; border-radius: 12px; background: var(--color-tint); color: var(--color-on-tint); font-size: var(--text-xs); line-height: 1.6; }
-.item-note .icon { flex: none; width: 22px; height: 22px; }
-.item-note--warn { background: var(--color-warn-bg); color: var(--color-warn-text); }
-.item-note--muted { background: var(--color-border-soft); color: var(--color-text); }
-
-/* The budget and the add control. On a phone the bar at the bottom holds them, so the card is hidden there. */
+/* The action block. A wide screen has it here, beside the photo; the bar at the bottom of the screen has it too (a phone: only there). */
 .item-buy { display: none; }
+.item-buy__note { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.item-buy__go { align-self: flex-start; width: 100%; max-width: 420px; min-height: 48px; }
+.item-buy__late { margin: 0; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); line-height: 1.5; }
+.item-buy__change { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: 600; color: var(--color-primary-text); }
 .item-buy__sums { gap: var(--space-2); }
-.item-buy__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.item-buy__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 420px; }
 .item-buy__foot .qty-add-form { flex: 1; }
 .item-buy__foot .qty-add { width: 100%; min-height: 52px; font-size: var(--text-plus); }  /* 17px */
 .item-buy__foot .qty-add:disabled { font-size: var(--text-sm); }
@@ -64,37 +42,12 @@
 .item-buy__foot .qty__count { min-width: 40px; font-size: var(--text-plus); }
 .item-buy__in { display: flex; flex-direction: column; align-items: flex-end; margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
 .item-buy__in strong { font-size: var(--text-md); color: var(--color-text); }
-.item-buy__locked { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
-.item-buy__go { min-height: 48px; }
 
-.item-promises { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 4px 0 0; }
-.item-promises li { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--text-xs); line-height: 1.5; color: var(--color-muted); }
-.item-promises .icon { flex: none; width: 22px; height: 22px; color: var(--color-primary-text); }
-.item-promises strong { display: block; font-size: var(--text-sm); color: var(--color-text); }
-
-.item-about { display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-md); }
-.item-about__title { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
-.item-about__text { margin: 0 0 var(--space-4); font-size: var(--text-sm); line-height: 1.7; color: var(--color-muted); }
-.item-about__note { margin: var(--space-3) 0 0; }
-/* F66: the tabs. The radio buttons are the state (no script): the checked one shows its panel. Every panel shows in print. */
-.item-tabs__bar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
-.item-tabs__tab { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-@media (hover: hover) { .item-tabs__tab:hover { background: var(--color-tint); } }
-.item-tabs__tab:has(:checked) { border-color: var(--color-primary); background: var(--color-tint); color: var(--color-on-tint); }
-.item-tabs__tab:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.item-tabs__radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.item-tabs__panel { display: none; }
-.item-tabs:has([value="mo-ta"]:checked) [data-panel="mo-ta"],
-.item-tabs:has([value="chi-tiet"]:checked) [data-panel="chi-tiet"],
-.item-tabs:has([value="giao-hang"]:checked) [data-panel="giao-hang"] { display: block; }
-@media print {
-    .item-tabs__bar { display: none; }
-    .item-tabs__panel { display: block; }
-}
-.item-details { margin: 0; }
-.item-details div { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--color-border-soft); font-size: var(--text-sm); }
-.item-details dt { flex: 0 0 100%; font-weight: 600; color: var(--color-muted); }
-.item-details dd { margin: 0; }
+/* The four sections, one after another: a title and the text, at most 860 px wide (a width for reading, not a breakpoint). */
+.item-sec { max-width: 860px; margin-top: var(--space-3); }
+.item-sec__title { margin: 0 0 var(--space-3); font-size: var(--text-xl); }   /* 20px on a phone, 24px (title-md) on desktop */
+.item-sec__text { margin: 0; font-size: var(--text-sm); line-height: 1.7; }
+.item-sec__note { margin: var(--space-3) 0 0; }
 
 /* Phone: the bar that stays at the bottom of the screen, as on /builder. */
 .item-bar {
@@ -115,37 +68,40 @@
 .item-bar .box-sums__row { gap: var(--space-1); }
 .item-bar .box-sums__bar { order: 3; flex-basis: 100%; }
 .item-bar .budget-meter, .item-bar .budget-meter::-webkit-meter-bar { height: 8px; }
+.item-bar .item-buy__go, .item-bar .item-buy__foot { max-width: none; }
 
 @media (min-width: 900px) {
     .item-page { gap: var(--space-6); }
-    .item-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-    .item-photo { border-radius: 18px; }
-    .item-info { gap: 18px; }
+    .item-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }   /* mockup: gap 56 */
+    .item-info { gap: var(--space-4); }
     .item-title { font-size: var(--text-3xl); }
     .item-brand { font-size: var(--text-md); }
-    .item-price__value { font-size: var(--title-lg); }  /* 30px */
-    .item-note { padding: 14px var(--space-4); font-size: var(--text-sm); }
-    .item-buy { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
-    /* The bar stays on a wide screen too (H, 2026-12-01): the card beside the photo scrolls away while the visitor reads the tabs. One row. */
+    .item-price { margin-top: var(--space-1); }
+    .item-price__value { font-size: var(--title-xl); }
+    .item-facts div:first-child { border-top: 1px solid var(--color-border-soft); padding-top: var(--space-3); }
+    .item-buy { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
+    /* The bar stays on a wide screen too (decision 2026-12-01, H; kept 2026-12-22): the block beside the photo scrolls away while the visitor reads the sections. One row. */
     .item-bar { flex-direction: row; align-items: center; gap: var(--space-6); margin-inline: 0; padding: var(--space-3) var(--space-5); border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
     .item-bar .item-buy__sums { flex: 1; min-width: 0; }
     .item-bar .item-buy__foot { flex: 0 0 320px; }
-    .item-bar .item-buy__locked { flex: 1; margin: 0; }
-    .item-about { padding: var(--space-5); border-radius: var(--radius-lg); }
-    .item-about__title { font-size: var(--text-xl); }
-    .item-about__text, .item-details div { font-size: var(--text-md); }
-        .item-details dt { flex-basis: 200px; }
+    .item-bar .item-buy__note, .item-bar .item-buy__late { flex: 1; min-width: 0; }
+    .item-bar .item-buy__go { flex: 0 0 320px; width: auto; }
+    .item-sec { margin-top: var(--space-4); }
+    .item-sec__title { font-size: var(--title-md); }
+    .item-sec__text, .item-facts div, .item-details div { font-size: var(--text-md); }
+    /* A label column and a value column, so a long value wraps beside its label instead of under it. */
+    .item-facts div, .item-details div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 var(--space-4); }
+    .item-facts div { grid-template-columns: 140px minmax(0, 1fr); }
 }
 
 /* F31: share. Three small pill buttons in a row; they wrap on a narrow screen. */
 .item-share[hidden] { display: none; }
-.item-share { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.item-share__label { margin-right: var(--space-1); font-size: var(--text-sm); color: var(--color-muted); }
-.item-share__btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-primary-text); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+.item-share { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.item-share__btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-size: var(--text-base); font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .item-share__btn[hidden] { display: none; }
-.item-share__btn .icon { width: 16px; height: 16px; }
+.item-share__btn .icon { width: 18px; height: 18px; }
 .item-share__btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-@media (hover: hover) { .item-share__btn:hover { border-color: var(--color-primary); } }
+@media (hover: hover) { .item-share__btn:hover { text-decoration: underline; } }
 
 /* F32: "Đã xem gần đây". A row of small cards that scrolls sideways on a narrow screen (the list is made by recent.ts). */
 .recent { padding: var(--space-4); }
@@ -160,10 +116,14 @@
 @media (hover: hover) { .recent__link:hover .recent__name { text-decoration: underline; } }
 
 /* F30 (wave 4b): the reviews box. The list is plain text; the stars are characters, with the number written out for a screen reader. */
-.reviews { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-lg); }
-.reviews__title { margin: 0; font-size: var(--text-xl); }
-.reviews__sub { margin: var(--space-3) 0 0; font-size: var(--text-lg); }
+.reviews { display: flex; flex-direction: column; gap: var(--space-3); }
+.reviews .item-sec__title { margin: 0; }
 .reviews__empty, .reviews__note { margin: 0; }
+/* "Viết đánh giá": a button that opens the form; it goes away while the form is open (the mockup's .rv2). */
+.reviews__write { display: flex; flex-direction: column; gap: var(--space-3); }
+.reviews__open { align-self: flex-start; display: inline-flex; list-style: none; cursor: pointer; }
+.reviews__open::-webkit-details-marker { display: none; }
+.reviews__write[open] > .reviews__open { display: none; }
 .reviews__summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: center; max-width: 520px; margin: var(--space-3) 0; }
 .reviews__big { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin: 0; }
 .reviews__avg { font-size: var(--title-lg); line-height: 1; }   /* the big number of the summary */
@@ -185,8 +145,13 @@
 .reviews__star label { cursor: pointer; }
 .reviews__form .btn { align-self: flex-start; min-height: 48px; }
 
-/* "Hay đi cùng": the builder's cards in the builder's own grid (.item-grid, builder.css). */
+/* "Hay đi cùng": the builder's cards (builder.css) in a grid of this page: one column on a phone, as many as fit from 900px. */
+.item-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) {
+    .item-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-5); }
+}
 .item-together { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-md); }
+.item-together .item-sec__title { margin: 0; }
 @media (min-width: 720px) {
     .item-together { padding: var(--space-5); border-radius: var(--radius-lg); }
 }

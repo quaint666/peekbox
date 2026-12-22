@@ -47,7 +47,7 @@ public class ItemsController(BuilderLimits limits, HamperService hampers, ItemCa
         {
             case ReviewSubmit.Created:
                 TempData["reviewNotice"] = "Cảm ơn bạn. Đánh giá sẽ hiện trên trang sau khi cửa hàng duyệt.";
-                return LocalRedirect(SiteLinks.Item(slug) + "#danh-gia");
+                return LocalRedirect(SiteLinks.Item(slug) + Anchors.Link(Anchors.ItemReviews));
             case ReviewSubmit.Already:
                 return await PageAsync(item, form, ["Đơn hàng này đã có đánh giá cho món này rồi."], false, null, cancellationToken);
             case ReviewSubmit.NotFound:

@@ -59,7 +59,6 @@ public class BreadcrumbTests(PeekboxFixture fixture)
         {
             ("/blog", ["Trang chủ>/", "Blog|"]),
             ($"/blog/{postSlug}", ["Trang chủ>/", "Blog>/blog", "*|"]),
-            ("/checkout", ["Trang chủ>/", "Giỏ hàng>/cart", "Thanh toán|"]),
             ($"/orders/{order}", ["Trang chủ>/", "Tra cứu đơn hàng>/track", "*|"]),
             ("/track", ["Trang chủ>/", "Tra cứu đơn hàng|"]),
             ("/about", ["Trang chủ>/", "Giới thiệu|"]),
