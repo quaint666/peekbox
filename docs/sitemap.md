@@ -13,7 +13,7 @@ Peekbox
 │   ├── Món (item detail) .................... /items/{slug}
 │   └── Xem lại hộp quà (step 3) ............. /builder/review
 │       └── Giỏ hàng ......................... /cart
-│           └── Thanh toán ................... /checkout
+│           └── Đặt hàng ..................... /checkout
 │               ├── Món vừa hết hàng ......... /checkout/soldout
 │               └── Xác nhận đơn hàng ........ /orders/{token}
 │                   ├── Lịch giao (tệp .ics) . /orders/{token}/delivery.ics
@@ -60,7 +60,7 @@ Every customer page but the home page, the builder's three steps (`/builder`, in
 |---|---|
 | `/blog` | Trang chủ › Blog |
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
-| `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
+| `/checkout/soldout` and the demo notice (not the checkout form: decision 2026-12-20) | Trang chủ › Giỏ hàng › Thanh toán |
 | `/orders/{token}`, `/orders/{token}/payment` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |

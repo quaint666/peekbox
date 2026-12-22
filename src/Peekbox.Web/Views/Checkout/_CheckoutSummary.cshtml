@@ -1,40 +1,45 @@
 @using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.CheckoutContent Text
 @model CheckoutViewModel
-@* "Đơn hàng của bạn" (F47, mockup 06). checkout.ts swaps this whole block when a ward is picked, so it has an id. *@
+@* "Đơn hàng của bạn" (F47). checkout.ts swaps this whole block when a ward is picked, so it has an id. *@
 @{
     var box = Model.Box;
 }
-<aside class="card checkout-summary" id="checkout-summary" aria-labelledby="summary-title">
-    <div class="checkout-summary__head">
-        <h2 class="checkout-summary__title" id="summary-title">Đơn hàng của bạn</h2>
-        <a class="checkout-summary__edit" href="@SiteLinks.Cart.Href" aria-label="Sửa giỏ hàng">Sửa</a>
+<aside class="checkout-summary" id="checkout-summary" aria-labelledby="summary-title">
+    <div class="slip-shadow">
+        <div class="slip">
+            <div class="checkout-summary__head">
+                <h2 class="slip__title" id="summary-title">@Text.SlipTitle</h2>
+                <a class="checkout-link" href="@SiteLinks.Cart.Href" aria-label="@Text.SlipEditLabel">@Text.SlipEdit</a>
+            </div>
+            <p class="meta">@string.Format(Text.SlipDelivery, box.StartedFrom ?? Text.SlipBox, VnDate.DayWithWeekday(box.DeliveryDate!.Value))</p>
+            <ul class="checkout-lines">
+                @foreach (var line in box.Lines)
+                {
+                    <li><span>@line.Name@(line.Quantity > 1 ? $" × {line.Quantity}" : "")</span><span>@Vnd.Format(line.LineVnd)</span></li>
+                }
+            </ul>
+            <dl class="checkout-sums" aria-live="polite">
+                @if (box.Coupon is { Works: true } coupon)
+                {
+                    <div class="checkout-sums__discount"><dt>@string.Format(Text.CouponLine, coupon.Code, coupon.Label.ToLowerInvariant())</dt><dd>−@Vnd.Format(coupon.DiscountVnd)</dd></div>
+                }
+                <div><dt>@box.Packaging!.Name</dt><dd>@(box.Quote.PackagingVnd == 0 ? Text.Free : Vnd.Format(box.Quote.PackagingVnd))</dd></div>
+                @if (Model.DeliveryFeeVnd is { } fee)
+                {
+                    <div><dt>@Text.Fee</dt><dd>@Vnd.Format(fee)</dd></div>
+                }
+                else
+                {
+                    <div class="checkout-sums__later"><dt>@Text.Fee</dt><dd>@Text.FeeLater</dd></div>
+                }
+            </dl>
+            <div class="checkout-summary__end">
+                <partial name="_CheckoutTotal" model="Model" />
+            </div>
+            <p class="meta checkout-tax">@string.Format(Text.TaxNote, Vnd.Format(box.BudgetVnd))</p>
+            <partial name="_CheckoutSubmit" model="Model" />
+            <p class="meta checkout-agree">@Text.Agree <a href="@SiteLinks.Terms.Href">@SiteLinks.Terms.Label</a> @Text.And <a href="@SiteLinks.Privacy.Href">@SiteLinks.Privacy.Label</a>. @Text.Sample</p>
+        </div>
     </div>
-    <ul class="checkout-lines">
-        @foreach (var line in box.Lines)
-        {
-            <li><span>@line.Name@(line.Quantity > 1 ? $" × {line.Quantity}" : "") <span class="checkout-lines__meta">· @line.WeightGrams g</span></span><span>@Vnd.Format(line.LineVnd)</span></li>
-        }
-    </ul>
-    <dl class="checkout-sums" aria-live="polite">
-        <div><dt>Tiền hàng</dt><dd>@Vnd.Format(box.Quote.GoodsVnd)</dd></div>
-        @if (box.Coupon is { Works: true } coupon)
-        {
-            <div class="checkout-sums__discount"><dt>Mã @coupon.Code (@coupon.Label.ToLowerInvariant())</dt><dd>−@Vnd.Format(coupon.DiscountVnd)</dd></div>
-        }
-        <div><dt>Đóng gói (@box.Packaging!.Name)</dt><dd>@Vnd.Format(box.Quote.PackagingVnd)</dd></div>
-        @if (Model.DeliveryFeeVnd is { } fee)
-        {
-            <div><dt>Phí giao hàng</dt><dd>@Vnd.Format(fee)</dd></div>
-        }
-        else
-        {
-            <div class="checkout-sums__later"><dt>Phí giao hàng</dt><dd>Chọn phường để tính</dd></div>
-        }
-    </dl>
-    <div class="checkout-summary__end">
-        <partial name="_CheckoutTotal" model="Model" />
-        <p class="checkout-note">Ngân sách @Vnd.Format(box.BudgetVnd) gồm cả tiền gói quà, không tính phí giao hàng.</p>
-        <button type="submit" form="checkout-form" class="btn btn--primary checkout-submit" data-label-zalopay="Đặt hàng và thanh toán ZaloPay" data-label-cod="Đặt hàng">Đặt hàng</button>
-    </div>
-    <p class="checkout-note">Khi đặt hàng, bạn đồng ý với <a href="@SiteLinks.Terms.Href">@SiteLinks.Terms.Label</a> và <a href="@SiteLinks.Privacy.Href">@SiteLinks.Privacy.Label</a>. Giá và phí giao hàng là giá mẫu.</p>
 </aside>

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { load, tick } from './support.js';
 
-const page = (fee: string): string => `<div id="checkout-summary">${fee}</div><div id="checkout-bar"><span class="checkout-total">${fee}</span></div>`;
+const page = (fee: string): string => `<p id="ward-fee">${fee}</p><div id="checkout-summary">${fee}</div><div id="checkout-bar"><span class="checkout-total">${fee}</span></div>`;
 const html = `
   <select id="ward"><option value="">-</option><option value="1">Một</option><option value="2">Hai</option></select>
   <input type="radio" name="payment" id="payment-cod" value="cod"><input type="radio" name="payment" id="payment-zalopay" value="zalopay" checked>
@@ -78,6 +78,7 @@ describe('checkout.ts', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('?ward=2');
     expect(document.querySelector('#checkout-summary')?.textContent).toBe('new');
     expect(document.querySelector('#checkout-bar .checkout-total')?.textContent).toBe('new');
+    expect(document.querySelector('#ward-fee')?.textContent).toBe('new');   // the line under the menu
   });
 
   it('a slow answer for an earlier choice never overwrites the answer for the later one', async () => {
