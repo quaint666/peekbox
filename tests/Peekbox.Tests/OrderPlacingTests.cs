@@ -196,7 +196,7 @@ public class OrderPlacingTests(PeekboxFixture fixture)
 
             Assert.Equal(PlaceOutcome.SoldOut, result.Outcome);
             Assert.Null(result.OrderToken);
-            Assert.Equal([new SoldOutLine("Bánh pía mini", 2, 0)], result.SoldOut);
+            Assert.Equal([new SoldOutLine("Bánh pía mini", 2, 0, "banh-pia", 240_000)], result.SoldOut);
             Assert.Equal(0, await OrdersOfAsync(second));
             var after = await StockAsync();
             Assert.Equal(stock["tra-sen"], after["tra-sen"]);   // rolled back, though it came first in id order or not
@@ -208,7 +208,7 @@ public class OrderPlacingTests(PeekboxFixture fixture)
             await SetStockAsync("banh-pia", 1);
             var fourth = await HamperAsync(Delivery, null, ("banh-pia", 3));
             var lowered = await PlaceAsync(fourth, Request(ward));
-            Assert.Equal([new SoldOutLine("Bánh pía mini", 3, 1)], lowered.SoldOut);
+            Assert.Equal([new SoldOutLine("Bánh pía mini", 3, 1, "banh-pia", 360_000)], lowered.SoldOut);
             var kept = await fixture.WithDbAsync(db => db.HamperItems.Where(l => l.Hamper!.Token == fourth).Select(l => l.Quantity).SingleAsync());
             Assert.Equal(1, kept);
             Assert.Equal(PlaceOutcome.Placed, (await PlaceAsync(third, Request(ward))).Outcome);

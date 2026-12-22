@@ -1,66 +1,105 @@
 @using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CheckoutContent Text
 @model SoldOutViewModel
 @{
-    ViewData["Title"] = "Thanh toán";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Cart), Crumbs.Here("Thanh toán"));
     var gone = Model.Lines.Where(l => l.Left == 0).ToList();
     var fewer = Model.Lines.Where(l => l.Left > 0).ToList();
     var box = Model.Box;
+    var title = Model.Lines.Count == 1 && gone.Count == 1 ? Text.SoTitleOne : Text.SoTitleMany;
+    var offers = Model.Offers.Where(row => row.Items.Count > 0).ToList();
+    // "Xem tất cả món" opens step 2 on the first gone item's category.
+    var all = Model.Offers.Count > 0
+        ? ItemListQuery.Sent(Model.Offers[0].CategoryId, null, null, true, false, null, null, null, null).Href(Anchors.Link(Anchors.Items))
+        : SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items);
+    ViewData["Title"] = title;
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/soldout.css" asp-append-version="true">
 }
 
-@* F50 (state 07): an item ran short between the cart and "Đặt hàng". Nothing was charged and no stock was taken; the
-   hamper now holds what is left. Shown once, after the redirect from the checkout. *@
-<div class="checkout">
-    <h1 class="checkout__title">Thanh toán</h1>
-
-    <section class="card checkout-stock" aria-labelledby="stock-title">
-        <div class="checkout-stock__note" role="alert">
-            <h2 class="checkout-stock__title" id="stock-title">@(Model.Lines.Count == 1 && gone.Count == 1 ? "Một món vừa hết hàng" : "Có món vừa hết hoặc không còn đủ")</h2>
-            <p class="checkout-stock__text">
-                @if (gone.Count > 0)
-                {
-                    @(string.Join(", ", gone.Select(l => l.Name)))<text> vừa có người khác đặt hết. Chúng tôi đã bỏ @(gone.Count == 1 ? "món này" : "các món này") khỏi hộp của bạn. </text>
-                }
-                @foreach (var line in fewer)
-                {
-                    @line.Name<text> chỉ còn @line.Left, hộp của bạn đã giảm từ @line.Wanted xuống @line.Left. </text>
-                }
-                Chưa có khoản nào bị tính.
-            </p>
-        </div>
-
-        @if (box is not null)
+@* F50 (state 07), redesigned 2026-12-22 (mockup round 2, "With replacements"): an item ran short between the cart and the
+   order button. Nothing was charged and no stock was taken; the hamper now holds what is left, and items of the same group
+   that still fit are offered. *@
+<div class="soldout">
+    <h1 class="soldout__title">@title</h1>
+    <p class="soldout__lead" role="alert">
+        @if (gone.Count > 0)
         {
-            <ul class="checkout-stock__lines">
-                @foreach (var line in box.Lines)
-                {
-                    <li><span><span class="checkout-stock__name">@line.Name@(line.Quantity > 1 ? $" × {line.Quantity}" : "")</span><span class="checkout-stock__meta">@line.Brand · @line.WeightGrams g</span></span><strong>@Vnd.Format(line.LineVnd)</strong></li>
-                }
-                @foreach (var line in gone)
-                {
-                    <li class="checkout-stock__gone"><span><span class="checkout-stock__name">@line.Name</span></span><span class="badge badge--muted">Hết hàng</span></li>
-                }
-            </ul>
-            <dl class="checkout-sums">
-                <div><dt>Tiền hàng (@box.Count món)</dt><dd>@Vnd.Format(box.Quote.GoodsVnd)</dd></div>
-                <div class="checkout-sums__left"><dt>Ngân sách @Vnd.Format(box.BudgetVnd), @(box.Quote.OverBudget ? "vượt" : "còn lại")</dt><dd>@Vnd.Format(box.LeftOrOverVnd)</dd></div>
-            </dl>
+            @string.Format(Text.SoGone, string.Join(", ", gone.Select(l => l.Name)))<text> </text>
+        }
+        @foreach (var line in fewer)
+        {
+            @string.Format(Text.SoFewer, line.Name, line.Left, line.Wanted)<text> </text>
+        }
+        @Text.SoNotCharged
+    </p>
+
+    <section class="card soldout-card" aria-labelledby="soldout-box">
+        <h2 class="soldout-card__title" id="soldout-box">@Text.SoBox</h2>
+        @if (box is null)
+        {
+            <p class="soldout-empty">@Text.SoEmpty</p>
         }
         else
         {
-            <p class="checkout-stock__empty">Hộp của bạn không còn món nào.</p>
-        }
-
-        <div class="checkout-stock__actions">
-            <a class="btn btn--primary" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Items))">Chọn món thay thế</a>
-            @if (box is not null)
+            <ul class="soldout-lines">
+                @foreach (var line in box.Lines)
+                {
+                    <li><span>@line.Name@(line.Quantity > 1 ? $" × {line.Quantity}" : "")<span class="meta">@string.Format(Text.SoFacts, line.Brand, line.WeightGrams)</span></span><span class="soldout-price">@Vnd.Format(line.LineVnd)</span></li>
+                }
+                @foreach (var line in gone)
+                {
+                    <li class="soldout-lines__gone"><span><s>@line.Name</s><span class="meta">@Text.SoRemoved</span></span><s class="soldout-price">@Vnd.Format(line.LineVnd)</s></li>
+                }
+            </ul>
+            <p class="soldout-goods"><span>@string.Format(Text.SoGoods, box.Count)</span><span class="soldout-price">@Vnd.Format(box.Quote.GoodsVnd)</span></p>
+            @if (box.Quote.OverBudget)
             {
-                <a class="btn btn--outline" href="@SiteLinks.CheckoutPath">Tiếp tục thanh toán với @box.Count món</a>
+                <p class="meta">@string.Format(Text.SoOver, Vnd.Format(box.BudgetVnd)) <strong class="soldout-amount">@Vnd.Format(box.LeftOrOverVnd)</strong>.</p>
             }
-        </div>
+            else
+            {
+                <p class="meta">@string.Format(Text.SoLeftStart, Vnd.Format(box.BudgetVnd)) <strong class="soldout-amount">@Vnd.Format(box.LeftOrOverVnd)</strong> @Text.SoLeftEnd</p>
+            }
+        }
     </section>
+
+    @if (offers.Count > 0)
+    {
+        <section class="card soldout-card" aria-labelledby="soldout-offers">
+            <h2 class="soldout-card__title" id="soldout-offers">@Text.SoOffers</h2>
+            @foreach (var row in offers)
+            {
+                <ul class="soldout-offers">
+                    @foreach (var item in row.Items)
+                    {
+                        <li>
+                            <img src="@item.ImagePath" alt="" width="508" height="508" loading="lazy">
+                            <span>@item.Name</span>
+                            <span class="meta">@string.Format(Text.SoWeight, item.WeightGrams), @VnDate.Expiry(item.ExpiryDate)</span>
+                            <strong class="soldout-price">@Vnd.Format(item.PriceVnd)</strong>
+                            <form method="post" action="@SiteLinks.Quantity(ReturnTo.SoldOut)" asp-antiforgery="true">
+                                <input type="hidden" name="slug" value="@item.Slug">
+                                <button type="submit" class="btn btn--outline soldout-add" name="quantity" value="1" aria-label="@string.Format(Text.SoAddLabel, item.Name)">@Text.SoAdd</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            <p class="soldout-all"><a class="soldout-link" href="@all">@Text.SoAll</a></p>
+        </section>
+    }
+
+    <div class="soldout-actions">
+        @if (box is not null)
+        {
+            <a class="btn btn--primary" href="@SiteLinks.CheckoutPath">@string.Format(Text.SoOrder, box.Count)</a>
+        }
+        @if (offers.Count == 0)
+        {
+            <a class="btn btn--outline" href="@all">@Text.SoAll</a>
+        }
+    </div>
 </div>

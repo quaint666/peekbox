@@ -24,8 +24,9 @@ public enum PlaceOutcome
     SoldOut,         // an item no longer has enough stock; the hamper was lowered to what is left (SoldOut lists them)
 }
 
-// An item that ran short while the visitor was checking out (F50, state 07). Left is what the hamper now holds.
-public sealed record SoldOutLine(string Name, int Wanted, int Left);
+// An item that ran short while the visitor was checking out (F50, state 07). Left is what the hamper now holds; LineVnd is what
+// the line came to before, for the struck-through row of an item that is gone.
+public sealed record SoldOutLine(string Name, int Wanted, int Left, string Slug, long LineVnd);
 
 public sealed record PlaceResult(PlaceOutcome Outcome, string? OrderToken = null, IReadOnlyList<SoldOutLine>? SoldOut = null, bool PaymentFailed = false);
 
@@ -284,7 +285,7 @@ public sealed class OrderService(PeekboxDbContext db, HamperService hampers, Bui
             var left = await db.Products.Where(p => p.Slug == line.Slug).Select(p => p.Stock).SingleAsync(cancellationToken);
             var keep = Math.Min(left, line.Quantity);
             await hampers.SetQuantityAsync(fresh, line.Slug, keep, cancellationToken);
-            result.Add(new SoldOutLine(line.Name, line.Quantity, keep));
+            result.Add(new SoldOutLine(line.Name, line.Quantity, keep, line.Slug, line.LineVnd));
         }
 
         return result;

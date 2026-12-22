@@ -14,4 +14,4 @@ public sealed record CheckoutViewModel(
 }
 
 // The items that ran short while the visitor was placing the order (F50, state 07), and the box as it is now.
-public sealed record SoldOutViewModel(IReadOnlyList<SoldOutLine> Lines, Box? Box);
+public sealed record SoldOutViewModel(IReadOnlyList<SoldOutLine> Lines, Box? Box, IReadOnlyList<ReplacementRow> Offers);
