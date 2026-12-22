@@ -199,7 +199,7 @@ public class CheckoutTests(PeekboxFixture fixture)
             Assert.Equal(stock["tra-sen"] - 2, (await StockAsync())["tra-sen"]);
 
             // The hamper is an order now: the cart is empty and checkout sends a GET back to it.
-            Assert.Contains("Giỏ hàng đang trống", await visitor.PageAsync("/cart"));
+            Assert.Contains("Giỏ hàng chưa có hộp quà nào", await visitor.PageAsync("/cart"));
             Assert.Equal("/cart", (await visitor.GetAsync("/checkout")).Headers.Location?.OriginalString);
         }
         finally

@@ -55,7 +55,7 @@ What each part of the site does. The IDs (F01 and so on) are reused in the sitem
 | F35 | Block when an item is expired for the date: a warning that names the items, with "Bỏ món hết hạn" (all of them at once) and "Đổi ngày giao"; the cart button is off until then | Review | M |
 | F36 | Summary: goods, packaging, total (tax included), budget left; add to cart | Review | M |
 | **Cart** | | | |
-| F37 | Show the hamper; edit or clear it | Cart | M |
+| F37 | Show the hamper (read-only lines); "Sửa hộp" opens the review page; "Xóa hộp" asks first | Cart | M |
 | F38 | Coupon code, with errors (expired, not valid) | Cart | S |
 | F39 | Totals: goods, packaging, delivery fee "calculated next", subtotal | Cart | M |
 | F40 | Empty-cart state | Cart | S |

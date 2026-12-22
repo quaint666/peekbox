@@ -54,13 +54,12 @@ For search engines (not pages): `/robots.txt` allows everything and names the si
 
 ## Breadcrumbs
 
-Every customer page but the home page, the builder's three steps (`/builder`, in the header: decision 2026-12-19; `/builder/chon-mon` and `/builder/review`, which have the step strip: decisions 2026-12-20 and 2026-12-21) and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
+Every customer page but the home page, the builder's three steps (`/builder`, in the header: decision 2026-12-19; `/builder/chon-mon` and `/builder/review`, which have the step strip: decisions 2026-12-20 and 2026-12-21) the cart (decision 2026-12-20) and the error pages shows one trail under the header (`Crumbs.Trail` in the view; the last step is the page itself).
 
 | Page | Trail |
 |---|---|
 | `/blog` | Trang chủ › Blog |
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
-| `/cart` | Trang chủ › Giỏ hàng |
 | `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
 | `/orders/{token}` (not the payment-failed page: decision 2026-12-20) | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
