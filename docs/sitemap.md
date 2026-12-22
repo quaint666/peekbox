@@ -1,5 +1,7 @@
 # Sitemap
 
+Last edited: 2026-12-22
+
 The addresses of the pages built so far are in `src/Peekbox.Web/Navigation/SiteLinks.cs`, and `RoutesTests` lists every one; every page below is built. `{slug}` and `{token}` mean one page that serves many items, posts or orders.
 
 ```
@@ -46,7 +48,7 @@ Peekbox
 
 For search engines (not pages): `/robots.txt` allows everything and names the sitemap; `/sitemap.xml` lists the home page, the builder, About, Legal, the blog and its posts, each occasion, ready hamper and item (not the cart, checkout, orders, track, admin or the health check).
 
-**Menus.** Header: Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng, plus cart and theme. "Dịp" has no page of its own: it goes to `/#cho-tung-dip` (the six cards on the home page), and a menu under it opens on hover or keyboard focus with the six occasion pages (on a phone they are listed under it). On a phone the same links open as a column under the header from the menu button (mockup state 21). Footer: Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng, the six occasions, and Điều khoản · Chính sách bảo mật in one small line at the bottom. The terms and the privacy link jump to a text on `/legal` (`/legal#dieu-khoan`, `/legal#bao-mat`). "Cam kết" is not a menu item or a footer link: the commitments are a part of the About page (`/about#cam-ket`, linked from the home page's "Xem cam kết" button). The header shows its links in a row from 1100 px wide; below that they are in the menu. In the admin, the sidebar ends with an account chip with the logout button; on a phone it is an initials button that opens a small menu (mockup state 23).
+**Menus.** Header: Trang chủ, Tạo hộp quà, Dịp, Giới thiệu, Blog, Tra cứu đơn hàng, plus cart and theme. "Dịp" has no page of its own: it goes to `/#cho-tung-dip` (the cards on the home page: five, as the current season has its own row above), and a menu under it opens on hover or keyboard focus with the six occasion pages (on a phone they are listed under it). On a phone the same links open as a column under the header from the menu button (mockup state 21). Footer: Tạo hộp quà, Giới thiệu, Blog, Tra cứu đơn hàng, the six occasions, and Điều khoản · Chính sách bảo mật in one small line at the bottom. The terms and the privacy link jump to a text on `/legal` (`/legal#dieu-khoan`, `/legal#bao-mat`). "Cam kết" is not a menu item or a footer link: the commitments are a part of the About page (`/about#cam-ket`, linked from the home page's "Xem cam kết" button). The header shows its links in a row from 1100 px wide; below that they are in the menu. In the admin, the sidebar ends with an account chip with the logout button; on a phone it is an initials button that opens a small menu (mockup state 23).
 
 **Occasion path.** Home (occasion card) → Occasion page → (a hamper's page) → "Chọn hộp này" → Builder, then the main path. Step 2 of the builder links to the season's occasion page ("Xem hộp quà có sẵn").
 
@@ -61,8 +63,6 @@ Every customer page but the home page, the builder's three steps (`/builder`, in
 | `/blog` | Trang chủ › Blog |
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
 | The demo notice (not the checkout form: decision 2026-12-20; not `/checkout/soldout`: decision 2026-12-22) | Trang chủ › Giỏ hàng › Thanh toán |
-| `/orders/{token}`, `/orders/{token}/payment` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
-| `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
 | `/orders/{token}` (not the payment-failed page: decision 2026-12-20) | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |
