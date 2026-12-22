@@ -470,8 +470,8 @@ public class CheckoutTests(PeekboxFixture fixture)
             var order = await fixture.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => "/orders/" + o.Token == location));
             Assert.Equal(("Chúc mừng\nsinh nhật!", true), (order.CardMessage, order.HidePrices));
             var html = await visitor.PageAsync(location!);
-            Assert.Contains("<dt>Lời nhắn trên thiệp:</dt> <dd class=\"order-card-message\">Chúc mừng\nsinh nhật!</dd>", html);
-            Assert.Contains("<dt>Gói quà:</dt> <dd>Ẩn giá bên trong hộp quà</dd>", html);
+            Assert.Contains("<dt>Lời nhắn trên thiệp</dt> <dd class=\"order-card-message\">Chúc mừng\nsinh nhật!</dd>", html);
+            Assert.Contains("<dt>Gói quà</dt> <dd>Ẩn giá bên trong hộp quà</dd>", html);
         }
         finally
         {

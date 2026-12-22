@@ -46,14 +46,16 @@ public class OrderPageTests(PeekboxFixture fixture)
             Assert.Contains($"<title>Đơn hàng {OrderNumber.Format(number)} · Peekbox</title>", html);
             Assert.Contains("<meta name=\"robots\" content=\"noindex\">", html);
             Assert.Contains("Cảm ơn bạn, đơn hàng đã được ghi nhận</h1>", html);
-            Assert.Contains($"Mã đơn hàng: <strong>{OrderNumber.Format(number)}</strong>. Hãy lưu đường dẫn của trang này để xem lại đơn hàng.", html);
-            Assert.Contains("Bạn cũng có thể dùng mục <a href=\"/track\">Tra cứu đơn hàng</a> với mã đơn hàng và số điện thoại người đặt.", html);
+            Assert.Contains($"Mã đơn hàng <strong>{OrderNumber.Format(number)}</strong>. Lưu trang này để xem lại đơn, hoặc <a href=\"/track\">tra cứu</a> bằng mã đơn và số điện thoại người đặt.", html);
+            Assert.Contains("data-share-copy hidden", html);
+            Assert.Contains($"<p class=\"order-big__when\">Giao {VnDate.Day(Delivery)}, chiều 13:00 – 17:00</p> <p>Đến Trần Thị B, 12 đường mẫu, {ward.Name}</p>", html);
             Assert.DoesNotContain("đã gửi email", html);   // no email is sent yet (F61)
 
             var steps = Steps(html);
-            Assert.Contains("<li class=\"order-steps__step order-steps__step--done\" aria-current=\"step\"><span class=\"order-steps__bar\"></span><span class=\"order-steps__label\">Mới</span></li>", steps);
-            Assert.Contains("<li class=\"order-steps__step\"><span class=\"order-steps__bar\"></span><span class=\"order-steps__label\">Đã giao</span></li>", steps);
-            Assert.Single(Regex.Matches(steps, "order-steps__step--done"));
+            Assert.Contains("<li class=\"order-steps__step order-steps__step--on\" aria-current=\"step\"><span class=\"order-steps__dot\" aria-hidden=\"true\">1</span><span class=\"order-steps__label\">Mới</span></li>", steps);
+            Assert.Contains("<li class=\"order-steps__step\"><span class=\"order-steps__dot\" aria-hidden=\"true\">4</span><span class=\"order-steps__label\">Đã giao</span></li>", steps);
+            Assert.DoesNotContain("order-steps__step--done", steps);
+            Assert.Contains("Cửa hàng sẽ chuẩn bị hộp trước ngày giao.", html);
             Assert.Contains("Thanh toán: <strong>Đã thanh toán qua ZaloPay (mô phỏng)</strong>", html);
 
             Assert.Contains("<span class=\"order-line__name\">Trà sen</span> <span class=\"order-line__meta meta\">Trà Hiên Xưa · 100 g · Xuất xứ Hà Nội · HSD 12/2027</span>", html);
@@ -61,15 +63,15 @@ public class OrderPageTests(PeekboxFixture fixture)
             Assert.Contains("src=\"/images/products/tra-sen.webp\"", html);
             Assert.Contains("<li class=\"order-line order-line--packaging\"><span>Hộp cứng có nơ</span><strong>40.000đ</strong></li>", html);
 
-            Assert.Contains("<div><dt>Người nhận:</dt> <dd>Trần Thị B, 0900 111 111</dd></div>", html);
-            Assert.Contains($"<div><dt>Địa chỉ:</dt> <dd>12 đường mẫu, {ward.Name}</dd></div>", html);
-            Assert.Contains($"<div><dt>Ngày giao:</dt> <dd>{VnDate.Day(Delivery)}, chiều 13:00 – 17:00 · <a class=\"order-calendar\" href=\"/orders/{token}/delivery.ics\" download>Thêm vào lịch</a></dd></div>", html);
+            Assert.Contains("<div><dt>Người nhận</dt> <dd>Trần Thị B, 0900 111 111</dd></div>", html);
+            Assert.Contains($"<div><dt>Địa chỉ</dt> <dd>12 đường mẫu, {ward.Name}</dd></div>", html);
+            Assert.Contains($"<div> <dt>Ngày giao</dt> <dd>{VnDate.Day(Delivery)}, chiều 13:00 – 17:00<a class=\"order-calendar\" href=\"/orders/{token}/delivery.ics\" download>", html);
             Assert.Contains("<div><dt>Tiền hàng</dt><dd>360.000đ</dd></div>", html);
             Assert.Contains("<div><dt>Đóng gói</dt><dd>40.000đ</dd></div>", html);
             Assert.Contains("<div><dt>Phí giao hàng</dt><dd>25.000đ</dd></div>", html);
             Assert.Contains("<div class=\"order-sums__total\"><dt>Tổng cộng</dt><dd>425.000đ</dd></div>", html);
             Assert.Contains("<a class=\"btn btn--primary\" href=\"/builder\">Tạo hộp quà khác</a>", html);
-            Assert.Contains("<a class=\"btn btn--outline\" href=\"/\">Về trang chủ</a>", html);
+            Assert.Contains("Giá và phí giao hàng là giá mẫu.", html);
             Assert.DoesNotContain("ten@example.com", html);   // the page shows nothing it does not need
             Assert.DoesNotContain("0900 000 000", html);
         }
@@ -104,6 +106,28 @@ public class OrderPageTests(PeekboxFixture fixture)
     }
 
     [Fact]
+    public async Task An_hour_after_ordering_the_page_is_headed_by_the_order_number_and_shows_no_code_line()
+    {
+        var (token, _, stock) = await PlaceAsync(1, PaymentMethod.CashOnDelivery);
+        try
+        {
+            await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-61))));
+            var number = OrderNumber.Format(await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).Select(o => o.Id).SingleAsync()));
+
+            var html = await PageAsync(token);
+
+            Assert.Contains($"<h1 class=\"order-head__title\" id=\"order-title\">Đơn hàng {number}</h1>", html);
+            Assert.DoesNotContain("Cảm ơn bạn", html);
+            Assert.DoesNotContain("Mã đơn hàng", html);
+            Assert.DoesNotContain("data-share-copy", html);
+        }
+        finally
+        {
+            await TestOrders.RestoreStockAsync(fixture, stock);
+        }
+    }
+
+    [Fact]
     public async Task The_steps_reached_are_filled_and_the_current_one_is_marked()
     {
         var (token, _, stock) = await PlaceAsync(1, PaymentMethod.CashOnDelivery);
@@ -114,8 +138,8 @@ public class OrderPageTests(PeekboxFixture fixture)
             var html = await PageAsync(token);
 
             var steps = Steps(html);
-            Assert.Equal(3, Regex.Matches(steps, "order-steps__step--done").Count);
-            Assert.Contains("<li class=\"order-steps__step order-steps__step--done\" aria-current=\"step\"><span class=\"order-steps__bar\"></span><span class=\"order-steps__label\">Đang giao</span></li>", steps);
+            Assert.Equal(2, Regex.Matches(steps, "order-steps__step--done").Count);
+            Assert.Contains("<li class=\"order-steps__step order-steps__step--on\" aria-current=\"step\"><span class=\"order-steps__dot\" aria-hidden=\"true\">3</span><span class=\"order-steps__label\">Đang giao</span></li>", steps);
             Assert.Single(Regex.Matches(steps, "aria-current"));
             Assert.Contains("Thanh toán: <strong>Trả tiền mặt khi nhận hàng, chưa thu tiền</strong>", html);
         }
@@ -136,7 +160,7 @@ public class OrderPageTests(PeekboxFixture fixture)
             var html = await PageAsync(token);
 
             Assert.Contains("Đơn hàng này đã bị huỷ</h1>", html);
-            Assert.Contains("<section class=\"alert order-banner\" aria-labelledby=\"order-title\">", html);
+            Assert.DoesNotContain("order-big", html);
             Assert.Contains("Đơn hàng sẽ không được giao. Cần giúp?", html);
             Assert.Contains("<p class=\"alert order-status__cancelled\">Đã huỷ</p>", html);
             Assert.DoesNotContain("order-steps", html);

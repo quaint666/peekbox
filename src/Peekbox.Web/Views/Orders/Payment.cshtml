@@ -1,48 +1,51 @@
 @using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.OrdersContent Text
 @model OrderPageModel
 @{
     var order = Model.Order;
-    ViewData["Title"] = "Thanh toán chưa thành công";
-    ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Track), Crumbs.Here($"Đơn hàng {order.Number}"));
-    var stillFailed = ViewData["StillFailed"] is true;
+    ViewData["Title"] = Text.FailedTitle;
+    ViewData["FullWidth"] = true;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true">
 }
 
-@* F49 (state): the ZaloPay payment did not go through. The order and its box are kept and nothing was charged. Two ways
-   on: try again, or pay the courier in cash. In Payment:Mode StandIn this page is reached by the test switch
-   (Payment:SimulateFailure); in ZaloPay mode, when ZaloPay could not be reached or refused to make the payment. *@
-<div class="order">
-    <section class="alert order-banner" aria-labelledby="pay-title" role="alert">
-        <h1 class="order-banner__title" id="pay-title"><partial name="_Icon" model='"x-circle"' />Thanh toán chưa thành công</h1>
-        <p class="order-banner__text">
-            @if (ViewData["ZaloPayOn"] is true)
-            {
-                <text>Chưa kết nối được ZaloPay. </text>
-            }
-            @if (stillFailed)
-            {
-                <text>Lần thử lại này cũng chưa thành công. </text>
-            }
-            Đơn hàng <strong>@order.Number</strong> và hộp quà của bạn vẫn được giữ, chưa có khoản nào bị tính. Bạn có thể thử lại hoặc trả tiền mặt khi nhận hàng. <partial name="_SupportLine" />
-        </p>
-    </section>
+@* F49 (state), redesigned 2026-12-22 (mockup round 2, "One main way"): the ZaloPay payment did not go through. The order and
+   its box are kept and nothing was charged. Two ways on: try again, or pay the courier in cash. In Payment:Mode StandIn this
+   page is reached by the test switch (Payment:SimulateFailure); in ZaloPay mode, when ZaloPay could not be reached or refused
+   to make the payment. From 1100 px the column is as wide as the header's menu and lines up with it. No breadcrumb. *@
+<div class="container wide page">
+    <div class="payfail">
+        <header class="payfail__head" role="alert">
+            <partial name="_Icon" model='"x-circle"' />
+            <h1 class="payfail__title">@Text.FailedTitle</h1>
+            <p class="payfail__lead">
+                @if (ViewData["ZaloPayOn"] is true)
+                {
+                    @Text.FailNoZalopay
+                }
+                @if (ViewData["StillFailed"] is true)
+                {
+                    @Text.FailAgain
+                }
+                @string.Format(Text.FailLead, order.Number)
+            </p>
+        </header>
 
-    <section class="card order-delivery" aria-labelledby="pay-options-title">
-        <h2 class="order-card__title" id="pay-options-title">Bạn muốn làm gì tiếp?</h2>
-        <dl class="order-sums">
-            <div class="order-sums__total"><dt>Tổng cộng</dt><dd>@Vnd.Format(order.TotalVnd)</dd></div>
-        </dl>
-        <div class="order-actions">
+        <section class="card payfail__card">
+            <dl class="order-sums">
+                <div class="order-sums__total"><dt>@Text.Total</dt><dd>@Vnd.Format(order.TotalVnd)</dd></div>
+            </dl>
             <form method="post" action="@SiteLinks.OrderPaymentRetry(order.Token)" asp-antiforgery="true">
-                <button type="submit" class="btn btn--primary">Thử thanh toán lại</button>
+                <button type="submit" class="btn btn--primary">@Text.FailRetry</button>
             </form>
             <form method="post" action="@SiteLinks.OrderPaymentCash(order.Token)" asp-antiforgery="true">
-                <button type="submit" class="btn btn--outline">Chuyển sang thanh toán khi nhận hàng</button>
+                <button type="submit" class="btn btn--outline">@Text.FailCash</button>
             </form>
-            <a class="btn btn--outline" href="@SiteLinks.Order(order.Token)">Xem đơn hàng</a>
-        </div>
-    </section>
+            <p class="payfail__view"><a class="order-link" href="@SiteLinks.Order(order.Token)">@Text.FailView</a></p>
+        </section>
+
+        <p class="payfail__help"><partial name="_SupportLine" /></p>
+    </div>
 </div>

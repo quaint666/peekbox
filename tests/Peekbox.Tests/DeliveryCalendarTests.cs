@@ -107,7 +107,7 @@ public class DeliveryCalendarPageTests(PeekboxFixture fixture)
         try
         {
             var page = WebUtility.HtmlDecode(await fixture.Client().GetStringAsync($"/orders/{token}", TestContext.Current.CancellationToken));
-            Assert.Contains($"<a class=\"order-calendar\" href=\"/orders/{token}/delivery.ics\" download>Thêm vào lịch</a>", page);
+            Assert.Matches($"<a class=\"order-calendar\" href=\"/orders/{token}/delivery\\.ics\" download>\\s*<svg[\\s\\S]*?</svg>\\s*Thêm vào lịch</a>", page);
 
             var response = await fixture.Client().GetAsync($"/orders/{token}/delivery.ics", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

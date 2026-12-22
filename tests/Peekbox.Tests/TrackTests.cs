@@ -13,7 +13,7 @@ namespace Peekbox.Tests;
 [Collection(DatabaseCollection.Name)]
 public class TrackTests(PeekboxFixture fixture)
 {
-    private const string NotFound = "<strong>Không tìm thấy đơn hàng.</strong> Mã đơn hàng và số điện thoại không khớp với đơn nào. Hãy kiểm tra lại cả hai.";
+    private const string NotFound = "<strong>Chưa tìm thấy đơn hàng.</strong> Kiểm tra lại mã đơn và số điện thoại người đặt (không phải người nhận).";
 
     private static Dictionary<string, string> Form(string number, string phone) => new() { ["number"] = number, ["phone"] = phone };
 
@@ -38,15 +38,15 @@ public class TrackTests(PeekboxFixture fixture)
 
         Assert.Contains("<title>Tra cứu đơn hàng · Peekbox</title>", html);
         Assert.Contains("<a href=\"/track\" aria-current=\"page\">Tra cứu đơn hàng</a>", html);
-        Assert.Contains("<h1 class=\"track__title\" id=\"track-title\">Tra cứu đơn hàng</h1>", html);
+        Assert.Contains("<h1 class=\"track__title\">Tra cứu đơn hàng</h1>", html);
         Assert.Contains("<form class=\"track-form\" method=\"post\" action=\"/track\">", html);
         Assert.Contains("name=\"__RequestVerificationToken\"", html);
         Assert.Contains("id=\"track-number\" name=\"number\" type=\"text\" placeholder=\"Ví dụ: PEEK000123\"", html);
         Assert.Contains("id=\"track-phone\" name=\"phone\" type=\"tel\" placeholder=\"0900 000 000\"", html);
         // The guide to finding an order again (decision 2026-12-01): where the code is, whose phone, and what to do without the code.
-        Assert.Contains("Mã có dạng PEEK000123, hiện trên trang xác nhận sau khi đặt và trong email xác nhận (nếu bạn đã nhập email).", html);
-        Assert.Contains("Là số điện thoại của người đặt hàng, không phải của người nhận.", html);
-        Assert.Contains("Quên mã đơn hàng? Hãy liên hệ cửa hàng và cho biết số điện thoại đã đặt hàng, cửa hàng sẽ tìm giúp.", html);
+        Assert.Contains("Có trên trang xác nhận và trong email xác nhận.", html);
+        Assert.Contains("Số của người đặt, không phải người nhận.", html);
+        Assert.Contains("Quên mã đơn? Liên hệ cửa hàng kèm số điện thoại đã đặt, cửa hàng sẽ tìm giúp.", html);
         Assert.Contains("Cần giúp? <a href=\"tel:0900000001\">0900 000 001</a> hoặc <a href=\"mailto:hello@peekbox.example\">hello@peekbox.example</a> · Hỗ trợ 7:00 – 21:30", html);
         Assert.Empty(Alert(html));
     }
