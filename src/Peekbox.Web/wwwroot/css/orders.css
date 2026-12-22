@@ -1,34 +1,49 @@
-/* AN ORDER'S PAGE: /orders/{token} (mockups 07 and 07-cancelled, "Confirmation"). Sizes in px without a token are from
-   the mockups. Phone first; the wide layout starts at 900px, as on the cart and checkout. */
-.order { display: flex; flex-direction: column; gap: var(--space-4); }
+/* AN ORDER'S PAGE, /orders/{token}, and its payment-failed page (mockups round2/build/out/order-B.html and payfail-A.html).
+   Sizes in px without a token are from the mockups. One column below 900px. */
+.order { font-variant-numeric: tabular-nums; }
 
-/* The banner: green "received", or red "cancelled". */
-.order-banner { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--radius-md); }
-.order-banner__title { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; font-size: var(--title-sm); line-height: 1.25; }  /* 22px */
-.order-banner__title .icon { flex: none; width: 28px; height: 28px; margin-top: 2px; stroke-width: 2; }
-.order-banner__text { margin: 0; font-size: var(--text-sm); line-height: 1.6; }
-.order-banner__text a { color: inherit; font-weight: 600; }
+/* The head: a title by state (green tick, red cross or neither), the order's code and what waits for the buyer. */
+.order-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.order-head__title { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; font-size: var(--title-page); line-height: 1.25; }
+.order-head__title .icon { flex: none; width: 32px; height: 32px; stroke-width: 2; }
+.order-head__title--ok .icon { color: var(--color-primary-text); }
+.order-head__title--bad .icon { color: var(--color-field-error); }
+.order-head__lead { margin: 0; color: var(--color-muted); }
+.order-head__lead strong { color: var(--color-text); }
+.order-share { margin: 0; }
+.order-note-box { margin: var(--space-2) 0 0; padding: 14px var(--space-4); }
+.order-note-box a { color: inherit; font-weight: 600; }
+.order-pay { align-self: stretch; padding: var(--space-4); }
+.order-pay__title { margin: 0; font-size: var(--text-lg); }
+.order-pay p { margin: var(--space-2) 0 var(--space-3); }
+.order-pay__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.order-pay__actions .btn { min-height: 48px; }
 
-.order-card__title { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+/* When and to whom, first and big. */
+.order-big { margin-top: var(--space-5); padding: var(--space-4) var(--space-5); border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-on-tint); overflow-wrap: anywhere; }
+.order-big p { margin: 0; }
+.order-big p + p { margin-top: 6px; }
+.order-big__when { font-size: var(--text-xl); font-weight: 700; line-height: 1.3; }
 
-/* F51's status: four steps; the steps reached are filled. A phone shows bars with the label under them. */
-.order-status { display: flex; flex-direction: column; gap: 14px; padding: var(--space-4); border-radius: var(--radius-md); }
-.order-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--text-2xs); }  /* 12px */
-.order-steps__step { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; color: var(--color-muted); font-weight: 600; }
-.order-steps__bar { height: 4px; border-radius: 2px; background: var(--color-border); }
-.order-steps__label { text-wrap: balance; }
-.order-steps__step--done { color: var(--color-text); }
-.order-steps__step--done .order-steps__bar { background: var(--color-primary); }
-.order-status__cancelled { align-self: flex-start; margin: 0; padding: var(--space-2) var(--space-4); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; }
-.order-status__pay { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.order-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); align-items: start; }
+.order-column { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.order-card { padding: var(--space-4); border-radius: var(--radius-sm); }
+.order-card__title { margin: 0 0 var(--space-3); font-size: var(--text-xl); font-weight: 700; }
+
+/* F51's status: four steps, a list down the side on a phone and a row from 900px. A step done has a tick. */
+.order-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.order-steps__step { display: flex; align-items: center; gap: 10px; min-height: 40px; padding-left: var(--space-3); border-left: 3px solid var(--color-border); color: var(--color-muted); }
+.order-steps__dot { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--color-border-soft); font-size: var(--text-sm); font-weight: 600; }
+.order-steps__step--done, .order-steps__step--on { border-color: var(--color-primary); color: var(--color-text); }
+.order-steps__step--on { font-weight: 600; }
+.order-steps__step--done .order-steps__dot, .order-steps__step--on .order-steps__dot { background: var(--color-primary); color: var(--color-on-primary); }
+.order-status__text { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+.order-status__cancelled { display: inline-block; margin: 0; padding: var(--space-2) var(--space-4); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; }
+.order-status__pay { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
 .order-status__pay strong { color: var(--color-text); }
 
-.order-main { display: flex; flex-direction: column; gap: var(--space-4); }
-
-/* The items, as sold. */
-.order-items { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-md); }
+/* The items, as sold. On a phone the details sit under the name and the price. */
 .order-lines { margin: 0; padding: 0; list-style: none; }
-/* Phone (mockup 07, phone): the price beside the name, the details under both. Wide: the price in its own column. */
 .order-line {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr) auto;
@@ -38,67 +53,76 @@
     padding: 14px 0;
     border-top: 1px solid var(--color-border-soft);
 }
-.order-line__img { grid-area: img; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--color-border-soft); filter: var(--photo-filter); }
-.order-line__name { grid-area: name; font-size: var(--text-md); font-weight: 600; }  /* 15px */
+.order-line__img { grid-area: img; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--color-border-soft); filter: var(--photo-filter); }
+.order-line__name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
 .order-line__meta { grid-area: meta; }
-.order-line__price { grid-area: price; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--text-md); text-align: right; }
-.order-line__each { font-size: var(--text-xs); color: var(--color-muted); font-weight: 400; }
-.order-line--packaging { display: flex; justify-content: space-between; font-size: var(--text-md); }
+.order-line__price { grid-area: price; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.order-line__each { font-size: var(--text-xs); color: var(--color-muted); }
+.order-line--packaging { display: flex; justify-content: space-between; }
 
-/* Delivery, the sums and the way on. */
-.order-delivery { display: flex; flex-direction: column; gap: 14px; padding: var(--space-4); border-radius: var(--radius-md); }
-.order-facts { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: var(--text-sm); line-height: 1.6; }
-.order-facts dt { display: inline; color: var(--color-muted); }
-.order-facts dd { display: inline; margin: 0; }
-.order-card-message { white-space: pre-line; overflow-wrap: anywhere; }   /* the card's own lines, as typed */
-.order-sums { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); font-size: var(--text-md); }
+/* Delivery: the label over the value. */
+.order-facts { margin: 0; overflow-wrap: anywhere; }
+.order-facts div { padding: var(--space-2) 0; border-bottom: 1px dashed var(--color-border); }
+.order-facts div:last-child { border-bottom: 0; }
+.order-facts dt { font-size: var(--text-sm); color: var(--color-muted); }
+.order-facts dd { margin: 0; }
+.order-calendar { display: flex; align-items: center; gap: var(--space-2); width: fit-content; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
+.order-calendar .icon { width: 18px; height: 18px; }
+.order-card-message { white-space: pre-line; }   /* the card's own lines, as typed */
+
+.order-sums { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
 .order-sums div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .order-sums dd { margin: 0; }
 .order-sums__discount { color: var(--color-primary-text); font-weight: 600; }   /* F38 */
-.order-sums__total dd { font-size: var(--title-sm); font-weight: 700; }  /* 22px */
-.order-actions { display: flex; flex-direction: column; gap: 10px; }
+.order-sums__total { padding-top: var(--space-3); border-top: 1px dashed var(--color-border); font-size: var(--text-xl); font-weight: 700; }
+.order-note { margin: var(--space-3) 0 0; font-size: var(--text-2xs); line-height: 1.5; color: var(--color-muted); }
+
+/* The way on: a new box, and this one again. */
+.order-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: var(--space-5); }
 .order-actions .btn { min-height: 48px; }
-.order-pay { margin-top: 16px; }
-.order-pay .order-card__title { margin-bottom: 8px; }
-.order-pay p { margin: 0 0 12px; }
-.order-actions form { display: contents; }   /* F49: the two buttons are forms; they lay out as the links do */
-.order-actions button.btn { width: 100%; }
-.order-note { margin: 0; font-size: var(--text-2xs); line-height: 1.5; color: var(--color-muted); }
-/* "Đặt lại hộp này" under the delivery card: the button, and when it is off the reason above it. */
-.order-again { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-4); }
+.order-actions > form { display: contents; }
 .order-again__why { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.order-link { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* Payment failed: one column, the cross and the words centred over the card. */
+.payfail { max-width: var(--narrow-column); margin-inline: auto; font-variant-numeric: tabular-nums; }
+.payfail__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+.payfail__head .icon { width: 48px; height: 48px; stroke-width: 2; color: var(--color-field-error); }
+.payfail__title { margin: 0; font-size: var(--title-page); line-height: 1.25; }
+.payfail__lead { margin: 0; color: var(--color-muted); }
+.payfail__card { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); padding: var(--space-5); border-radius: var(--radius-sm); }
+.payfail__card .btn { width: 100%; min-height: 48px; }
+.payfail__card .order-sums__total { padding-top: 0; border-top: 0; }
+.payfail__view { margin: 0; text-align: center; }
+.payfail__help { margin: var(--space-5) 0 0; font-size: var(--text-sm); color: var(--color-muted); text-align: center; }
 
 @media (min-width: 900px) {
-    .order { gap: 28px; }
-    .order-banner { padding: 28px; border-radius: var(--radius-lg); }
-    .order-banner__title { align-items: center; font-size: var(--title-lg); }  /* 30px */
-    .order-banner__title .icon { width: 32px; height: 32px; margin-top: 0; }
-    .order-banner__text { font-size: var(--text-base); }
-    .order-card__title { font-size: var(--text-xl); }
-    .order-status, .order-items, .order-delivery { padding: var(--space-5); border-radius: var(--radius-lg); }
-    .order-status { gap: var(--space-4); }
-    /* Wide: the steps are pills (mockup 07, desktop). */
-    .order-steps { flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-sm); }
-    .order-steps__step { flex: none; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
-    .order-steps__bar { display: none; }
-    .order-steps__step--done { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
-    .order-main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }
+    .order-head__title { align-items: center; font-size: var(--title-xl); }
+    .order-big__when { font-size: var(--title-md); }
+    .order-main { grid-template-columns: minmax(0, 1fr) var(--order-aside-width); gap: var(--space-6); }
+    .order-card { padding: var(--space-5); }
+    .order-steps { flex-direction: row; gap: var(--space-3); }
+    .order-steps__step { flex: 1 1 0; min-width: 0; min-height: var(--tap-min); padding: 0 2px; border-left: 0; border-bottom: 3px solid var(--color-border); }
+    .order-steps__step--done, .order-steps__step--on { border-bottom-color: var(--color-primary); }
     .order-line { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "img name price" "img meta price"; column-gap: 14px; }
     .order-line__img { width: 64px; height: 64px; }
     .order-line__name { align-self: end; }
     .order-line__price { align-self: center; }
-    .order-line__name { font-size: var(--text-base); }
+    .order-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+    .payfail__title { font-size: var(--title-xl); }
 }
 
-.order-share { margin-top: var(--space-3); }
+/* From here the header's menu is a row: the column takes its width and its place. */
+@media (min-width: 1100px) {
+    .payfail { max-width: var(--menu-column-width); margin-inline: var(--menu-column-start) 0; }
+}
 
 /* On paper (F51): only the order. The shop's header, footer, buttons and every form are left out, the cards lose their frames, and the
    payment buttons and the copy button (which do nothing on paper) are not printed. */
 @media print {
     .site-header, .site-footer, .float-stack, .skip-link, .season-banner, .breadcrumb, .order-actions, .order-pay, .order-share, .toast { display: none !important; }
-    .order { gap: 12px; }
-    .order .card, .order .alert { box-shadow: none; border: 0; padding: 0; background: none; }
+    .order .card, .order .alert, .order-big { box-shadow: none; border: 0; padding: 0; background: none; color: inherit; }
     .order-main { display: block; }
-    .order-items, .order-delivery { break-inside: avoid; }
+    .order-card { break-inside: avoid; }
     .order-line__img { width: 48px; height: 48px; }
 }

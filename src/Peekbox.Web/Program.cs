@@ -47,6 +47,7 @@ builder.Services.AddSingleton(OccasionsContent.Load(OccasionsContent.FilePath));
 builder.Services.AddSingleton(CartContent.Load(CartContent.FilePath));
 builder.Services.AddSingleton(ItemContent.Load(ItemContent.FilePath));
 builder.Services.AddSingleton(CheckoutContent.Load(CheckoutContent.FilePath));
+builder.Services.AddSingleton(OrdersContent.Load(OrdersContent.FilePath));
 builder.Services.AddSingleton(PagesContent.Load(PagesContent.FilePath));
 builder.Services.AddSingleton(BlogPosts.Load(BlogPosts.FolderPath));
 builder.Services.AddSingleton(AboutContent.Load(AboutContent.FilePath));
@@ -74,6 +75,7 @@ if (paymentSettings.ZaloPay is { } zaloPay)
 }
 
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<Replacements>();
 builder.Services.AddScoped<OrderCancelling>();
 builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();

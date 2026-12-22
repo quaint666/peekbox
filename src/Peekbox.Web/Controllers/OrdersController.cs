@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
+using Peekbox.Web.Content;
 using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
 using Peekbox.Web.Services;
@@ -11,7 +12,7 @@ namespace Peekbox.Web.Controllers;
 // link in the email (F61) and the track page (F60). Anyone with the address can read it, like a parcel link, so it is
 // kept out of search engines (noindex), out of other sites' logs (Referrer-Policy: no-referrer, on every page) and out
 // of shared caches (no-store).
-public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, RateLimits rateLimits, TimeProvider clock, HamperService hampers, BuilderLimits limits) : Controller
+public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, RateLimits rateLimits, TimeProvider clock, HamperService hampers, BuilderLimits limits, OrdersContent text) : Controller
 {
     [HttpGet(SiteLinks.OrdersPath + "/{token}")]
     [HttpHead(SiteLinks.OrdersPath + "/{token}")]
@@ -31,7 +32,8 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
         ViewData["AgainBoxCount"] = own is null ? 0 : (await hampers.BoxAsync(own, cancellationToken)).Count;
         // The payment link and the notice are shown once, right after the click that made them (TempData).
         return View(new OrderPageModel(
-            order, await orders.ImagesAsync(order, cancellationToken), TempData[PayUrlKey] as string, zaloPay.IsOn, TempData[PayNoticeKey] as string));
+            order, await orders.ImagesAsync(order, cancellationToken), TempData[PayUrlKey] as string, zaloPay.IsOn, TempData[PayNoticeKey] as string,
+            JustPlaced: clock.GetUtcNow() - order.CreatedAt < OrderPageModel.JustPlacedFor));
     }
 
     // Wave 5: "Đặt lại hộp này". Nothing is replaced without the visitor saying so (the box holds items and the form did not come from
@@ -129,7 +131,7 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
     {
         if (!rateLimits.TryOrder(HttpContext))
         {
-            TempData[PayNoticeKey] = TooManyTries;
+            TempData[PayNoticeKey] = text.TooMany;
             return LocalRedirect(SiteLinks.Order(token));
         }
 
@@ -153,15 +155,15 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
     {
         if (!rateLimits.TryOrder(HttpContext))
         {
-            TempData[PayNoticeKey] = TooManyTries;
+            TempData[PayNoticeKey] = text.TooMany;
             return LocalRedirect(SiteLinks.Order(token));
         }
 
         TempData[PayNoticeKey] = await zaloPay.ConfirmAsync(token, cancellationToken) switch
         {
-            PayCheck.Paid => "Đã nhận được thanh toán của bạn, cảm ơn bạn.",
-            PayCheck.NotYet => "ZaloPay chưa báo đơn này đã được thanh toán. Nếu bạn vừa trả xong, hãy đợi một chút rồi bấm lại.",
-            PayCheck.Unavailable => "Chưa kết nối được ZaloPay để kiểm tra. Bạn thử lại sau ít phút.",
+            PayCheck.Paid => text.NoticePaid,
+            PayCheck.NotYet => text.NoticeNotYet,
+            PayCheck.Unavailable => text.NoticeUnavailable,
             _ => null,
         };
         return LocalRedirect(SiteLinks.Order(token));
@@ -177,5 +179,4 @@ public class OrdersController(OrderService orders, ZaloPayPayments zaloPay, Rate
     private const string StillFailedKey = "paymentStillFailed";
     private const string PayUrlKey = "payUrl";
     private const string PayNoticeKey = "payNotice";
-    private const string TooManyTries = "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.";
 }

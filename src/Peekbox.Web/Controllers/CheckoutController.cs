@@ -11,9 +11,14 @@ namespace Peekbox.Web.Controllers;
 // Checkout (F41 to F48) and the sold-out notice (F50). A box that cannot be ordered (none, empty, a passed date, an item
 // out of date) goes back to the cart, which says why. Placing is OrderService's job; this controller reads the form,
 // checks it, and sends the visitor on (post, then redirect).
-public class CheckoutController(HamperService hampers, OrderService orders, OrderMailer mailer, DeliveryCapacity capacity, BuilderLimits limits, RateLimits rateLimits, DemoMode demo, SiteAddress site, ZaloPayPayments zaloPay) : Controller
+public class CheckoutController(HamperService hampers, OrderService orders, OrderMailer mailer, DeliveryCapacity capacity, BuilderLimits limits, RateLimits rateLimits, DemoMode demo, SiteAddress site, ZaloPayPayments zaloPay, Replacements replacements, TimeProvider clock) : Controller
 {
-    private const string SoldOutKey = "soldOut";
+    // The sold-out notice waits in TempData, so "+ Thêm" on the page can come back to it (decision 2026-12-22). It goes when
+    // the visitor opens the checkout or the cart, or after SoldOutKept.
+    public const string SoldOutKey = "soldOut";
+    private static readonly TimeSpan SoldOutKept = TimeSpan.FromMinutes(30);
+
+    private sealed record SoldOutNotice(DateTimeOffset At, IReadOnlyList<SoldOutLine> Lines);
 
     // ward: the summary of a ward picked on the page; checkout.ts fetches this page and swaps the summary in.
     [HttpGet(SiteLinks.CheckoutPath)]
@@ -25,6 +30,7 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
             return DemoPage();
         }
 
+        TempData.Remove(SoldOutKey);   // on to the order: the notice has been read
         var box = await ReadyBoxAsync(cancellationToken);
         if (box is null)
         {
@@ -91,7 +97,7 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
             case PlaceOutcome.AlreadyPlaced:
                 return LocalRedirect(SiteLinks.Order(result.OrderToken!));
             case PlaceOutcome.SoldOut:
-                TempData[SoldOutKey] = JsonSerializer.Serialize(result.SoldOut);
+                TempData[SoldOutKey] = JsonSerializer.Serialize(new SoldOutNotice(clock.GetUtcNow(), result.SoldOut!));
                 return LocalRedirect(SiteLinks.SoldOutPath);
             case PlaceOutcome.UnknownWard:
                 // The ward was in the list a moment ago; tell the visitor to pick again.
@@ -106,19 +112,23 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
         }
     }
 
-    // F50 (state 07): shown once, after a redirect; a reload or a direct visit goes back to checkout.
+    // F50 (state 07): shown after the redirect, and again after "+ Thêm" or a reload; a direct visit goes back to checkout.
     [HttpGet(SiteLinks.SoldOutPath)]
     public async Task<IActionResult> SoldOut(CancellationToken cancellationToken)
     {
-        if (TempData[SoldOutKey] is not string json || JsonSerializer.Deserialize<List<SoldOutLine>>(json) is not { Count: > 0 } lines)
+        if (TempData.Peek(SoldOutKey) is not string json || JsonSerializer.Deserialize<SoldOutNotice>(json) is not { Lines.Count: > 0 } notice
+            || clock.GetUtcNow() - notice.At > SoldOutKept)
         {
+            TempData.Remove(SoldOutKey);
             return LocalRedirect(SiteLinks.CheckoutPath);
         }
 
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
+        var filled = box is { Lines.Count: > 0 };
+        IReadOnlyList<ReplacementRow> rows = filled ? await replacements.ForAsync(box!, notice.Lines.Where(l => l.Left == 0).ToList(), cancellationToken) : [];
         ViewData["NoIndex"] = true;
-        return View(new SoldOutViewModel(lines, box is { Lines.Count: > 0 } ? box : null));
+        return View(new SoldOutViewModel(notice.Lines, filled ? box : null, rows));
     }
 
     // Demo mode: the same notice for the page and for a form that was sent anyway; nothing is read or written.

@@ -60,8 +60,10 @@ Every customer page but the home page, the builder's three steps (`/builder`, in
 |---|---|
 | `/blog` | Trang chủ › Blog |
 | `/blog/{slug}` | Trang chủ › Blog › the post's title |
-| `/checkout/soldout` and the demo notice (not the checkout form: decision 2026-12-20) | Trang chủ › Giỏ hàng › Thanh toán |
+| The demo notice (not the checkout form: decision 2026-12-20; not `/checkout/soldout`: decision 2026-12-22) | Trang chủ › Giỏ hàng › Thanh toán |
 | `/orders/{token}`, `/orders/{token}/payment` | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
+| `/checkout` (and the sold-out and demo notices) | Trang chủ › Giỏ hàng › Thanh toán |
+| `/orders/{token}` (not the payment-failed page: decision 2026-12-20) | Trang chủ › Tra cứu đơn hàng › Đơn hàng {number} |
 | `/track` | Trang chủ › Tra cứu đơn hàng |
 | `/about` | Trang chủ › Giới thiệu |
 | `/legal` | Trang chủ › Điều khoản và bảo mật |

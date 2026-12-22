@@ -9,6 +9,7 @@ public enum ReturnTo
     Item,      // the item's own page
     Review,    // the review page
     Cart,      // the cart
+    SoldOut,   // the sold-out page, after "+ Thêm" on a replacement
 }
 
 public static class ReturnToValues

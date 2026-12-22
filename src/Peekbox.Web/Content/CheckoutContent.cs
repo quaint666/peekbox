@@ -65,7 +65,26 @@ public sealed record CheckoutContent(
     string TaxNote,
     string Agree,
     string And,
-    string Sample)
+    string Sample,
+    string SoTitleOne,
+    string SoTitleMany,
+    string SoGone,
+    string SoFewer,
+    string SoNotCharged,
+    string SoBox,
+    string SoFacts,
+    string SoRemoved,
+    string SoGoods,
+    string SoLeftStart,
+    string SoLeftEnd,
+    string SoOver,
+    string SoEmpty,
+    string SoOffers,
+    string SoWeight,
+    string SoAdd,
+    string SoAddLabel,
+    string SoAll,
+    string SoOrder)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

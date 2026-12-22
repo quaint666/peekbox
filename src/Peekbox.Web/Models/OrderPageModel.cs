@@ -3,11 +3,15 @@ using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Models;
 
-// An order's own page (F51; mockups 07 and 07-cancelled, "Confirmation"). Everything shown is the copy saved on the
+// An order's own page (F51; redesigned 2026-12-22 (mockup round 2, "Delivery first")). Everything shown is the copy saved on the
 // order, so the page says what was sold even after a price or a name changes. Images come from the products (by id):
 // a picture is not part of what was sold.
-public sealed record OrderPageModel(Order Order, IReadOnlyDictionary<int, string> Images, string? PayUrl = null, bool ZaloPayOn = false, string? PayNotice = null)
+public sealed record OrderPageModel(Order Order, IReadOnlyDictionary<int, string> Images, string? PayUrl = null, bool ZaloPayOn = false, string? PayNotice = null, bool JustPlaced = false)
 {
+    // For an hour after it is made the page thanks the buyer and shows the order's code; later it is just "Đơn hàng {number}"
+    // (decision 2026-12-22). Not a one-time flag: a buyer coming back from ZaloPay or reloading still gets the thanks.
+    public static readonly TimeSpan JustPlacedFor = TimeSpan.FromMinutes(60);
+
     // Wave 2: a ZaloPay order that waits for its payment, while ZaloPay payments are on. The page then shows the pay button.
     public bool AwaitingZaloPay =>
         ZaloPayOn && Order is { PaymentMethod: PaymentMethod.ZaloPay, PaymentStatus: PaymentStatus.Pending, Status: not OrderStatus.Cancelled };

@@ -144,7 +144,7 @@ public class InvoiceTests(PeekboxFixture fixture)
             var order = await fixture.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Token == token));
             Assert.Equal(("Công ty TNHH Ví Dụ", "0123456789-001", "1 Lê Lợi, Quận 1"), (order.InvoiceCompanyName, order.InvoiceTaxCode, order.InvoiceAddress));
             Assert.True(order.InvoiceRequested);
-            Assert.Contains("Hóa đơn công ty:</dt> <dd>Công ty TNHH Ví Dụ, MST 0123456789-001, 1 Lê Lợi, Quận 1</dd>", await visitor.PageAsync($"/orders/{token}"));
+            Assert.Contains("Hóa đơn công ty</dt> <dd>Công ty TNHH Ví Dụ, MST 0123456789-001, 1 Lê Lợi, Quận 1</dd>", await visitor.PageAsync($"/orders/{token}"));
 
             var staff = await AdminTestKit.SignedInAsync(fixture, await AdminTestKit.CreateUserAsync(fixture, AdminRoles.Staff));
             Assert.Contains("Xuất hóa đơn công ty:</span> Công ty TNHH Ví Dụ, MST 0123456789-001", await staff.PageAsync($"/admin/orders?date=&order={order.Id}"));
