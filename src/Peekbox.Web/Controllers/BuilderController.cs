@@ -173,7 +173,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // "Bỏ món hết hạn" on the review page: every line that expires before the delivery day goes, without asking (the
     // alert above the button names them).
     [HttpPost(SiteLinks.ReviewDropLatePath)]
-    public async Task<IActionResult> DropLate(CancellationToken cancellationToken)
+    public async Task<IActionResult> DropLate(ReturnTo from = ReturnTo.Review, CancellationToken cancellationToken = default)
     {
         var open = await OpenBoxAsync(cancellationToken);
         if (open is not { } o)
@@ -183,7 +183,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
         await hampers.RemoveLateAsync(o.Hamper, o.Box, cancellationToken);
         HamperCookie.Write(Response, o.Hamper.Token);
-        return LocalRedirect(SiteLinks.ReviewPath);
+        return LocalRedirect(from == ReturnTo.Cart ? SiteLinks.Cart.Href : SiteLinks.ReviewPath);   // the alert is on both pages: back to the one it was pressed on
     }
 
     // "Thêm", − and + on a card, in "Hộp của bạn" or on the item page (F20, F28), and "Bỏ món này" on the review page

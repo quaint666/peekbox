@@ -69,6 +69,8 @@ public static class SiteLinks
     public const string QuantityPath = "/builder/quantity";
 
     // The amount form's address when it should not go back to the list (the item page, the review page, the cart).
+    // "Bỏ món hết hạn" (the late alert): the review page is where it goes back to unless the address says the cart.
+    public static string DropLate(ReturnTo back) => back == ReturnTo.Cart ? $"{ReviewDropLatePath}?from={back.Value()}" : ReviewDropLatePath;
     // Step 1 from an item page: the save returns to that item (BuilderController.Budget).
     public static string BuilderFromItem(string slug) => $"{BuilderPath}?from={ReturnTo.Item.Value()}&on={Uri.EscapeDataString(slug)}";
 

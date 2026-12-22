@@ -3,10 +3,11 @@ import { load } from './support.js';
 
 // The cart's ward menu: a chosen ward asks for the same page and only the numbers are swapped in, never the menu itself.
 const page = (fee: string, total: string, selected = ''): string => `
-  <aside class="cart-summary"><dl class="cart-sums"><div><dt>Phí giao hàng</dt><dd>${fee}</dd></div></dl>
+  <aside class="cart-summary">
     <form class="cart-ward" id="cart-ward-form" method="get" action="http://localhost:3000/cart">
       <select id="cart-ward" name="ward"><option value="">Chọn phường</option><option value="3"${selected === '3' ? ' selected' : ''}>A</option><option value="7"${selected === '7' ? ' selected' : ''}>B</option></select></form>
-    <div class="cart-summary__end"><p class="cart-total"><strong>${total}</strong></p></div></aside>
+    <dl class="cart-sums cart-fee"><div><dt>Phí giao hàng</dt><dd>${fee}</dd></div></dl>
+    <div class="cart-end"><p class="cart-total"><strong>${total}</strong></p></div></aside>
   <div class="cart-bar"><p class="cart-total"><strong>${total}</strong></p></div>`;
 
 let requests: string[] = [];
@@ -43,14 +44,14 @@ beforeEach(setup);
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); history.replaceState(null, '', '/'); });
 
 describe('cart-fee.ts: the ward menu in the cart', () => {
-  it('asks at once for a choice made with the pointer and swaps in the sums, the total and the bar, but not the menu', async () => {
+  it('asks at once for a choice made with the pointer and swaps in the fee, the total and the bar, but not the menu', async () => {
     const before = menu();
     menu().dispatchEvent(new Event('pointerdown'));
     choose('3');
     await settle();
 
     expect(requests).toEqual(['http://localhost:3000/cart?ward=3']);
-    expect(document.querySelector('.cart-sums dd')!.textContent).toBe('25.000đ');
+    expect(document.querySelector('.cart-fee dd')!.textContent).toBe('25.000đ');
     expect(money()).toEqual(['485.000đ', '485.000đ']);   // the summary's and the phone bar's
     expect(menu()).toBe(before);                         // the very same element: focus and the open list are not lost
     expect(menu().value).toBe('3');

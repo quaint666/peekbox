@@ -1,3 +1,4 @@
+using Peekbox.Web.Content;
 using Peekbox.Web.Services;
 
 namespace Peekbox.Web.Models;
@@ -13,13 +14,13 @@ public sealed record CartViewModel(Box? Box, bool DateOpen, string? CouponError 
 
     public long ToPayVnd => (Box?.PayVnd ?? 0) + FeeVnd;
 
-    // Why "Tiếp tục thanh toán" is off, or null when the box can go to checkout. The first reason that applies wins; the
-    // checkout controller refuses the same boxes (it sends them back here).
-    public string? CheckoutReason =>
-        Box is { OutOfDate.Count: > 0 } ? "Bỏ món hết hạn hoặc đổi ngày giao để tiếp tục."
-        : Box is { Coupon.Works: false } ? "Mã giảm giá không còn áp dụng. Bỏ mã để tiếp tục."
-        : Box is { DeliveryDate: null } ? "Chưa có ngày giao. Bấm Sửa hộp để chọn ngày giao."
-        : !DateOpen ? "Ngày giao đã qua. Bấm Sửa hộp để chọn ngày giao mới."
+    // Why "Tiếp tục đặt hàng" is off (the words are in cart.json), or null when the box can go to checkout. The first reason that
+    // applies wins; the checkout controller refuses the same boxes (it sends them back here).
+    public string? CheckoutReason(CartContent text) =>
+        Box is { OutOfDate.Count: > 0 } ? text.ReasonLate
+        : Box is { Coupon.Works: false } ? text.ReasonCoupon
+        : Box is { DeliveryDate: null } ? text.ReasonNoDate
+        : !DateOpen ? text.ReasonDatePast
         : null;
 
     // Whether the reason is a problem with the box (red) rather than a note.
