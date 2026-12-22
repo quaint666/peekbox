@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Peekbox.Web.Content;
 using Peekbox.Web.Data;
 using Peekbox.Web.Models;
 using Peekbox.Web.Navigation;
@@ -8,7 +9,7 @@ namespace Peekbox.Web.Controllers;
 
 // The cart (F37, F39, F40). There is one hamper per visitor, and it is in the cart once it holds an item (decision
 // 2026-11-16): no separate "in the cart" flag, so what the builder shows and what the cart shows can never differ.
-public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits, StatsCounters counters, OrderService orders) : Controller
+public class CartController(BuilderLimits limits, HamperService hampers, RateLimits rateLimits, StatsCounters counters, OrderService orders, CartContent text) : Controller
 {
     private const string CouponErrorKey = "couponError";
     private const string CouponTypedKey = "couponTyped";
@@ -53,7 +54,7 @@ public class CartController(BuilderLimits limits, HamperService hampers, RateLim
 
         if (!rateLimits.TryCoupon(HttpContext))
         {
-            TempData[CouponErrorKey] = "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.";
+            TempData[CouponErrorKey] = text.CouponTooMany;
         }
         else if (await hampers.ApplyCouponAsync(hamper, box, code, cancellationToken) is var problem && problem != CouponProblem.None)
         {

@@ -1,0 +1,61 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CartContent Text
+@inject Peekbox.Web.Content.BuilderContent Builder
+@model Box
+@{
+    var packaging = Model.Packaging!;
+}
+@* The box, read-only (F37): "Sửa hộp" goes to the review page, where the lines can be changed. *@
+<section class="card cart-box" aria-labelledby="box-title">
+    <div class="cart-box__head">
+        <h2 class="cart-box__title" id="box-title">@Text.BoxTitle</h2>
+        <div class="cart-box__actions">
+            <a class="cart-link-text" href="@SiteLinks.ReviewPath">@Text.Edit</a>
+            @* Asks first (decision 2026-11-16): the popover opens and closes without a script. *@
+            <button type="button" class="cart-link-text" popovertarget="xoa-hop">@Text.Clear</button>
+        </div>
+    </div>
+    <p class="cart-box__meta">
+        @if (Model.DeliveryDate is { } date)
+        {
+            <span>@Text.Delivery <b>@VnDate.DayWithWeekday(date)</b></span>
+        }
+        else
+        {
+            <span>@Text.NoDate</span>
+        }
+        <span>@Text.Budget <b>@Vnd.Format(Model.BudgetVnd)</b></span>
+    </p>
+    <ul class="cart-lines">
+        @foreach (var line in Model.Lines)
+        {
+            <li class="cart-line">
+                <img class="cart-line__img" src="@line.ImagePath" alt="" width="508" height="508" loading="lazy">
+                <div class="cart-line__info">
+                    <h3 class="cart-line__name">@line.Name</h3>
+                    <p class="cart-line__facts">@string.Format(Text.ItemFacts, line.Brand, line.WeightGrams, line.Origin)</p>
+                    @if (line.InDate || line.ExpiryDate is not { } lateDay)
+                    {
+                        <p class="cart-line__facts">@VnDate.Expiry(line.ExpiryDate)</p>
+                    }
+                    else
+                    {
+                        <p class="cart-line__facts is-late">@string.Format(Builder.Review.LineLate, VnDate.Day(lateDay))</p>
+                    }
+                </div>
+                <p class="cart-line__qty">@Text.Quantity <b>@line.Quantity</b></p>
+                <p class="cart-line__price">@Vnd.Format(line.LineVnd)</p>
+            </li>
+        }
+    </ul>
+    <div class="cart-pack">
+        <img class="cart-line__img" src="@packaging.ImagePath" alt="" width="600" height="448">
+        <div class="cart-line__info">
+            <h3 class="cart-line__name">@packaging.Name</h3>
+            <p class="cart-line__facts">@packaging.Description</p>
+        </div>
+        <p class="cart-pack__change"><a class="cart-link-text cart-link-text--short" href="@(SiteLinks.BuilderItemsPath + Anchors.Link(Anchors.Packaging))" aria-label="@Text.ChangeLabel">@Text.Change</a></p>
+        <p class="cart-line__price">@(packaging.FeeVnd == 0 ? Text.Free : Vnd.Format(packaging.FeeVnd))</p>
+    </div>
+</section>

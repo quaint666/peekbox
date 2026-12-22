@@ -1,5 +1,5 @@
 // The cart's ward menu (wave 5). The page works without this file: a GET form with a button inside <noscript>. With it, a chosen ward
-// asks the server for the same page, and only the numbers are swapped in (the sums, the total and the checkout link, and the phone's
+// asks the server for the same page, and only the numbers are swapped in (the delivery fee, the total and the checkout link, and the phone's
 // bar), never the menu, so the keyboard keeps its place. The server works out every number; this file never does. The newest answer
 // wins; a failed request sends the form the plain way.
 import { fetchPage } from './lib/page.js';
@@ -7,7 +7,7 @@ import { markBusy } from './lib/busy.js';
 
 const form = document.querySelector<HTMLFormElement>('#cart-ward-form');
 const menu = form?.querySelector<HTMLSelectElement>('select') ?? null;
-const PARTS = ['.cart-sums', '.cart-summary__end', '.cart-bar'];
+const PARTS = ['.cart-fee', '.cart-end', '.cart-bar'];
 // Arrow keys on a closed menu change its value at each press: asking at once would fetch once per ward passed.
 const KEYS_IDLE_MS = 400;
 
