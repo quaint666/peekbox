@@ -1,6 +1,6 @@
 # Peekbox: content pack
 
-Everything a page needs to *say*: blog posts, legal text, page copy, product data and campaigns. The pictures are in `src/Peekbox.Web/wwwroot/images/` (WebP): `products/`, `packaging/`, `occasions/`, `blog/`, `about/`, `hero.webp` and `logo/`. Written 2026-11-10 and 2026-11-11. Image paths in the data files and the blog posts (`/images/...`) are relative to `src/Peekbox.Web/wwwroot/`. All text is a **draft** unless it says APPROVED.
+Everything a page needs to *say*: blog posts, legal text, page copy, product data and campaigns. The pictures are in `src/Peekbox.Web/wwwroot/images/` (WebP): `products/`, `packaging/`, `occasions/`, `hampers/`, `home/`, `blog/`, `about/`, `hero.webp` and `logo/`. Written 2026-11-10 and 2026-11-11. Image paths in the data files and the blog posts (`/images/...`) are relative to `src/Peekbox.Web/wwwroot/`. All text is a **draft** unless it says APPROVED.
 
 The site is **Vietnamese only** (decided 2026-11-11). The English text in these files is not used; it is dropped when the data is loaded into the database.
 
@@ -14,6 +14,10 @@ The site is **Vietnamese only** (decided 2026-11-11). The English text in these 
 | `data/products.json` | 125 sample products in 11 categories (names in both languages, brand, weight, origin, expiry date, price, stock, short description, image) | Sample data |
 | `data/packaging.json` | The 3 packaging options and their sample fees | Sample data |
 | `data/home.json` | The Vietnamese text of the home page, read by the site | Draft |
+| `data/builder.json`, `cart.json`, `checkout.json`, `item.json`, `occasions.json`, `orders.json`, `pages.json` | The Vietnamese text of the builder, cart, checkout, item, occasion, order and About/blog pages, one file each | Draft |
+| `data/occasion-dates.json` | The next date of each occasion; Tết and Trung thu are typed by hand, and a test fails a year before a list runs out | In use |
+| `data/coupons.json` | The demo discount codes the database starts with | Sample data |
+| `data/wards.json` | The Ho Chi Minh City wards and their delivery ring (the source is in the file's note) | In use |
 | `data/hampers.json` | The six occasion pages (Tết, Valentine, 8/3 và 20/10, Trung thu, 20/11, Giáng sinh: heading, lead, accent key, Bloomy link text, season banner text) and 99 ready hampers (budget, packaging, items, occasions, photo); totals are worked out from current prices, not stored | Draft; the season banner text is read when `Banner:Occasion` names the occasion and no campaign exists (F05) |
 
 ## Things to know before using any of it
@@ -23,7 +27,7 @@ The site is **Vietnamese only** (decided 2026-11-11). The English text in these 
 - **Items in [BRACKETS]** are facts that only the team knows (company name, address, refund window, dates, contact details). Fill them in.
 - **Blog posts and legal text are general guidance, not professional or legal advice.** Have a person review them before real use.
 - **Expiry dates** like `12/2027` are stored as the last day of the month (`2027-12-31`).
-- **The safe-expiry rule:** an item is orderable only if its expiry date is later than the delivery date plus the margin (7 days in the examples, set in Settings).
+- **The safe-expiry rule:** an item is orderable only if its expiry date is later than the delivery date plus the margin (7 days, fixed in `BuilderLimits.ShelfMarginDays`).
 
 ## Two items to double-check with a Vietnamese speaker
 - The Vietnamese legal translations in `legal/*.vi.md`.
