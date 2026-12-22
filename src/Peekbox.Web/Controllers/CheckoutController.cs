@@ -128,7 +128,7 @@ public class CheckoutController(HamperService hampers, OrderService orders, Orde
         return View("Demo");
     }
 
-    // The visitor's box when it can be ordered, else null (the same rules as the cart's "Tiếp tục thanh toán").
+    // The visitor's box when it can be ordered, else null (the same rules as the cart's "Tiếp tục đặt hàng").
     private async Task<Box?> ReadyBoxAsync(CancellationToken cancellationToken)
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);

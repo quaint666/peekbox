@@ -1,0 +1,24 @@
+@using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.CartContent Text
+@model (CartViewModel Cart, string Place)
+@{
+    var cart = Model.Cart;
+    var reason = cart.CheckoutReason(Text);   // null: the box can go to checkout
+    var reasonId = "checkout-reason-" + Model.Place;
+    var inSlip = Model.Place == "slip";
+}
+@* The total and "Tiếp tục đặt hàng": in the slip, and in the bar fixed to the bottom of a phone screen. *@
+<p class="cart-total@(inSlip ? " slip__total" : "")"><span>@(cart.Ward is null ? Text.Subtotal : Text.Total)</span><strong>@Vnd.Format(cart.ToPayVnd)</strong></p>
+@if (inSlip)
+{
+    <p class="meta cart-tax">@Text.TaxNote</p>
+}
+@if (reason is not null)
+{
+    <button type="button" class="btn btn--primary cart-checkout" disabled aria-describedby="@reasonId">@Text.Checkout</button>
+    <p class="meta cart-reason@(cart.Blocked ? " cart-reason--block" : "")" id="@reasonId">@reason</p>
+}
+else
+{
+    <a class="btn btn--primary cart-checkout" href="@(cart.Ward is { } w ? $"{SiteLinks.CheckoutPath}?ward={w.Id}" : SiteLinks.CheckoutPath)">@Text.Checkout</a>
+}
