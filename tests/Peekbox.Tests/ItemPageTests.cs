@@ -17,6 +17,17 @@ public class ItemPageTests(PeekboxFixture fixture)
     private static readonly DateOnly Delivery = new(2027, 1, 15);
     private const string ItemPath = "/items/tra-sen";
 
+    // "Hay đi cùng" is the page's one .item-grid. Without a base rule it is a bulleted list with one huge photo: a test host
+    // cannot see layout, so this reads the rules.
+    [Fact]
+    public void The_goes_together_list_has_no_bullets_and_is_a_grid_at_every_width()
+    {
+        var css = File.ReadAllText(Path.Combine(RepoRoot.WebProject, "wwwroot", "css", "item.css"));
+
+        Assert.Matches(@"(?m)^\.item-grid \{ display: grid;[^}]*list-style: none;", css);
+        Assert.Contains(".item-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));", css);
+    }
+
     // A visitor with a cookie (or none), and the anti-forgery cookie and token of the last page read.
     private async Task<Visitor> VisitorAsync(DateOnly? delivery)
     {

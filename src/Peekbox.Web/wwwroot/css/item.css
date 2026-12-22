@@ -145,7 +145,11 @@
 .reviews__star label { cursor: pointer; }
 .reviews__form .btn { align-self: flex-start; min-height: 48px; }
 
-/* "Hay đi cùng": the builder's cards in the builder's own grid (.item-grid, builder.css). */
+/* "Hay đi cùng": the builder's cards (builder.css) in a grid of this page: one column on a phone, as many as fit from 900px. */
+.item-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) {
+    .item-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-5); }
+}
 .item-together { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-md); }
 .item-together .item-sec__title { margin: 0; }
 @media (min-width: 720px) {
