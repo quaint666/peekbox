@@ -26,7 +26,7 @@ public class BlogPageTests(PeekboxFixture fixture)
         Assert.Equal(6, html.Split("class=\"blog-card\"").Length - 1);
         Assert.Contains("href=\"/blog/chon-hop-qua-tet-theo-ngan-sach\"", html);
         Assert.Contains("<span class=\"blog-card__category\" id=\"category-chon-hop-qua-tet-theo-ngan-sach\">Mẹo chọn quà</span>", html);
-        Assert.Contains("<span class=\"blog-card__title\" id=\"title-chon-hop-qua-tet-theo-ngan-sach\">Cách chọn hộp quà Tết theo ngân sách</span>", html);
+        Assert.Contains("<h2 class=\"blog-card__title\" id=\"title-chon-hop-qua-tet-theo-ngan-sach\">Cách chọn hộp quà Tết theo ngân sách</h2>", html);
         Assert.Contains("src=\"/images/blog/chon-hop-qua-tet-theo-ngan-sach.webp\"", html);
     }
 
@@ -62,6 +62,20 @@ public class BlogPageTests(PeekboxFixture fixture)
         Assert.Contains("Bài viết khác", html);
         Assert.Equal(2, html.Split("class=\"post-more__link\"").Length - 1);
         Assert.DoesNotContain("class=\"post-more__link\" href=\"/blog/doc-han-su-dung-tren-bao-bi\"", html);
+    }
+
+    [Fact]
+    public async Task The_list_and_a_post_say_how_long_each_post_takes_to_read()
+    {
+        var (_, list) = await GetAsync("/blog");
+        var (_, post) = await GetAsync("/blog/doc-han-su-dung-tren-bao-bi");
+
+        Assert.Contains("Mẹo chọn quà, cách đọc hạn dùng và bảo quản đồ ăn sau dịp lễ.", list);
+        Assert.Equal(6, Regex.Matches(list, "<span class=\"blog-card__minutes\">\\d+ phút đọc</span>").Count);
+        var minutes = Regex.Match(post, "<p class=\"post__minutes\">(\\d+) phút đọc</p>").Groups[1].Value;
+        Assert.Contains($"{minutes} phút đọc", list);
+        Assert.Single(Regex.Matches(post, "class=\"post__lead\""));
+        Assert.Equal(2, Regex.Matches(post, "class=\"post-more__photo\"").Count);
     }
 
     [Fact]

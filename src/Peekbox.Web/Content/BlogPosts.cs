@@ -25,6 +25,20 @@ public sealed class BlogPosts
         .Take(count)
         .ToList();
 
+    // Minutes to read a post: its words at 200 a minute, never under 2 (the mockup's rule).
+    private static int MinutesFor(string title, IEnumerable<BlogBlock> blocks)
+    {
+        var texts = blocks.SelectMany(block => block switch
+        {
+            BlogHeading heading => [heading.Text],
+            BlogParagraph paragraph => paragraph.Text.Select(part => part.Text),
+            BlogList list => list.Items.SelectMany(item => item.Select(part => part.Text)),
+            _ => Enumerable.Empty<string>(),
+        }).Prepend(title);
+        var words = texts.Sum(text => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+        return Math.Max(2, (int)Math.Round(words / 200.0, MidpointRounding.AwayFromZero));
+    }
+
     public static BlogPosts Load(string folder)
     {
         var files = Directory.GetFiles(folder, "*.md").Order(StringComparer.Ordinal).ToList();
@@ -138,7 +152,7 @@ public sealed class BlogPosts
             throw new InvalidOperationException($"{name}: the post has no paragraph.");
         }
 
-        return new BlogPost(Need("slug"), Need("category_vi"), Need("cover_image"), title, string.Concat(first.Text.Select(part => part.Text)), blocks);
+        return new BlogPost(Need("slug"), Need("category_vi"), Need("cover_image"), title, string.Concat(first.Text.Select(part => part.Text)), blocks, MinutesFor(title, blocks));
     }
 
     // **bold** is the only inline mark the posts use.
@@ -147,7 +161,7 @@ public sealed class BlogPosts
 }
 
 // One post. Cover is an address under wwwroot (/images/blog/...). The excerpt is the first paragraph, for the list.
-public sealed record BlogPost(string Slug, string Category, string Cover, string Title, string Excerpt, IReadOnlyList<BlogBlock> Blocks);
+public sealed record BlogPost(string Slug, string Category, string Cover, string Title, string Excerpt, IReadOnlyList<BlogBlock> Blocks, int Minutes);
 
 public abstract record BlogBlock;
 

@@ -1,9 +1,11 @@
 @using Peekbox.Web.Content
+@inject PagesContent Text
 @model BlogPostViewModel
 @{
     var post = Model.Post;
     ViewData["Title"] = post.Title;
     ViewData[Crumbs.ViewDataKey] = Crumbs.Trail(Crumbs.To(SiteLinks.Blog), Crumbs.Here(post.Title));
+    var lead = post.Blocks.OfType<BlogParagraph>().First();
 }
 
 @section Head {
@@ -14,12 +16,13 @@
     <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
 }
 
-@* One blog post (F53; mockup 09): category, title, photo, the text, the call to action and two other posts.
-   The mockup's "[NGÀY ĐĂNG] · [TÁC GIẢ]" is left out: the posts have no date or author yet. *@
+@* One blog post (F53), redesigned 2026-12-22 (mockup round 2, "Reading column"): category, title, reading time, photo, the
+   text with a larger first paragraph, a way to the builder and two other posts. No date or author: the posts have none. *@
 <article class="post">
-    <header class="post__head">
+    <header>
         <p class="post__category">@post.Category</p>
         <h1 class="post__title">@post.Title</h1>
+        <p class="post__minutes">@string.Format(Text.BlogMinutes, post.Minutes)</p>
     </header>
     <img class="post__photo" src="@Url.Content("~" + post.Cover)" alt="" width="1264" height="848">
     <div class="post__text">
@@ -31,7 +34,7 @@
                     <h2 class="post__heading">@heading.Text</h2>
                     break;
                 case BlogParagraph paragraph:
-                    <p><partial name="_Text" model="paragraph.Text" /></p>
+                    <p class="@(ReferenceEquals(paragraph, lead) ? "post__lead" : null)"><partial name="_Text" model="paragraph.Text" /></p>
                     break;
                 case BlogList list:
                     <ul>
@@ -45,19 +48,31 @@
         }
     </div>
 
-    <aside class="post-cta" aria-label="Tạo hộp quà">
-        <p class="post-cta__text">Sẵn sàng chọn quà? Đặt ngân sách và xem từng món trong hộp.</p>
-        <a class="btn btn--primary post-cta__button" href="@SiteLinks.Builder.Href">Tạo hộp quà</a>
+    <aside class="slip-shadow post-cta" aria-labelledby="post-cta-title">
+        <div class="slip">
+            <h2 class="slip__title" id="post-cta-title">@Text.PostCtaTitle</h2>
+            <p class="post-cta__text">@Text.PostCtaText</p>
+            <a class="btn btn--primary post-cta__button" href="@SiteLinks.Builder.Href">@Text.PostCtaButton</a>
+        </div>
     </aside>
 
     @if (Model.Related.Count > 0)
     {
         <nav class="post-more" aria-labelledby="post-more-title">
-            <h2 class="post-more__title" id="post-more-title">Bài viết khác</h2>
-            @foreach (var other in Model.Related)
-            {
-                <a class="post-more__link" href="@SiteLinks.BlogPost(other.Slug)">@other.Title</a>
-            }
+            <h2 class="post-more__title" id="post-more-title">@Text.BlogMore</h2>
+            <ul class="post-more__list">
+                @foreach (var other in Model.Related)
+                {
+                    <li>
+                        <a class="post-more__link" href="@SiteLinks.BlogPost(other.Slug)">
+                            <img class="post-more__photo" src="@Url.Content("~" + other.Cover)" alt="" width="1264" height="848" loading="lazy">
+                            <span class="blog-card__category">@other.Category</span>
+                            <span class="post-more__name">@other.Title</span>
+                            <span class="blog-card__minutes">@string.Format(Text.BlogMinutes, other.Minutes)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
         </nav>
     }
 </article>

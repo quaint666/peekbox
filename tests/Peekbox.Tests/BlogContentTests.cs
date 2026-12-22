@@ -19,6 +19,20 @@ public class BlogContentTests
         "qua-cong-ty-chia-ngan-sach",
     ];
 
+    // 200 words a minute, at least 2: a title and two paragraphs are 2 minutes; 601 words more make 3.
+    [Theory]
+    [InlineData(10, 2)]
+    [InlineData(499, 2)]
+    [InlineData(500, 3)]
+    [InlineData(900, 5)]
+    public void Reading_time_is_the_words_at_200_a_minute(int words, int minutes)
+    {
+        var text = string.Join(' ', Enumerable.Repeat("chữ", words - 1));
+        var post = BlogPosts.Parse($"---\nslug: a\ncategory_vi: A\ncover_image: /x.webp\n---\n# Tiếng Việt\n## T\n\n{text}\n", "a.md");
+
+        Assert.Equal(minutes, post.Minutes);
+    }
+
     [Fact]
     public void The_six_posts_are_read_in_the_order_of_their_file_names()
     {
