@@ -1,117 +1,68 @@
-/* CHECKOUT: /checkout and /checkout/soldout (mockups 06, state 02 and state 07; 06 and 02 redrawn for M3).
-   Sizes in px without a token are from the mockups. Phone first; the wide layout starts at 900px, as on the cart. */
-.checkout { display: flex; flex-direction: column; gap: 18px; }
-.checkout__title { margin: 0; font-size: var(--title-page); }  /* 26px */
-.checkout-main { display: flex; flex-direction: column; gap: 18px; }
-.checkout-form { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-
-/* F46: the error summary at the top, and the "too many tries" note. The page opens with it focused. */
-.checkout-alert {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 14px var(--space-4);
-}
-.checkout-alert__title { font-size: var(--text-base); }
-.checkout-alert__text { margin: 0; font-size: var(--text-sm); line-height: 1.6; }
-.checkout-alert__list { margin: 0; padding-left: 20px; font-size: var(--text-sm); line-height: 1.7; }
-.checkout-alert__list a { color: var(--color-danger-text); font-weight: 600; }
-
-/* The three numbered blocks. A fieldset with its legend on the border, as drawn. */
-.checkout-set { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-4); border-radius: var(--radius-md); }
-.checkout-set__title { padding: 0 6px; font-size: var(--text-base); font-weight: 700; }
-.checkout-row { display: grid; gap: var(--space-3); }
+/* CHECKOUT: /checkout (mockup round2/build/out/checkout-A.html, "One page, cleaner"), the sold-out page and the demo notice.
+   The slip is components.css. Sizes in px without a token are from the mockup. */
+.checkout { padding-top: var(--space-6); padding-bottom: var(--space-6); }
+.checkout__title { margin: 0; font-size: var(--title-xl); line-height: 1.25; }
+.checkout-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; margin-top: 28px; }
+.checkout-left { min-width: 0; }
+.checkout-alert { margin-bottom: var(--space-5); padding: var(--space-4) 18px; }
+.checkout-alert__title { display: block; font-size: var(--text-xl); }
+.checkout-alert__text { margin: var(--space-2) 0 0; }
+.checkout-alert__list { margin: var(--space-2) 0 0; padding-left: 20px; }
+.checkout-alert__list a { color: inherit; }
+.checkout-form { display: block; margin: 0; }
+.checkout-group + .checkout-group { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--color-border); }
+.checkout-group__title { margin: 0 0 var(--space-4); font-size: var(--title-sm); }
+.checkout-group > * + * { margin-top: 18px; }
+.checkout-group > .checkout-group__title + * { margin-top: 0; }
+.checkout-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px var(--space-4); align-items: start; }
 .checkout-row .field { min-width: 0; }
-
-/* The delivery date, read-only, with a way back to the builder. */
-.checkout-date {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 48px;
-    margin: 0;
-    padding: 0 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
+.checkout .input { min-height: 52px; }
+.checkout textarea.input { min-height: 96px; padding-block: var(--space-3); resize: vertical; }
+.checkout-optional { font-weight: 400; color: var(--color-muted); }
+.checkout-fee { color: var(--color-text); }
+.checkout-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.checkout-date { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin: 0; }
+.checkout-check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--tap-min); padding-block: var(--space-2); cursor: pointer; }
+.checkout-check input, .checkout-tile input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--color-primary); }
+.checkout-check__note { display: block; }
+.checkout-invoice__fields { display: flex; flex-direction: column; gap: 18px; margin-top: var(--space-3); }
+/* F45, no script: the invoice boxes wait for the checkbox where :has is understood; else they are always shown. */
+@supports selector(:has(a)) {
+    .checkout-invoice__fields { display: none; }
+    .checkout-invoice:has(#invoice-requested:checked) .checkout-invoice__fields { display: flex; }
 }
-.checkout-date a { font-size: var(--text-sm); font-weight: 600; }
+.checkout-windows { margin-inline: 0; padding: 0; border: 0; }
+.checkout-windows legend { margin-bottom: 6px; padding: 0; }
+.checkout-windows__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.checkout-tile { display: flex; align-items: flex-start; gap: var(--space-3); padding: 14px; border: 1px solid var(--color-input-border); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer; }
+.checkout-tile .meta { display: block; font-size: var(--text-sm); }
+.checkout-tile:has(input:checked) { border-color: var(--color-primary-text); background: var(--color-tint); color: var(--color-on-tint); }
+.checkout-tile:has(input:checked) .meta { color: inherit; }
+.checkout-tile--full { border-style: dashed; color: var(--color-muted); cursor: not-allowed; }
+.checkout-tile--wide + .checkout-tile--wide { margin-top: 10px; }
+.checkout-full { padding: var(--space-3) 14px; }
+.checkout-full a { color: inherit; }
 
-/* F42: the time window. */
-.checkout-choices { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
-.checkout-choices legend { padding: 0; margin-bottom: 6px; }
-.checkout-choice {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 48px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    cursor: pointer;
-}
-.checkout-choice input, .checkout-pay input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
-.checkout-choice:has(input:focus-visible), .checkout-pay:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.checkout-choice input:focus-visible, .checkout-pay input:focus-visible { outline: none; }   /* the whole row is ringed instead */
-
-/* F42: a window that is full is greyed out and says so; the notice under the choices is for a full day. */
-.checkout-choice--full { color: var(--color-muted); cursor: not-allowed; }
-.checkout-choice__full { margin-left: auto; }
-.checkout-full { margin: var(--space-3) 0 0; padding: 14px var(--space-4); font-size: var(--text-sm); line-height: 1.6; }
-
-/* F43: the card note. Only the height can change, so it cannot push the page wider. */
-.checkout-card { resize: vertical; min-height: 88px; }
-
-/* F44: the payment choice; the chosen one is green, as drawn. */
-.checkout-pay {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: 2px solid var(--color-border);
-    border-radius: 12px;
-    cursor: pointer;
-}
-.checkout-pay:has(input:checked) { border-color: var(--color-primary); background: var(--color-tint); }
-.checkout-pay input { margin-top: 2px; }
-.checkout-pay > span { display: flex; flex-direction: column; gap: 2px; }
-.checkout-pay__name { font-size: var(--text-md); font-weight: 600; }  /* 15px */
-
-/* F47: "Đơn hàng của bạn". On a phone the card holds the lines and the sums; the total and the button are in the bar. */
-.checkout-summary { display: flex; flex-direction: column; gap: 10px; padding: var(--space-4); border-radius: var(--radius-md); }
-.checkout-summary__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-.checkout-summary__title { margin: 0; font-size: var(--text-base); font-weight: 700; }
-.checkout-summary__edit { display: inline-flex; align-items: center; min-height: var(--tap-min); font-size: var(--text-sm); font-weight: 600; }
-.checkout-summary__end { display: none; }
-.checkout-lines { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
-.checkout-lines li { display: flex; justify-content: space-between; gap: var(--space-3); }
-.checkout-lines__meta { color: var(--color-muted); }
-.checkout-sums { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); font-size: var(--text-sm); }
-.checkout-sums div { display: flex; justify-content: space-between; gap: var(--space-3); }
-.checkout-sums dd { margin: 0; }
-.checkout-sums__later { color: var(--color-muted); }
-.checkout-sums__discount { color: var(--color-primary-text); font-weight: 600; }   /* F38 */
-.checkout-sums__left { color: var(--color-primary-text); font-weight: 600; }
-.checkout-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
-.checkout-total strong { font-size: var(--text-xl); }
-.checkout-note { margin: 0; font-size: var(--text-2xs); line-height: 1.5; color: var(--color-muted); }  /* 12px */
-.checkout-submit { width: 100%; min-height: 48px; }
-
-.checkout-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-bar);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-inline: calc(-1 * var(--space-4));   /* edge to edge: undo the page gutter */
-    padding: 14px var(--space-4) 20px;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-bar);
-}
+/* F47: the slip. */
+.checkout-summary { position: sticky; top: calc(var(--site-header-height) + 28px); font-variant-numeric: tabular-nums; }
+.checkout-summary__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.checkout-summary__head .slip__title { margin: 0; }
+.checkout-lines, .checkout-sums { margin: 0; padding: 0; list-style: none; }
+.checkout-lines { margin-top: 6px; }
+.checkout-lines li, .checkout-sums div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; }
+.checkout-lines li > span:last-child, .checkout-sums dd { margin: 0; white-space: nowrap; }
+.checkout-sums { margin-top: 6px; padding-top: var(--space-1); border-top: 1px dashed var(--color-border); }
+.checkout-sums__later dd { color: var(--color-muted); }
+.checkout-sums__discount { color: var(--color-primary-text); font-weight: 600; }
+.checkout-sums__left { color: var(--color-primary-text); font-weight: 600; }   /* the sold-out page: what is left of the budget */
+.checkout-summary__end { margin-top: 6px; border-top: 1px dashed var(--color-border); }
+.checkout-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--text-xl); font-weight: 700; }
+.checkout-summary__end .checkout-total { padding-top: 14px; }
+.checkout-tax { margin: var(--space-1) 0 18px; }
+.checkout-summary .checkout-submit { width: 100%; }
+.checkout-submit { min-height: 48px; }
+.checkout-agree { margin-top: var(--space-3); }
+.checkout-bar { display: none; }
 
 /* F50 (state 07): an item ran short meanwhile. */
 .checkout-stock { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 680px; margin: 0 auto; padding: var(--space-5); border-radius: var(--radius-lg); }
@@ -129,38 +80,31 @@
 .checkout-stock__actions { display: flex; flex-direction: column; gap: 10px; }
 .checkout-stock__actions .btn { min-height: 48px; }
 
-@media (min-width: 900px) {
-    .checkout { gap: 28px; }
-    .checkout__title { font-size: var(--text-3xl); }
-    .checkout-main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }
-    .checkout-form { gap: var(--space-5); }
-    .checkout-set { gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); }
-    .checkout-set__title { padding: 0 var(--space-2); font-size: var(--text-lg); }
-    .checkout-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-    .checkout-choice { min-height: var(--tap-min); }
-    .checkout-pay { padding: 14px; }
-    .checkout-summary { gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); }
-    .checkout-summary__title { font-size: var(--text-xl); }
-    /* Stays in view beside the long form (under the sticky header); a box taller than the screen scrolls inside it. */
-    .checkout-summary { position: sticky; top: calc(var(--site-header-height) + var(--space-4)); align-self: start; max-height: calc(100dvh - var(--site-header-height) - 2 * var(--space-4)); overflow-y: auto; overscroll-behavior-y: contain; }
-    .checkout-summary__end { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border-soft); }
-    .checkout-sums { font-size: var(--text-md); }
-    .checkout-total { font-size: var(--text-md); }
-    .checkout-total strong { font-size: var(--title-md); }  /* 24px */
-    .checkout-note { font-size: var(--text-xs); }
-    .checkout-bar { display: none; }
+@media (max-width: 1180px) {
+    .checkout-main { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); }
+    .checkout-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (hover: hover) {
-    .checkout-choice:hover:not(:has(input:checked)), .checkout-pay:hover:not(:has(input:checked)) { border-color: var(--color-muted); }
-}
-
-/* F45 (wave 4b): the company invoice. The three boxes are shown only while the checkbox is ticked, where :has is understood; in a browser
-   without it they are always shown (the server ignores them unticked), so nothing is ever hidden with no way to open it. */
-.checkout-hint { margin: 2px 0 0; }
-.checkout-invoice { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-2); }
-.checkout-invoice__fields { display: flex; flex-direction: column; gap: var(--space-3); }
-@supports selector(:has(a)) {
-    .checkout-invoice__fields { display: none; }
-    .checkout-invoice:has(#invoice-requested:checked) .checkout-invoice__fields { display: flex; }
+@media (max-width: 899px) {
+    .checkout { padding-top: 20px; }
+    .checkout__title { font-size: var(--title-page); }
+    .checkout-main { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+    .checkout-group__title { font-size: var(--text-xl); }
+    .checkout-windows__row { grid-template-columns: minmax(0, 1fr); }
+    .checkout-summary { position: static; }
+    /* The total and the button are in the bar. */
+    .checkout-summary__end, .checkout-summary .checkout-submit { display: none; }
+    .checkout-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        position: sticky;
+        bottom: 0;
+        z-index: var(--z-bar);
+        margin: var(--space-5) calc(-1 * var(--space-4)) 0;   /* edge to edge: undo the page gutter */
+        padding: 14px var(--space-4) 20px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-bar);
+    }
 }

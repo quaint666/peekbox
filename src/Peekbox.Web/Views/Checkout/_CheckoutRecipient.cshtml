@@ -1,0 +1,88 @@
+@using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CheckoutContent Text
+@model CheckoutViewModel
+@{
+    var form = Model.Form;
+    var day = Model.Box.DeliveryDate!.Value;
+    var dayName = VnDate.DayWithWeekday(day);
+    var fees = DeliveryFees.All;
+    string? Invalid(string field) => Model.ErrorFor(field) is null ? null : "true";
+    string? Described(string field) => Model.ErrorFor(field) is null ? null : field + "-error";
+}
+<section class="checkout-group" aria-labelledby="recipient-title">
+    <h2 class="checkout-group__title" id="recipient-title">@Text.Recipient</h2>
+    <div class="checkout-row">
+        <div class="field">
+            <label class="field__label" for="recipient-name">@Text.RecipientName</label>
+            <input class="input" id="recipient-name" name="recipientName" value="@form.RecipientName" maxlength="@CheckoutCheck.NameMax" required aria-invalid="@Invalid("recipient-name")" aria-describedby="@Described("recipient-name")">
+            <partial name="_FieldError" model='(Model.ErrorFor("recipient-name"), "recipient-name")' />
+        </div>
+        <div class="field">
+            <label class="field__label" for="recipient-phone">@Text.RecipientPhone</label>
+            <input class="input" id="recipient-phone" name="recipientPhone" type="tel" value="@form.RecipientPhone" inputmode="tel" required aria-invalid="@Invalid("recipient-phone")" aria-describedby="@Described("recipient-phone")">
+            <partial name="_FieldError" model='(Model.ErrorFor("recipient-phone"), "recipient-phone")' />
+        </div>
+    </div>
+    <div class="checkout-row">
+        <div class="field">
+            <label class="field__label" for="ward">@Text.Ward</label>
+            <select class="input" id="ward" name="ward" required aria-invalid="@Invalid("ward")" aria-describedby="ward-fee @Described("ward")">
+                <option value="" selected="@(form.Ward is null)">@Text.WardNone</option>
+                @foreach (var ward in Model.Wards)
+                {
+                    <option value="@ward.Id" selected="@(ward.Id == form.Ward)">@ward.Name</option>
+                }
+            </select>
+            <p class="meta" id="ward-fee">
+                @if (Model.DeliveryFeeVnd is { } fee)
+                {
+                    @Text.FeeWard <strong class="checkout-fee">@Vnd.Format(fee)</strong>
+                }
+                else
+                {
+                    @string.Format(Text.FeeAny, Vnd.Format(fees[0]), Vnd.Format(fees[1]), Vnd.Format(fees[2]))
+                }
+            </p>
+            <partial name="_FieldError" model='(Model.ErrorFor("ward"), "ward")' />
+        </div>
+        <div class="field">
+            <label class="field__label" for="street">@Text.Street</label>
+            <input class="input" id="street" name="street" value="@form.Street" maxlength="@CheckoutCheck.StreetMax" placeholder="@Text.StreetPlaceholder" autocomplete="address-line1" required aria-invalid="@Invalid("street")" aria-describedby="@Described("street")">
+            <partial name="_FieldError" model='(Model.ErrorFor("street"), "street")' />
+        </div>
+    </div>
+    @* The date is chosen in the builder and read-only here (decision M3-2): changing it means checking every item's expiry
+       again, which the builder does. *@
+    <div class="field">
+        <span class="field__label" id="date-label">@Text.Date</span>
+        <p class="checkout-date" aria-labelledby="date-label"><strong>@(char.ToUpperInvariant(dayName[0]) + dayName[1..])</strong><a class="checkout-link" href="@(SiteLinks.Builder.Href)#delivery-date">@Text.DateChange</a></p>
+        <p class="meta">@Text.DateNote</p>
+    </div>
+    <fieldset class="checkout-windows">
+        <legend class="field__label">@Text.Window</legend>
+        <div class="checkout-windows__row">
+            @foreach (var window in DeliveryWindows.All)
+            {
+                var id = "window-" + window.ToString().ToLowerInvariant();
+                var full = Model.Slots.Full.Contains(window);
+                var label = DeliveryWindows.Label(window);   // "Sáng 8:00 – 12:00": the name, then the hours under it
+                var space = label.IndexOf(' ');
+                <label class="checkout-tile@(full ? " checkout-tile--full" : "")" for="@id"><input type="radio" id="@id" name="window" value="@window" checked="@(form.Window == window && !full)" disabled="@full"><span><strong>@label[..space]</strong> <span class="meta">@label[(space + 1)..]</span>@if (full) {<span class="meta"> @Text.WindowFull</span>}</span></label>
+            }
+        </div>
+        <partial name="_FieldError" model='(Model.ErrorFor("window-morning"), "window-morning")' />
+    </fieldset>
+    @if (Model.Slots.DayFull)
+    {
+        @* F42: all three windows are taken. The date is chosen in the builder, so the way out is a link there. *@
+        <p class="alert checkout-full" role="status" id="ngay-day">
+            @string.Format(Text.DayFull, VnDate.Day(day))
+            @if (Model.Slots.NearestFreeDay is { } free)
+            {
+                <text>@Text.DayFullNearest <strong>@VnDate.Day(free)</strong>. </text>
+            }
+            <a href="@(SiteLinks.Builder.Href)#delivery-date">@Text.DayFullChange</a>
+        </p>
+    }
+</section>

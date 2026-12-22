@@ -1,7 +1,8 @@
 @using Peekbox.Web.Formatting
+@inject Peekbox.Web.Content.CheckoutContent Text
 @model CheckoutViewModel
-@* The total, in the summary on wide screens and in the bar on a phone. Without a ward the fee is not in it yet. *@
+@* The total, in the slip on wide screens and in the bar on a phone. Without a ward the fee is not in it yet. *@
 <p class="checkout-total">
-    <span>@(Model.DeliveryFeeVnd is null ? "Tạm tính (chưa gồm phí giao)" : "Tổng cộng (đã gồm thuế)")</span>
+    <span>@(Model.DeliveryFeeVnd is null ? Text.Subtotal : Text.Total)</span>
     <strong>@Vnd.Format(Model.TotalVnd)</strong>
 </p>

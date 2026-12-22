@@ -5,6 +5,9 @@ namespace Peekbox.Web.Services;
 // once a ward is picked (wave 5), the checkout as it always did.
 public static class DeliveryFees
 {
+    // The three fees in ring order, for the line that says what delivery costs before a ward is picked.
+    public static IReadOnlyList<long> All => [ForRing(1), ForRing(2), ForRing(3)];
+
     public static long ForRing(int ring) => ring switch
     {
         1 => 25_000,

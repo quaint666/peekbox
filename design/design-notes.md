@@ -130,6 +130,9 @@ Departures from `item-A.html` (the mockup keeps its own words): the switch is 89
 ## Cart
 Redesigned 2026-12-22 (round 2, "Box and slip"). The cart is the visitor's one hamper once it holds an item, so every header shows "Giỏ hàng (1)" from the first item on, and "Giỏ hàng (0)" before (screen readers hear "Giỏ hàng, 1 hộp" or "Giỏ hàng, trống"). Left: the box, read-only, with "Sửa hộp" (to the review page), "Xóa hộp" and the packaging with "Đổi". Right: the slip with the sums, the ward menu, the discount code behind "Có mã giảm giá?" and "Tiếp tục đặt hàng"; one column under 900 px, with the total and the button in a bar at the bottom. "Xóa hộp" asks first, in a small box over a dimmed page ("Xóa cả hộp quà?"). An item that expires before the delivery date shows the review page's alert. The empty cart is a centred card with "Tạo hộp quà" and "Xem hộp quà có sẵn".
 
+## Checkout
+Redesigned 2026-12-22 (round 2, "One page, cleaner"). One form in four groups split by a thin line (Người đặt, Người nhận, Thiệp và giá, Thanh toán), no cards; the delivery windows are three tiles; the slip "Đơn hàng của bạn" on the right, under the form below 900 px with the total and the button in a bar. A full window is a dashed, greyed tile with "Đã đầy".
+
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
 - **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.
