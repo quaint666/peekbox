@@ -1,4 +1,4 @@
-/* CHECKOUT: /checkout (mockup round2/build/out/checkout-A.html, "One page, cleaner"), the sold-out page and the demo notice.
+/* CHECKOUT: /checkout (mockup round2/build/out/checkout-A.html, "One page, cleaner"), and the demo notice.
    The slip is components.css. Sizes in px without a token are from the mockup. */
 .checkout { padding-top: var(--space-6); padding-bottom: var(--space-6); }
 .checkout__title { margin: 0; font-size: var(--title-xl); line-height: 1.25; }
@@ -54,7 +54,6 @@
 .checkout-sums { margin-top: 6px; padding-top: var(--space-1); border-top: 1px dashed var(--color-border); }
 .checkout-sums__later dd { color: var(--color-muted); }
 .checkout-sums__discount { color: var(--color-primary-text); font-weight: 600; }
-.checkout-sums__left { color: var(--color-primary-text); font-weight: 600; }   /* the sold-out page: what is left of the budget */
 .checkout-summary__end { margin-top: 6px; border-top: 1px dashed var(--color-border); }
 .checkout-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--text-xl); font-weight: 700; }
 .checkout-summary__end .checkout-total { padding-top: 14px; }
@@ -64,19 +63,11 @@
 .checkout-agree { margin-top: var(--space-3); }
 .checkout-bar { display: none; }
 
-/* F50 (state 07): an item ran short meanwhile. */
+/* The demo notice (Checkout/Demo.cshtml). */
 .checkout-stock { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 680px; margin: 0 auto; padding: var(--space-5); border-radius: var(--radius-lg); }
 .checkout-stock__note { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 14px; border: 1px solid var(--color-warn-border); border-radius: 12px; background: var(--color-warn-bg); color: var(--color-warn-text); }
 .checkout-stock__title { margin: 0; font-size: var(--text-base); font-weight: 700; }
 .checkout-stock__text { margin: 0; font-size: var(--text-sm); line-height: 1.6; }
-.checkout-stock__lines { margin: 0; padding: 0; list-style: none; }
-.checkout-stock__lines li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-border-soft); font-size: var(--text-md); }
-.checkout-stock__lines li > span:first-child { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.checkout-stock__name { font-weight: 600; }
-.checkout-stock__meta { font-size: var(--text-xs); color: var(--color-muted); }
-.checkout-stock__gone { opacity: 0.6; }
-.checkout-stock__gone .checkout-stock__name { text-decoration: line-through; }
-.checkout-stock__empty { margin: 0; color: var(--color-muted); }
 .checkout-stock__actions { display: flex; flex-direction: column; gap: 10px; }
 .checkout-stock__actions .btn { min-height: 48px; }
 

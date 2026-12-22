@@ -232,6 +232,11 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             return LocalRedirect(SiteLinks.Cart.Href);
         }
 
+        if (from == ReturnTo.SoldOut)
+        {
+            return LocalRedirect(SiteLinks.SoldOutPath);
+        }
+
         // Back to the same list, the same filters and as many cards (n), at the card that changed.
         var anchor = Anchors.Link(string.IsNullOrEmpty(slug) ? Anchors.Items : Anchors.ItemCard(slug));
         return LocalRedirect(ItemListQuery.Sent(category, q, sort, inDate, fit, price, brand, origin, n).Href(anchor));
