@@ -1,7 +1,7 @@
 // What the checkout page does in the browser. The page works without it; this only saves a round trip:
 // 1. A picked ward brings its delivery fee and total at once: the page is fetched again with ?ward= (the server prices
-//    it; the browser never adds money up) and the summary and the phone bar's total are swapped in.
-// 2. The "Đặt hàng" buttons name the payment that is picked ("Đặt hàng và thanh toán ZaloPay").
+//    it; the browser never adds money up) and the summary, the phone bar's total and the fee line under the ward are swapped in.
+// 2. The "Đặt hàng" buttons name the payment that is picked ("Đặt hàng và trả bằng ZaloPay").
 
 import { markBusy } from './lib/busy.js';
 import { fetchPage } from './lib/page.js';
@@ -33,8 +33,10 @@ async function showFee(): Promise<void> {
     if (redirected || asked !== latest) return; // a redirect means the box changed: leave the page as it is
     const summary = page.querySelector('#checkout-summary');
     const total = page.querySelector('#checkout-bar .checkout-total');
+    const line = page.querySelector('#ward-fee');
     if (summary) document.querySelector('#checkout-summary')?.replaceWith(summary);
     if (total) document.querySelector('#checkout-bar .checkout-total')?.replaceWith(total);
+    if (line) document.querySelector('#ward-fee')?.replaceWith(line);
     nameThePayment();
   } catch {
     // offline, too slow or the server is down: the fee shows after "Đặt hàng" instead

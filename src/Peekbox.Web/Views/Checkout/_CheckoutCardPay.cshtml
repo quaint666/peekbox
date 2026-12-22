@@ -1,0 +1,29 @@
+@using Peekbox.Web.Data
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.CheckoutContent Text
+@model CheckoutViewModel
+@{
+    var form = Model.Form;
+    string? Invalid(string field) => Model.ErrorFor(field) is null ? null : "true";
+    string? Described(string field) => Model.ErrorFor(field) is null ? null : field + "-error";
+}
+<section class="checkout-group" aria-labelledby="card-title">
+    <h2 class="checkout-group__title" id="card-title">@Text.Card</h2>
+    <div class="field">
+        <label class="field__label" for="card-message">@Text.CardMessage <span class="checkout-optional">@Text.Optional</span></label>
+        <textarea class="input checkout-card" id="card-message" name="cardMessage" rows="3" maxlength="@CardMessageRules.MaxLength" placeholder="@Text.CardPlaceholder" aria-invalid="@Invalid("card-message")" aria-describedby="@Described("card-message")">@form.CardMessage</textarea>
+        <partial name="_FieldError" model='(Model.ErrorFor("card-message"), "card-message")' />
+    </div>
+    <label class="checkout-check" for="hide-prices"><input type="checkbox" id="hide-prices" name="hidePrices" value="true" checked="@form.HidePrices"><span>@Text.HidePrices<span class="meta checkout-check__note">@Text.HidePricesNote</span></span></label>
+</section>
+<section class="checkout-group" aria-labelledby="payment-title">
+    <h2 class="checkout-group__title" id="payment-title">@Text.Payment</h2>
+    <label class="checkout-tile checkout-tile--wide" for="payment-zalopay">
+        <input type="radio" id="payment-zalopay" name="payment" value="@PaymentMethod.ZaloPay" checked="@(form.Payment == PaymentMethod.ZaloPay)">
+        <span><strong>@Text.Zalopay</strong><span class="meta checkout-check__note">@Text.ZalopayNote</span></span>
+    </label>
+    <label class="checkout-tile checkout-tile--wide" for="payment-cod">
+        <input type="radio" id="payment-cod" name="payment" value="@PaymentMethod.CashOnDelivery" checked="@(form.Payment == PaymentMethod.CashOnDelivery)">
+        <span><strong>@Text.Cod</strong><span class="meta checkout-check__note">@Text.CodNote</span></span>
+    </label>
+</section>

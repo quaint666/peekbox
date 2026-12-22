@@ -1,0 +1,5 @@
+@using Peekbox.Web.Data
+@inject Peekbox.Web.Content.CheckoutContent Text
+@model CheckoutViewModel
+@* The order button, in the slip and in the phone bar. It names the payment that is picked; checkout.ts keeps it current. *@
+<button type="submit" form="checkout-form" class="btn btn--primary checkout-submit" data-label-zalopay="@Text.SubmitZalopay" data-label-cod="@Text.SubmitCod">@(Model.Form.Payment == PaymentMethod.CashOnDelivery ? Text.SubmitCod : Text.SubmitZalopay)</button>
