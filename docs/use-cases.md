@@ -1,10 +1,12 @@
 # Use cases
 
+Last edited: 2026-12-22
+
 Actors: **Customer** (anyone building a hamper; no account), **Visitor** (only reading), **Staff** (admin, built after the front end).
 
 | ID | Use case | Actor | Main steps | Alternatives and errors | Functions |
 |---|---|---|---|---|---|
-| UC01 | Build a hamper within a budget | Customer | Open the builder; set budget and delivery date; browse; add items; watch the budget bar; continue | An over-budget item is disabled; a sold-out item is disabled; an item expiring too soon shows amber | F14, F16, F20–F25 |
+| UC01 | Build a hamper within a budget | Customer | Open the builder; set budget and delivery date; browse; add items; watch the budget bar; continue | An over-budget item is disabled; a sold-out item is disabled; an item expiring too soon shows its expiry day in red | F14, F16, F20–F25 |
 | UC02 | Start from a starter hamper | Customer | Pick "use this hamper"; the box fills; edit freely | An item in it is expired for the date: flagged like any item | F15, F22 |
 | UC03 | Find an item | Customer | Type in search (accents optional); pick a suggestion; sort; filter by category or in-date | No match: a "no items match" box with "clear filter" | F17–F19 |
 | UC04 | Read an item and add it | Customer | Open the item; read facts, allergens, storage; add to the hamper; share the link | Item expired for the date: adding is blocked | F26–F29, F31, F32 |
@@ -23,5 +25,5 @@ Actors: **Customer** (anyone building a hamper; no account), **Visitor** (only r
 | UC17 | Find an order later | Customer | Open "Tra cứu đơn hàng"; type the order number and the sender's phone; land on the confirmation page | No match: one message for any wrong value, data kept; too many tries: a wait message | F60 |
 | UC18 | Order the same hamper again | Customer | Open the order page; press "Đặt lại hộp này"; confirm if the box already holds items; land in the builder with the items back | An item is short of stock: the button is off and says which | F71 |
 | UC19 | Keep the delivery day in a calendar | Customer | On the order page press "Thêm vào lịch"; open the file | A cancelled or delivered order has no link | F72 |
-| UC20 | Choose a free delivery day | Customer | In the builder type the date as dd/mm/yyyy, or press one of the next ten days | A full or closed day is marked "Kín" and cannot be pressed | F75 |
+| UC20 | Choose a free delivery day | Customer | In the builder type the date as dd/mm/yyyy, or press one of the next seven days | A full or closed day is marked "Kín" and cannot be pressed | F75 |
 | UC21 | Cancel an order | Staff | Open the order in the admin; choose "Đã huỷ" while it is Mới, Đang chuẩn bị or Đang giao | Stock goes back; a paid ZaloPay order is refunded in ZaloPay's portal and the admin records it | F70 |
