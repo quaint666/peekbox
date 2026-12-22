@@ -32,6 +32,7 @@
     <None Include="..\..\content\data\occasion-dates.json" Link="Content\occasion-dates.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\content\data\occasions.json" Link="Content\occasions.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\content\data\cart.json" Link="Content\cart.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\content\data\item.json" Link="Content\item.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\content\data\checkout.json" Link="Content\checkout.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The blog posts stay in content/blog/ (one copy); they are copied next to the app and read at start. -->
     <None Include="..\..\content\blog\*.md" Link="Content\blog\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

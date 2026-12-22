@@ -45,6 +45,11 @@
           data-earliest="@Iso(Model.Earliest)" data-latest="@Iso(Model.Latest)" data-today="@Iso(Model.Today)"
           data-error-budget="@t.BudgetError" data-error-invalid="@t.DateInvalid" data-error-early="@t.DateTooEarly" data-error-late="@t.DateTooLate"
           data-month="@t.CalendarMonth" data-weekdays="@string.Join(',', t.WeekdaysShort)" data-days="@string.Join(',', t.Weekdays)">
+        @if (Model.ReturnToItem is { } returnItem)
+        {
+            <input type="hidden" name="from" value="@ReturnTo.Item.Value()">
+            <input type="hidden" name="on" value="@returnItem">
+        }
         <h1 class="start__title" tabindex="-1">@t.Title</h1>
         <p class="start__lead">@t.Lead</p>
 

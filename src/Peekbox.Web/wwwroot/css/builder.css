@@ -103,7 +103,6 @@
 .budget-meter::-moz-meter-bar { border-radius: 5px; background: var(--color-primary); }
 
 @media (min-width: 900px) {
-    .item-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-5); }
     .item-card { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
     .item-card__img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
     .item-card__photo { border-radius: 0; }

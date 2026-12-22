@@ -17,7 +17,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
     // saved (found by the cookie), or are empty: nothing is filled in for the visitor. HEAD as well, as link checkers and uptime monitors ask.
     [HttpGet(SiteLinks.BuilderPath)]
     [HttpHead(SiteLinks.BuilderPath)]
-    public async Task<IActionResult> Budget(CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Budget(string? from = null, string? on = null, CancellationToken cancellationToken = default)
     {
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var used = TempData[OccasionsController.UsedHamperKey] is string json ? System.Text.Json.JsonSerializer.Deserialize<UsedHamper>(json) : null;
@@ -29,8 +29,18 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
             // typing such a date (decision 2026-11-16).
             DateProblem = hamper?.DeliveryDate < limits.Earliest ? DateProblem.TooEarly : DateProblem.None,
             UsedHamper = used,
+            ReturnToItem = await ReturnItemAsync(from, on, cancellationToken),
         }, cancellationToken));
     }
+
+    // The item page's "Đặt ngân sách và ngày giao" sends from=item&on={slug}; step 1 then returns there after the save. "on" is
+    // looked up, never used as an address: only the slug of a real item gets through (null for anything else), and a made-up
+    // value is not even kept in the form. The shape check first, so a value the database cannot read never reaches it.
+    private async Task<string?> ReturnItemAsync(string? from, string? on, CancellationToken cancellationToken) =>
+        from == ReturnTo.Item.Value() && on is { Length: > 0 and <= 100 } && on.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-')
+            && await catalog.FindAsync(on, cancellationToken) is { } item
+            ? item.Slug
+            : null;
 
     // The parts of step 1 that come from the data: the next days with "Kín" and the occasion of "Hoặc chọn một hộp có sẵn".
     private async Task<BudgetPage> BudgetPageAsync(BudgetPage page, CancellationToken cancellationToken)
@@ -251,6 +261,7 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
                 DateText = date is { } ok ? VnDate.Day(ok) : dateText,
                 BudgetProblem = budgetProblem,
                 DateProblem = dateProblem,
+                ReturnToItem = await ReturnItemAsync(form.From, form.On, cancellationToken),
             }, cancellationToken));
         }
 
@@ -261,6 +272,8 @@ public class BuilderController(BuilderLimits limits, HamperService hampers, Item
 
         var hamper = await hampers.SaveAsync(HamperCookie.Read(Request), budget, date, cancellationToken);
         HamperCookie.Write(Response, hamper.Token);
-        return LocalRedirect(SiteLinks.BuilderItemsPath);
+        return await ReturnItemAsync(form.From, form.On, cancellationToken) is { } slug
+            ? LocalRedirect(SiteLinks.Item(slug) + Anchors.Link(Anchors.ItemBuy))
+            : LocalRedirect(SiteLinks.BuilderItemsPath);
     }
 }
