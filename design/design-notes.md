@@ -133,6 +133,9 @@ Redesigned 2026-12-22 (round 2, "Box and slip"). The cart is the visitor's one h
 ## Checkout
 Redesigned 2026-12-22 (round 2, "One page, cleaner"). One form in four groups split by a thin line (Người đặt, Người nhận, Thiệp và giá, Thanh toán), no cards; the delivery windows are three tiles; the slip "Đơn hàng của bạn" on the right, under the form below 900 px with the total and the button in a bar. A full window is a dashed, greyed tile with "Đã đầy".
 
+## Sold out
+Redesigned 2026-12-22 (round 2, "With replacements"). A centred 680 px column: what happened, "Hộp của bạn bây giờ" with the gone item struck through, "Món cùng nhóm vừa số tiền còn lại" (three tiles, two on a phone up to 420 px; at most two rows when several items are gone), one button to order what is left. No breadcrumb.
+
 ## Built differently from the mockups (M3)
 Each one is on purpose; change the mockup or the page when the reason goes away.
 - **The confirmation email is optional (F61, built in wave 6).** The buyer may leave the email out, so the pages do not promise one. Confirmation (07): the banner says "Hãy lưu đường dẫn của trang này để xem lại đơn hàng. Bạn cũng có thể dùng mục Tra cứu đơn hàng…" (the words link to /track) instead of "Chúng tôi đã gửi email xác nhận…". Track (12): the hint under the order number is "Mã có trên trang xác nhận đơn hàng." without the email.

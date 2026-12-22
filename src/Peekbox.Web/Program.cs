@@ -73,6 +73,7 @@ if (paymentSettings.ZaloPay is { } zaloPay)
 }
 
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<Replacements>();
 builder.Services.AddScoped<OrderCancelling>();
 builder.Services.AddScoped<ZaloPayPayments>();
 builder.Services.AddScoped<AdminOrders>();

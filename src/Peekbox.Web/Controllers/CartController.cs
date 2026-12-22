@@ -19,6 +19,7 @@ public class CartController(BuilderLimits limits, HamperService hampers, RateLim
     // ward: a ward picked in the summary, to show its delivery fee (the checkout still asks for the ward; its own address carries the choice over).
     public async Task<IActionResult> Index(string? ward, CancellationToken cancellationToken)
     {
+        TempData.Remove(CheckoutController.SoldOutKey);   // the sold-out notice is over once the visitor is back in the cart
         var hamper = await hampers.FindAsync(HamperCookie.Read(Request), cancellationToken);
         var box = hamper is null ? null : await hampers.BoxAsync(hamper, cancellationToken);
         if (hamper is not null && box is { Lines.Count: > 0 })
