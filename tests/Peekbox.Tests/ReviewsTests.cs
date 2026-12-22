@@ -59,7 +59,8 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         var page = await visitor.PageAsync($"/items/{Slug}");
         Assert.Contains("Cảm ơn bạn. Đánh giá sẽ hiện trên trang sau khi cửa hàng duyệt.", page);
         Assert.DoesNotContain("Trà thơm, đóng gói đẹp.", page);
-        Assert.Contains("Món này chưa có đánh giá nào.", page);
+        Assert.Contains("Chưa có đánh giá nào.", page);
+        Assert.DoesNotMatch(@"<details[^>]* open", page);   // the form is closed again after a good post
         Assert.DoesNotContain("Cảm ơn bạn. Đánh giá", await visitor.PageAsync($"/items/{Slug}"));   // shown once
     }
 

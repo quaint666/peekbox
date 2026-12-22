@@ -1,14 +1,56 @@
 @using Peekbox.Web.Formatting
+@using Peekbox.Web.Services
+@inject Peekbox.Web.Content.ItemContent Text
 @model ItemViewModel
-@* The budget and the add control of the item page (F28, mockup 03). Drawn twice by Index.cshtml: in the card next to the
-   photo, and in the bar at the bottom of a phone screen; CSS shows one of them. Every number comes from the server. *@
-@if (Model.Box is { } box)
-{
+@* The action block of the item page (F28), by what the visitor has: no budget and date yet (A), a box and the item in date (B), a box
+   and the item expires before the delivery day (C), or sold out. Drawn twice by Index.cshtml: beside the photo and in the bar at the
+   bottom of a phone screen; CSS shows one of them. Every number and date comes from the server; the sentences are item.json. *@
+@{
     var item = Model.Item;
-    var quantity = box.QuantityOf(item.Slug);
-    // BuilderController.Quantity sends the visitor back to this page instead of the list.
+    var box = Model.Box;
+    var quantity = box?.QuantityOf(item.Slug) ?? 0;
+}
+@if (item.SoldOut && quantity == 0)
+{
+    <p class="item-buy__note"><strong>@Text.SoldOut</strong></p>
+}
+else if (box is null)
+{
+    @* A: no budget and date saved yet, or the saved date has passed. Step 1 sends the visitor back to this item. *@
+    <a class="btn btn--primary item-buy__go" href="@SiteLinks.BuilderFromItem(item.Slug)">@Text.BuyStart</a>
+    <p class="item-buy__note">@Text.BuyStartNote</p>
+}
+else if (Model.InDate == false && quantity == 0)
+{
+    @* C: this item expires before the day the box is delivered, so it cannot go in. *@
+    @* The shop wants the item to last the spare days after delivery too, so it can expire after the delivery day and still be too old. *@
+    var expiry = item.ExpiryDate!.Value;
+    var delivery = Model.DeliveryDate!.Value;
+    <p class="alert item-buy__late" role="alert">@(expiry < delivery
+        ? string.Format(Text.BuyLate, VnDate.Day(expiry), VnDate.Day(delivery))
+        : string.Format(Text.BuyLateMargin, VnDate.Day(expiry), VnDate.Day(delivery), BuilderLimits.ShelfMarginDays))</p>
+    <a class="item-buy__change" href="@SiteLinks.BuilderFromItem(item.Slug)">@Text.BuyChangeDate</a>
+}
+else
+{
+    @* B: the box, with what is left and the day. Over budget there is no "còn", so the sums say "Vượt ngân sách" instead. *@
     var control = new QuantityControl(SiteLinks.Quantity(ReturnTo.Item), item.Slug, item.Name, quantity,
-        box.StatusOf(item.Priced), box.OverByVnd(item.PriceVnd), item.SoldOut, "Thêm vào hộp");
+        box.StatusOf(item.Priced), box.OverByVnd(item.PriceVnd), item.SoldOut, Text.BuyAdd);
+    var sentences = new List<string>();
+    if (!box.Quote.OverBudget)
+    {
+        sentences.Add(string.Format(Text.BuyBox, Vnd.Format(box.LeftOrOverVnd), VnDate.Day(Model.DeliveryDate!.Value)));
+    }
+
+    if (item.ExpiryDate is not null && Model.InDate == true)
+    {
+        sentences.Add(Text.BuyInDate);
+    }
+
+    if (sentences.Count > 0)
+    {
+        <p class="item-buy__note">@string.Join(" ", sentences)</p>
+    }
     <dl class="box-sums item-buy__sums">
         <div class="box-sums__row"><dt>Ngân sách</dt><dd>@Vnd.Format(box.BudgetVnd)</dd></div>
         <div class="box-sums__bar"><meter class="budget-meter" min="0" max="@Math.Max(box.BudgetVnd, 1)" value="@box.Quote.TotalVnd" aria-hidden="true"></meter></div>
@@ -28,10 +70,4 @@
             <p class="item-buy__in"><span>Đã có trong hộp</span> <strong>@Vnd.Format(box.Lines.First(l => l.Slug == item.Slug).LineVnd)</strong></p>
         }
     </div>
-}
-else
-{
-    @* No budget and date saved yet, or the saved date has passed: the items are locked, as on /builder. *@
-    <p class="item-buy__locked">Lưu ngân sách và ngày giao để thêm món.</p>
-    <a class="btn btn--primary item-buy__go" href="@SiteLinks.Builder.Href">Đặt ngân sách và ngày giao</a>
 }
