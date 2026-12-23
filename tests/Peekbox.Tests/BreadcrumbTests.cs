@@ -40,7 +40,7 @@ public class BreadcrumbTests(PeekboxFixture fixture)
             Token = Guid.NewGuid().ToString("N"), SenderName = "A", SenderPhone = "0900000000", SenderEmail = "a@example.com",
             RecipientName = "B", RecipientPhone = "0900111111", WardId = ward.Id, WardName = ward.Name, Street = "12 đường mẫu",
             DeliveryDate = new DateOnly(2027, 1, 15), DeliveryWindow = DeliveryWindow.Morning, GoodsVnd = 100_000,
-            PackagingName = "Hộp giấy kraft", PackagingFeeVnd = 0, DeliveryFeeVnd = 0, TotalVnd = 100_000, CreatedAt = DateTimeOffset.UtcNow,
+            PackagingName = "Hộp giấy kraft", PackagingFeeVnd = 0, DeliveryFeeVnd = 0, TotalVnd = 100_000, CreatedAt = TestClock.Instance.GetUtcNow(),
             Items = [new OrderItem { ProductId = product.Id, Name = "x", Brand = "y", Origin = "z", WeightGrams = 100, ExpiryDate = new DateOnly(2028, 1, 1), UnitPriceVnd = 100_000, Quantity = 1 }],
         };
         db.Orders.Add(order);

@@ -61,7 +61,7 @@ public class ClearAndResumeTests(PeekboxFixture fixture)
         var page = await visitor.PageAsync("/builder/chon-mon");
         Assert.DoesNotContain("Xóa hộp", page);                 // an empty box has nothing to clear
         Assert.Contains("500.000", page);                      // the budget stayed
-        Assert.Contains(TestDates.TodayInVietnam.AddDays(20).ToString("dd/MM/yyyy"), page);   // and the date
+        Assert.Contains(TestDates.TodayInVietnam.AddDays(20).ToString("dd/MM"), page);   // and the date (no year: the same one as today's)
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public class OrderPlacingTests(PeekboxFixture fixture)
             var hamper = new Hamper
             {
                 Token = token, BudgetVnd = 500_000, DeliveryDate = delivery, PackagingId = packagingId,
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             foreach (var (slug, quantity) in lines)
             {

@@ -267,7 +267,7 @@ public class AdminCutoffsTests(PeekboxFixture fixture)
     private async Task SetDayAsync(DateOnly day, DeliveryDayKind kind, int? limit = null) =>
         await fixture.WithDbAsync(async db =>
         {
-            db.DeliveryDays.Add(new DeliveryDay { Date = day, Kind = kind, Limit = limit, UpdatedAt = DateTimeOffset.UtcNow });
+            db.DeliveryDays.Add(new DeliveryDay { Date = day, Kind = kind, Limit = limit, UpdatedAt = TestClock.Instance.GetUtcNow() });
             return await db.SaveChangesAsync();
         });
 
@@ -317,7 +317,7 @@ public class AdminCutoffsTests(PeekboxFixture fixture)
         var ward = await fixture.WithDbAsync(db => db.Wards.AsNoTracking().OrderBy(w => w.SortOrder).FirstAsync(w => w.Ring == 1));
         await fixture.WithDbAsync(async db =>
         {
-            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow() };
             hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == "tra-sen")).Id, Quantity = 1 });
             db.Hampers.Add(hamper);
             return await db.SaveChangesAsync();

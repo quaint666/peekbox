@@ -24,7 +24,7 @@ public class PaymentFailedTests(PeekboxFixture fixture)
             var hamper = new Hamper
             {
                 Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery.AddDays(50), PackagingId = "hard-bow",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == "tra-sen")).Id, Quantity = 1 });
             db.Hampers.Add(hamper);

@@ -59,7 +59,7 @@ public class BuilderDaysTests(PeekboxFixture fixture)
     public async Task A_closed_day_is_off_and_says_Kin_and_the_others_can_be_pressed()
     {
         var closed = Earliest().AddDays(2);
-        await fixture.WithDbAsync(db => db.DeliveryDays.AddAsync(new DeliveryDay { Date = closed, Kind = DeliveryDayKind.Closed, UpdatedAt = DateTimeOffset.UtcNow }).AsTask().ContinueWith(_ => db.SaveChangesAsync()).Unwrap());
+        await fixture.WithDbAsync(db => db.DeliveryDays.AddAsync(new DeliveryDay { Date = closed, Kind = DeliveryDayKind.Closed, UpdatedAt = TestClock.Instance.GetUtcNow() }).AsTask().ContinueWith(_ => db.SaveChangesAsync()).Unwrap());
         try
         {
             var html = Html(await new Visitor(fixture.Client()).PageAsync("/builder"));

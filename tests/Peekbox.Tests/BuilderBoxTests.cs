@@ -20,7 +20,7 @@ public class BuilderBoxTests(PeekboxFixture fixture)
         var token = Guid.NewGuid().ToString("N");
         await fixture.WithDbAsync(db =>
         {
-            db.Hampers.Add(new Hamper { Token = token, BudgetVnd = budget, DeliveryDate = delivery ?? Delivery, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+            db.Hampers.Add(new Hamper { Token = token, BudgetVnd = budget, DeliveryDate = delivery ?? Delivery, CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow() });
             return db.SaveChangesAsync();
         });
         return new Visitor(fixture.Client(), token);

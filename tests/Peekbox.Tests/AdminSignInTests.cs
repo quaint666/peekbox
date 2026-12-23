@@ -113,7 +113,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         Assert.DoesNotContain(Generic, locked);
         Assert.Contains("class=\"btn btn--primary admin-login__submit\" disabled", fifth.Html);   // the button is off, as in state 15
         var until = (await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd)))!.Value;
-        Assert.InRange(until - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15.1));
+        Assert.InRange(until - TestClock.Instance.GetUtcNow(), TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15.1));
 
         var right = await AttemptAsync(name, AdminTestKit.Password);
         Assert.Equal(HttpStatusCode.OK, right.Status);
@@ -146,7 +146,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
 
         var many = await AdminTestKit.CreateUserAsync(fixture);
         await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => AttemptAsync(many, "wrong")));
-        Assert.True((await AdminTestKit.WithUserAsync(fixture, many, (_, u) => Task.FromResult(u.LockoutEnd))) > DateTimeOffset.UtcNow);
+        Assert.True((await AdminTestKit.WithUserAsync(fixture, many, (_, u) => Task.FromResult(u.LockoutEnd))) > TestClock.Instance.GetUtcNow());
         Assert.Contains("khóa", WebUtility.HtmlDecode((await AttemptAsync(many, AdminTestKit.Password)).Html));
     }
 
@@ -328,7 +328,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
             await AttemptAsync(name, "wrong-" + i);
         }
 
-        Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > DateTimeOffset.UtcNow);
+        Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > TestClock.Instance.GetUtcNow());
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync("/admin/account")).StatusCode);
     }
 
@@ -338,7 +338,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         var name = await AdminTestKit.CreateUserAsync(fixture);
         var visitor = await AdminTestKit.SignedInAsync(fixture, name);
         await visitor.PageAsync("/admin/account");
-        await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(10); return await db.SaveChangesAsync(); });
+        await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = TestClock.Instance.GetUtcNow().AddMinutes(10); return await db.SaveChangesAsync(); });
         var hash = await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.PasswordHash));
 
         var response = await visitor.PostAsync("/admin/account/password", new() { ["currentPassword"] = AdminTestKit.Password, ["newPassword"] = "a-brand-new-passphrase", ["confirmPassword"] = "a-brand-new-passphrase" });
@@ -404,7 +404,7 @@ public class AdminSignInTests(PeekboxFixture fixture)
         }
 
         Assert.Equal("/admin/login", last.Headers.Location?.OriginalString);   // the fifth wrong one signs the person out
-        Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > DateTimeOffset.UtcNow);
+        Assert.True((await AdminTestKit.WithUserAsync(fixture, name, (_, u) => Task.FromResult(u.LockoutEnd))) > TestClock.Instance.GetUtcNow());
         // The session is over for good, not only while the lock lasts: someone with a stolen cookie gets no second round of guesses.
         await AdminTestKit.WithUserAsync(fixture, name, async (db, u) => { u.LockoutEnd = null; return await db.SaveChangesAsync(); });
         Assert.StartsWith("/admin/login", AdminTestKit.Where(await visitor.GetAsync("/admin/account")));

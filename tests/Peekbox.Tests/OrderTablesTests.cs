@@ -78,7 +78,7 @@ public class OrderTablesTests(PeekboxFixture fixture)
                 RecipientName = "B", RecipientPhone = "0900111111", WardId = ward.Id, WardName = ward.Name, Street = "12 đường mẫu",
                 DeliveryDate = new DateOnly(2027, 1, 15), DeliveryWindow = DeliveryWindow.Morning, GoodsVnd = goods,
                 PackagingName = "Hộp giấy kraft", PackagingFeeVnd = 0, DeliveryFeeVnd = delivery, TotalVnd = total,
-                CreatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(),
                 Items =
                 [
                     new OrderItem

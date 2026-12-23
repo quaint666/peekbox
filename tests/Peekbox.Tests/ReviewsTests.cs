@@ -191,7 +191,7 @@ public class ReviewsTests(PeekboxFixture fixture) : IAsyncLifetime
         return await fixture.WithDbAsync(async db =>
         {
             var productId = await db.Products.Where(p => p.Slug == Slug).Select(p => p.Id).SingleAsync();
-            var review = new Review { ProductId = productId, OrderId = id, Rating = rating, AuthorName = name, Text = text, Status = status, CreatedAt = DateTimeOffset.UtcNow };
+            var review = new Review { ProductId = productId, OrderId = id, Rating = rating, AuthorName = name, Text = text, Status = status, CreatedAt = TestClock.Instance.GetUtcNow() };
             db.Reviews.Add(review);
             await db.SaveChangesAsync();
             return review.Id;

@@ -111,7 +111,7 @@ public class OrderPageTests(PeekboxFixture fixture)
         var (token, _, stock) = await PlaceAsync(1, PaymentMethod.CashOnDelivery);
         try
         {
-            await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-61))));
+            await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, TestClock.Instance.GetUtcNow().AddMinutes(-61))));
             var number = OrderNumber.Format(await fixture.WithDbAsync(db => db.Orders.Where(o => o.Token == token).Select(o => o.Id).SingleAsync()));
 
             var html = await PageAsync(token);

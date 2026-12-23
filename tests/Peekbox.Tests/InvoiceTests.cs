@@ -97,7 +97,7 @@ public class InvoiceTests(PeekboxFixture fixture)
         var token = Guid.NewGuid().ToString("N");
         await fixture.WithDbAsync(async db =>
         {
-            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow() };
             hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == "tra-sen")).Id, Quantity = 1 });
             db.Hampers.Add(hamper);
             return await db.SaveChangesAsync();

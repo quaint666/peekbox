@@ -6,7 +6,7 @@ namespace Peekbox.Tests;
 // cannot disagree on what "today" is.
 internal static class TestDates
 {
-    public static DateOnly TodayInVietnam => new BuilderLimits(TimeProvider.System).Today;
+    public static DateOnly TodayInVietnam => new BuilderLimits(TestClock.Instance).Today;
 
     // A month ahead: every seed item the tests use is in date for it.
     public static DateOnly Delivery => TodayInVietnam.AddDays(30);

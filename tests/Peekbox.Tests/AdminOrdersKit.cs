@@ -33,7 +33,7 @@ internal static class AdminOrdersKit
                 WardId = ward.Id, WardName = ward.Name, Street = "12 đường mẫu", DeliveryDate = day, DeliveryWindow = window,
                 CardMessage = cardMessage, HidePrices = hidePrices, GoodsVnd = goods, PackagingName = "Hộp cứng có nơ", PackagingFeeVnd = 40_000,
                 DeliveryFeeVnd = 25_000, CouponCode = couponCode, DiscountVnd = discount, TotalVnd = goods + 40_000 + 25_000 - discount,
-                TrackingCode = trackingCode, AdminNote = adminNote, CreatedAt = DateTimeOffset.UtcNow,
+                TrackingCode = trackingCode, AdminNote = adminNote, CreatedAt = TestClock.Instance.GetUtcNow(),
                 Items = [new OrderItem { ProductId = product.Id, Name = product.Name, Brand = product.Brand, Origin = product.Origin, WeightGrams = product.WeightGrams, ExpiryDate = product.ExpiryDate, UnitPriceVnd = product.PriceVnd, Quantity = quantity }],
             };
             db.Orders.Add(order);

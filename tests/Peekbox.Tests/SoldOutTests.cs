@@ -22,7 +22,7 @@ public class SoldOutTests(PeekboxFixture fixture)
             var hamper = new Hamper
             {
                 Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery, PackagingId = "hard-bow",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             foreach (var (slug, quantity) in new[] { ("tra-sen", teas), ("banh-pia", 1) }.Where(l => l.Item2 > 0))
             {
