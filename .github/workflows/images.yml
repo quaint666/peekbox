@@ -68,18 +68,9 @@ jobs:
             -t "$APP_IMAGE:$TAG" .
 
       # A HIGH or CRITICAL finding that has a fix fails the build, so nothing is published. An exception goes in
-      # .trivyignore.yaml, with a reason and an end date. The scanner reads a saved copy of the image (no Docker socket),
-      # and runs before the registry login.
+      # .trivyignore.yaml, with a reason and an end date (tools/scan-image.sh). It runs before the registry login.
       - name: Scan the image for known vulnerabilities
-        run: |
-          docker save "$APP_IMAGE:$TAG" -o "$RUNNER_TEMP/image.tar"
-          mkdir -p "$RUNNER_TEMP/trivy"
-          docker run --rm -u "$(id -u):$(id -g)" \
-            -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy:/cache" \
-            -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
-            "$TRIVY_IMAGE" image --cache-dir /cache --input /image.tar \
-            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-            --ignorefile /trivyignore.yaml --exit-code 1
+        run: tools/scan-image.sh "$APP_IMAGE:$TAG"
 
       - name: Start a throwaway Postgres on a private network
         run: |

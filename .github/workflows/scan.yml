@@ -1,0 +1,30 @@
+# A new vulnerability can appear with no change here. Once a week this builds main and scans it; a finding that would
+# block the next publish fails the run, and GitHub's failure mail is the notice. It publishes nothing. It also runs on a
+# pull request that changes the scan itself.
+name: scan
+
+on:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/scan.yml
+      - tools/scan-image.sh
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The same pin as images.yml.
+      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build the image
+        run: docker build --provenance=false -t peekbox-scan:local .
+      - name: Scan it
+        run: tools/scan-image.sh peekbox-scan:local
