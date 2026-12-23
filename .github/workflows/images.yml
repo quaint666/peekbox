@@ -24,9 +24,16 @@ on:
     branches: [main]
     # A push that changes only docs builds nothing: the images never contain them.
     paths: *image-paths
+  # Runs the upgrade test again for a published build, after production has moved: nothing is built or pushed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published image tag to test (12 hex characters)
+        required: true
 
 jobs:
   images:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -42,6 +49,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 31 # the upgrade test looks back for the last published build
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
 
       - name: Compute the image tag (first 12 characters of the commit)
         env:
@@ -147,6 +160,14 @@ jobs:
           [ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP_IMAGE:$TAG")" = "$GITHUB_SHA" ]
           docker logs "$CI_NAME-web" 2>&1 | grep -q "Peekbox build $TAG, built 20"
 
+      # A rollback keeps the new schema, so the previous image must work on it (tools/upgrade-check.sh).
+      - name: Upgrade test, from production's version and the last main build
+        env:
+          PROD_TAG: ${{ vars.PROD_TAG }}
+          PROD_APP_DIGEST: ${{ vars.PROD_APP_DIGEST }}
+          LAST_MAIN: "true"
+        run: tools/upgrade-check.sh "$APP_IMAGE:$TAG" "$TAG"
+
       - name: Show the web logs if something above failed
         if: failure()
         run: docker logs "$CI_NAME-web" 2>&1 | tail -40 || true
@@ -179,3 +200,27 @@ jobs:
           docker network rm "$CI_NAME" 2>/dev/null || true
           docker logout "$REGISTRY" || true
           docker rmi "$APP_IMAGE:$TAG" 2>/dev/null || true
+
+  upgrade-published:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # the checkout; the images are public, so pulling needs nothing
+    env:
+      APP_IMAGE: ghcr.io/${{ github.repository }}
+      CI_NAME: peekbox-ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+      - name: Upgrade test of the published image, from production's version
+        env:
+          TAG: ${{ inputs.tag }}
+          PROD_TAG: ${{ vars.PROD_TAG }}
+          PROD_APP_DIGEST: ${{ vars.PROD_APP_DIGEST }}
+        run: |
+          [[ $TAG =~ ^[0-9a-f]{12}$ ]] || { echo "the tag is not 12 hex characters"; exit 1; }
+          docker pull -q "$APP_IMAGE:$TAG" >/dev/null
+          tools/upgrade-check.sh "$APP_IMAGE:$TAG" "$TAG"
