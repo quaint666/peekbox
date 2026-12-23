@@ -18,4 +18,4 @@ See `README.md`. `dotnet test` needs `ConnectionStrings__Default` pointing at a 
 - A new test checks what a visitor sees (words, redirects, status codes), not class names or internal state.
 - Cover the refusal too: a bad value, a second tap, a request twice at once.
 - Same result every run: no real clock (`TestDates`), no dependence on test order.
-- After a change run all suites: `dotnet test`, and `npm test` and `npm run check` in `src/Peekbox.Web`.
+- After a change run the full suites in CI (push the branch, open a draft pull request); small single checks may run locally.
