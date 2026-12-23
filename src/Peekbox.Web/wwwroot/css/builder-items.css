@@ -95,7 +95,7 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
 .item-card--in-box .item-card__photo { outline: 3px solid var(--color-primary-text); outline-offset: -3px; }
 .pick-card--off .item-card__img { opacity: 0.6; }
 .item-card__foot { position: absolute; right: 10px; bottom: 10px; }
-.item-card__foot > * { box-shadow: var(--shadow-pop); }   /* the mockup's lift off the photo */
+.item-card__foot > * { border-radius: var(--radius-sm); box-shadow: var(--shadow-pop); }   /* the mockup's lift off the photo; the radius so the shadow of "+ Thêm"'s form is not square */
 .pick-card__row { display: flex; justify-content: space-between; gap: var(--space-3); }
 .item-card__name { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.35; }
 .item-card__link { color: inherit; text-decoration: none; }
