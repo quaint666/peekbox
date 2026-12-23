@@ -203,6 +203,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read # the checkout; the images are public, so pulling needs nothing
     env:
       APP_IMAGE: ghcr.io/${{ github.repository }}
       CI_NAME: peekbox-ci-${{ github.run_id }}
