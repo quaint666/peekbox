@@ -1,3 +1,4 @@
+using Peekbox.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Peekbox.Web.Data;
 
@@ -43,6 +44,16 @@ public class CatalogueTests(PeekboxFixture fixture)
         }
 
         Assert.Equal(27, File.Products.Count(p => p.ExpiryDate is null));
+    }
+
+    // The sample expiry dates are fixed, so they age: an item soon drops out of the builder for the tests' delivery day
+    // (TestDates.Delivery) and other tests fail with no code change. This one fails a month before that, on purpose.
+    [Fact]
+    public void Every_sample_food_item_is_still_in_date_a_month_from_now()
+    {
+        var delivery = TestDates.Delivery.AddDays(30);
+        var ageing = File.Products.Where(p => !BuilderLimits.IsInDate(p.ExpiryDate, delivery)).Select(p => $"{p.Slug} {p.ExpiryDate:yyyy-MM-dd}").ToList();
+        Assert.True(ageing.Count == 0, "move the dates in content/data/products.json a year on: " + string.Join(", ", ageing));
     }
 
     [Fact]
