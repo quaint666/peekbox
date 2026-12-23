@@ -56,7 +56,7 @@ public class QueryCountTests(PeekboxFixture fixture, ITestOutputHelper output)
             var hamper = new Hamper
             {
                 Token = token, BudgetVnd = 5_000_000, DeliveryDate = TestDates.Delivery, PackagingId = "hard-bow",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             foreach (var id in await db.Products.AsNoTracking().Where(p => p.Stock > 0 && (p.ExpiryDate == null || p.ExpiryDate > lastDayTooSoon)).OrderBy(p => p.CategoryId).ThenBy(p => p.Id).Select(p => p.Id).Take(items).ToListAsync())
             {

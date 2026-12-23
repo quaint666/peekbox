@@ -226,7 +226,7 @@ public class AdminUsersTests(PeekboxFixture fixture)
         var name = await AdminTestKit.CreateUserAsync(fixture, AdminRoles.Staff);
         var id = await IdOfAsync(name);
         var oldSession = await AdminTestKit.SignedInAsync(fixture, name);
-        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddMinutes(10)).SetProperty(u => u.AccessFailedCount, 3)));
+        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, TestClock.Instance.GetUtcNow().AddMinutes(10)).SetProperty(u => u.AccessFailedCount, 3)));
         await owner.PageAsync($"/admin/users?user={id}");
 
         var response = await owner.PostAsync($"/admin/users/{id}/password", new() { ["password"] = NewPassword });

@@ -20,7 +20,7 @@ public class ReviewPageTests(PeekboxFixture fixture)
         var token = Guid.NewGuid().ToString("N");
         await fixture.WithDbAsync(db =>
         {
-            db.Hampers.Add(new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+            db.Hampers.Add(new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery, CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow() });
             return db.SaveChangesAsync();
         });
         var visitor = new Visitor(fixture.Client(), token);

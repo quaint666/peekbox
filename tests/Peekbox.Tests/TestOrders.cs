@@ -20,7 +20,7 @@ internal static class TestOrders
             var hamper = new Hamper
             {
                 Token = hamperToken, BudgetVnd = 500_000, DeliveryDate = TestDates.Delivery, PackagingId = "hard-bow",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == "tra-sen")).Id, Quantity = quantity });
             db.Hampers.Add(hamper);

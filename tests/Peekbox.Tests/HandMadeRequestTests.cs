@@ -22,7 +22,7 @@ public class HandMadeRequestTests(PeekboxFixture fixture)
         var token = Guid.NewGuid().ToString("N");
         await fixture.WithDbAsync(async db =>
         {
-            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery, PackagingId = "hard-bow", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery, PackagingId = "hard-bow", CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow() };
             if (quantity > 0)
             {
                 var product = await db.Products.SingleAsync(p => p.Slug == "tra-sen");

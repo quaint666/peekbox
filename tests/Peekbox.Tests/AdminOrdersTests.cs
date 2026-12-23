@@ -414,7 +414,7 @@ public class AdminOrdersTests(PeekboxFixture fixture)
                     Token = Peekbox.Web.Security.SecretToken.New(), Status = OrderStatus.New, PaymentMethod = PaymentMethod.CashOnDelivery, PaymentStatus = PaymentStatus.Pending,
                     SenderName = "A", SenderPhone = "0900000000", SenderEmail = "a@example.com", RecipientName = "B", RecipientPhone = "0900111111", WardId = ward.Id, WardName = ward.Name,
                     Street = "1", DeliveryDate = day, DeliveryWindow = DeliveryWindow.Morning, GoodsVnd = 1000, PackagingName = "x", PackagingFeeVnd = 0, DeliveryFeeVnd = 0, TotalVnd = 1000,
-                    CreatedAt = DateTimeOffset.UtcNow,
+                    CreatedAt = TestClock.Instance.GetUtcNow(),
                     Items = [new OrderItem { ProductId = product.Id, Name = "x", Brand = "x", Origin = "x", WeightGrams = 1, UnitPriceVnd = 1000, Quantity = 1 }],
                 });
             }

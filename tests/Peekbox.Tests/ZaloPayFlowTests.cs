@@ -88,7 +88,7 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
             var hamper = new Hamper
             {
                 Token = token, BudgetVnd = 500_000, DeliveryDate = Delivery.AddDays(60), PackagingId = "hard-bow",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+                CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == "tra-sen")).Id, Quantity = 1 });
             db.Hampers.Add(hamper);
@@ -652,8 +652,8 @@ public class ZaloPayFlowTests(PeekboxFixture fixture)
     private async Task<int> UnpaidAsync(int minutesAgo, PaymentStatus payment = PaymentStatus.Pending, PaymentMethod method = PaymentMethod.ZaloPay, int attemptMinutesAgo = -1)
     {
         var id = await AdminOrdersKit.OrderAsync(fixture, AdminOrdersKit.Day(), OrderStatus.New, method, payment);
-        var placed = DateTimeOffset.UtcNow.AddMinutes(-minutesAgo);
-        var attempt = AppTransId.New(TodayInVietnam, id, DateTimeOffset.UtcNow.AddMinutes(-(attemptMinutesAgo < 0 ? minutesAgo : attemptMinutesAgo)));
+        var placed = TestClock.Instance.GetUtcNow().AddMinutes(-minutesAgo);
+        var attempt = AppTransId.New(TodayInVietnam, id, TestClock.Instance.GetUtcNow().AddMinutes(-(attemptMinutesAgo < 0 ? minutesAgo : attemptMinutesAgo)));
         await fixture.WithDbAsync(db => db.Orders.Where(o => o.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, placed).SetProperty(o => o.AppTransId, method == PaymentMethod.ZaloPay ? attempt : null)));
         return id;

@@ -19,7 +19,7 @@ internal static class AdminTestKit
         var userName = "t" + Guid.NewGuid().ToString("N")[..12];
         using var scope = fixture.Factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
-        var user = new AdminUser { UserName = userName, DisplayName = displayName, IsActive = active, CreatedAt = DateTimeOffset.UtcNow };
+        var user = new AdminUser { UserName = userName, DisplayName = displayName, IsActive = active, CreatedAt = TestClock.Instance.GetUtcNow() };
         var created = await users.CreateAsync(user, password);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
         Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);

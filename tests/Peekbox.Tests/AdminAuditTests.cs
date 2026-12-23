@@ -165,8 +165,8 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         await fixture.WithDbAsync(async db =>
         {
             db.AdminAudit.AddRange(
-                new AdminAuditEntry { At = DateTimeOffset.UtcNow, UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = "dòng một" },
-                new AdminAuditEntry { At = DateTimeOffset.UtcNow, UserId = 1, UserName = name, Action = AuditActions.CouponSave, Target = "coupon:1", Summary = "dòng hai" });
+                new AdminAuditEntry { At = TestClock.Instance.GetUtcNow(), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = "dòng một" },
+                new AdminAuditEntry { At = TestClock.Instance.GetUtcNow(), UserId = 1, UserName = name, Action = AuditActions.CouponSave, Target = "coupon:1", Summary = "dòng hai" });
             await db.SaveChangesAsync();
             return 0;
         });
@@ -185,7 +185,7 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         var (owner, name) = await SignedInAsync();
         await fixture.WithDbAsync(async db =>
         {
-            db.AdminAudit.Add(new AdminAuditEntry { At = DateTimeOffset.UtcNow, UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = "<img src=x onerror=alert(1)>" });
+            db.AdminAudit.Add(new AdminAuditEntry { At = TestClock.Instance.GetUtcNow(), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = "<img src=x onerror=alert(1)>" });
             await db.SaveChangesAsync();
             return 0;
         });
@@ -202,7 +202,7 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         var (owner, name) = await SignedInAsync();
         await fixture.WithDbAsync(async db =>
         {
-            db.AdminAudit.AddRange(Enumerable.Range(1, 120).Select(n => new AdminAuditEntry { At = DateTimeOffset.UtcNow, UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = $"dòng số {n:D3}" }));
+            db.AdminAudit.AddRange(Enumerable.Range(1, 120).Select(n => new AdminAuditEntry { At = TestClock.Instance.GetUtcNow(), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "item:1", Summary = $"dòng số {n:D3}" }));
             await db.SaveChangesAsync();
             return 0;
         });
@@ -228,8 +228,8 @@ public class AdminAuditTests(PeekboxFixture fixture) : IAsyncLifetime
         await fixture.WithDbAsync(async db =>
         {
             db.AdminAudit.AddRange(
-                new AdminAuditEntry { At = DateTimeOffset.UtcNow.AddDays(-366), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "old", Summary = "cũ" },
-                new AdminAuditEntry { At = DateTimeOffset.UtcNow.AddDays(-364), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "new", Summary = "mới" });
+                new AdminAuditEntry { At = TestClock.Instance.GetUtcNow().AddDays(-366), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "old", Summary = "cũ" },
+                new AdminAuditEntry { At = TestClock.Instance.GetUtcNow().AddDays(-364), UserId = 1, UserName = name, Action = AuditActions.ItemSave, Target = "new", Summary = "mới" });
             await db.SaveChangesAsync();
             return 0;
         });

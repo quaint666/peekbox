@@ -32,7 +32,7 @@ public class AdminStatsTests(PeekboxFixture fixture)
         var id = await OrderAsync(fixture, AdminOrdersKit.Day(), status: status, method: method, payment: payment, senderPhone: phone, couponCode: coupon, discount: discount, window: window, quantity: quantity);
         if (daysAgo > 0)
         {
-            await fixture.WithDbAsync(db => db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, DateTimeOffset.UtcNow.AddDays(-daysAgo))));
+            await fixture.WithDbAsync(db => db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, TestClock.Instance.GetUtcNow().AddDays(-daysAgo))));
         }
 
         return (id, (await ReloadAsync(fixture, id)).TotalVnd);
@@ -167,7 +167,7 @@ public class AdminStatsTests(PeekboxFixture fixture)
         var token = Guid.NewGuid().ToString("N");
         await fixture.WithDbAsync(async db =>
         {
-            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, CartViewedAt = cartViewed };
+            var hamper = new Hamper { Token = token, BudgetVnd = 500_000, DeliveryDate = day, PackagingId = "hard-bow", CreatedAt = TestClock.Instance.GetUtcNow(), UpdatedAt = TestClock.Instance.GetUtcNow(), CartViewedAt = cartViewed };
             if (items)
             {
                 hamper.Items.Add(new HamperItem { ProductId = (await db.Products.SingleAsync(p => p.Slug == slug)).Id, Quantity = 1 });
@@ -185,8 +185,8 @@ public class AdminStatsTests(PeekboxFixture fixture)
         var before = (await ReportAsync()).Funnel;
         await HamperAsync(TestDates.Delivery, items: false);
         await HamperAsync(TestDates.Delivery, items: true);
-        await HamperAsync(TestDates.Delivery, items: true, cartViewed: DateTimeOffset.UtcNow);
-        var ordered = await HamperAsync(TestDates.Delivery, items: true, cartViewed: DateTimeOffset.UtcNow);
+        await HamperAsync(TestDates.Delivery, items: true, cartViewed: TestClock.Instance.GetUtcNow());
+        var ordered = await HamperAsync(TestDates.Delivery, items: true, cartViewed: TestClock.Instance.GetUtcNow());
         var orderId = await MakeAsync();
         await fixture.WithDbAsync(db => db.Hampers.Where(h => h.Token == ordered).ExecuteUpdateAsync(s => s.SetProperty(h => h.OrderId, orderId.Id)));
 

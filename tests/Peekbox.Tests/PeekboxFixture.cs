@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,7 +60,8 @@ public sealed class PeekboxFixture : IAsyncLifetime
             // An unpublished app (the test host, dotnet run) gets a GET/HEAD "{**path:file}" fallback from the static-asset
             // development handler, which turns a GET to a POST-only address into the 404 page; the published app has none
             // and answers 405. Off here, so the test host answers as the image does (RequestMapTests).
-            .UseSetting("DisableStaticAssetNotFoundRuntimeFallback", "true"));
+            .UseSetting("DisableStaticAssetNotFoundRuntimeFallback", "true")
+            .ConfigureTestServices(services => services.AddSingleton<TimeProvider>(TestClock.Instance)));
 
     }
 

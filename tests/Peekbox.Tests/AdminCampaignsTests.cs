@@ -170,7 +170,7 @@ public class AdminCampaignsTests(PeekboxFixture fixture)
             var campaign = new Campaign
             {
                 OccasionId = "giang-sinh", Name = "Noel 2026", BannerText = "x", StartDate = new DateOnly(2026, 12, 1), EndDate = new DateOnly(2026, 12, 26),
-                DeliverUntil = new DateOnly(2026, 12, 27), Accent = "christmas", UpdatedAt = DateTimeOffset.UtcNow,
+                DeliverUntil = new DateOnly(2026, 12, 27), Accent = "christmas", UpdatedAt = TestClock.Instance.GetUtcNow(),
             };
             await fixture.WithDbAsync(async db => { db.Campaigns.Add(campaign); return await db.SaveChangesAsync(); });
             var store = new SettingsStore(fixture.Factory.Services.GetRequiredService<IConfiguration>());

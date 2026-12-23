@@ -178,7 +178,7 @@ public class TotpTests(PeekboxFixture fixture)
         var key = Regex.Match(setup, @"Khóa thiết lập: <strong class=""admin-key"" translate=""no"">([^<]+)</strong>").Groups[1].Value;
         var blob = Regex.Match(setup, @"name=""blob"" value=""([^""]+)""").Groups[1].Value;
         var secret = FromBase32(key);
-        var response = await visitor.PostAsync("/admin/account/2fa/enable", new() { ["blob"] = blob, ["code"] = Totp.Code(secret, Totp.StepOf(DateTimeOffset.UtcNow)) });
+        var response = await visitor.PostAsync("/admin/account/2fa/enable", new() { ["blob"] = blob, ["code"] = Totp.Code(secret, Totp.StepOf(TestClock.Instance.GetUtcNow())) });
         var page = await visitor.TextAsync(response);
         Assert.Contains("Đã bật xác thực 2 bước", page);
         return (secret, Regex.Matches(page, @"<li class=""admin-key"">([A-Z2-9]{5}-[A-Z2-9]{5})</li>").Select(m => m.Groups[1].Value).ToList(), visitor);
@@ -187,7 +187,7 @@ public class TotpTests(PeekboxFixture fixture)
     private Task AllowAnotherCodeAsync(Owner owner) =>
         fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpLastStep, 0L)));
 
-    private static string NextCode(byte[] secret) => Totp.Code(secret, Totp.StepOf(DateTimeOffset.UtcNow));
+    private static string NextCode(byte[] secret) => Totp.Code(secret, Totp.StepOf(TestClock.Instance.GetUtcNow()));
 
     private async Task<(Visitor Visitor, string Pending)> PasswordStepAsync(WebApplicationFactory<Program> factory, Owner owner, string password = AdminTestKit.Password)
     {
@@ -272,7 +272,7 @@ public class TotpTests(PeekboxFixture fixture)
 
         var stranger = await AdminTestKit.SignedInAsync(fixture, other.UserName, client: fixture.Client(factory));
         await stranger.PageAsync("/admin/account/2fa");
-        var theirs = await stranger.PostAsync("/admin/account/2fa/enable", new() { ["blob"] = blob, ["code"] = Totp.Code(FromBase32(key), Totp.StepOf(DateTimeOffset.UtcNow)) });
+        var theirs = await stranger.PostAsync("/admin/account/2fa/enable", new() { ["blob"] = blob, ["code"] = Totp.Code(FromBase32(key), Totp.StepOf(TestClock.Instance.GetUtcNow())) });
         Assert.Equal("/admin/account/2fa", AdminTestKit.Where(theirs));
         Assert.Null((await fixture.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == other.Id))).TotpEnabledAt);
     }
@@ -375,7 +375,7 @@ public class TotpTests(PeekboxFixture fixture)
         }
 
         var user = await fixture.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == owner.Id));
-        Assert.True(user.LockoutEnd > DateTimeOffset.UtcNow);
+        Assert.True(user.LockoutEnd > TestClock.Instance.GetUtcNow());
         Assert.NotNull(user.TotpEnabledAt);
         await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null)));
         Assert.StartsWith("/admin/login", AdminTestKit.Where(await session.GetAsync("/admin/account")));
@@ -389,7 +389,7 @@ public class TotpTests(PeekboxFixture fixture)
         var (secret, _, session) = await EnableAsync(factory, owner);
         await AllowAnotherCodeAsync(owner);
         await session.PageAsync("/admin/account");
-        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddMinutes(10))));
+        await fixture.WithDbAsync(db => db.Users.Where(u => u.Id == owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, TestClock.Instance.GetUtcNow().AddMinutes(10))));
 
         await session.PostAsync("/admin/account/2fa/disable", new() { ["password"] = AdminTestKit.Password, ["code"] = NextCode(secret) });
 
