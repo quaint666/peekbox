@@ -50,6 +50,10 @@ node tools/cross-browser-check.mjs http://localhost:5090 --shots tools/shots   #
 node tools/smoke-check.mjs https://the-site --header "X-Forwarded-Proto: https"   # after a deploy: health, pages, headers, cookies, the cross-site refusal (see the top of the file for staging)
 ```
 
+## CI
+
+Every pull request is tested, and the image is built, scanned and checked against production's version before it can be published. Open a draft pull request to run all of it. What each check does, and what to do when one fails, is in [`docs/architecture.md`](docs/architecture.md), section 15.1.
+
 ## License
 
 [MIT](LICENSE).

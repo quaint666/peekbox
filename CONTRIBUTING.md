@@ -16,6 +16,10 @@ Nobody edits `main` directly. Every change goes through a **pull request** (PR),
 6. Wait for the owner's review. If they ask for changes, edit the same branch (repeat steps 1 to 3, choosing the existing branch) and the PR updates by itself.
 7. When the owner approves, the PR is merged as one commit and its branch is deleted.
 
+## Checks
+
+Builds and tests run on GitHub: open the pull request as a draft and read its checks. The `test` check must pass before a merge. What the others do is in `docs/architecture.md`, section 15.1.
+
 ## Good habits
 
 - One PR, one change. Small is better: a PR the owner can review in five minutes gets merged faster.
