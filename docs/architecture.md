@@ -242,7 +242,7 @@ Checked on a scratch app (PostgreSQL 18, EF Core 10.0.15): a LINQ lambda reaches
 - **Alpine has what we use**, each seen in a running container: `wget` (busybox, for a health check), ICU and tzdata after `apk add icu-libs icu-data-full tzdata` with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false` (the home page shows `300.000đ – 10 triệu`, and `Asia/Ho_Chi_Minh` gives +0700), and `krb5-libs` (without it the database driver prints "Cannot load library libgssapi_krb5.so.2" on every connection).
 - **The migration bundle** is run from the same image, `docker run --entrypoint /app/efbundle`, and reads `ConnectionStrings__Default` like the site (it starts the app's own host, which is why the image holds `appsettings.json`, `Content/` and `Seed/`). The deployment runs it before the site starts and waits for it to finish. It creates and updates the tables and fills only EMPTY tables; a second run says "No migrations were applied".
 - **A health check inside the container must call `localhost`**, not `127.0.0.1`: `AllowedHosts` names the site and `localhost`, so `wget http://127.0.0.1:8080/healthz` gets a 400.
-- `.github/workflows/images.yml` builds the image on every pull request that changes more than documents and checks it against a throwaway PostgreSQL (the bundle twice, fail-fast without a connection string, then health check, a page, the host check, the demo checkout, a non-root user and the time zone). Only a push to `main` publishes, tagged with the first 12 characters of the commit, never `latest`, and writes the digest into the run summary and prints `ghcr.io/quaint666/peekbox@sha256:…` once in the log (the homelab bump script reads it). The workflow itself deploys nothing: the homelab deploys staging from `main`, and production is promoted by hand (section 15). Before publishing it also runs the upgrade test (`tools/upgrade-check.sh`): the version production runs (the repository variables `PROD_TAG` and `PROD_APP_DIGEST`) and the last main build must still read, order and clear a box on the new schema, because a rollback does not undo a migration. When it fails, change the schema in two releases: add first, remove later.
+- CI builds this image, checks it and publishes it from `main`, tagged with the first 12 characters of the commit, never `latest`; it deploys nothing. What each check does is in section 15.1.
 - Seen and not investigated: the site exits with code 139 (not 134) when the connection string is missing; the check only needs a non-zero code.
 
 ## 12. Writing C#: the compiler and habits
@@ -731,8 +731,33 @@ flowchart LR
 **Staging** deploys itself from `main`, is open to anyone and marked `noindex` (a login in front can be switched on), writes its emails to the log instead of sending them, and has no database dump. **Production** is public, is promoted by hand from staging's pins (so it can be behind `main`), sends email through Resend, and is dumped every 6 hours, with copies pulled to a second machine and on to another site. Payment on both is ZaloPay's sandbox.
 
 - **One image** from the `Dockerfile` holds the site and the migration bundle. The bundle runs before each start and the app does not migrate itself (section 11, "The images"). The image carries the commit and build time as labels and in the start-up log line (`Services/BuildInfo.cs`); `/healthz` answers `ok` and nothing else.
-- **CI** (`.github/workflows/`): `test.yml` runs the TypeScript check, the script tests and `dotnet test` against PostgreSQL; `images.yml` builds the image on pull requests and `main`, fails on a HIGH or CRITICAL vulnerability that has a fix (Trivy; a dated exception goes in `.trivyignore.yaml`), runs the bundle twice against a throwaway database, smoke-tests the container and publishes only from `main`, writing one `ghcr.io/quaint666/peekbox@sha256:...` line the deployment reads (do not change its shape). CodeQL runs from `codeql.yml` (default setup off) on pull requests, on `main` and weekly; Dependabot proposes updates weekly for Actions, NuGet, npm and Docker.
+- **CI** builds, tests and publishes the image (section 15.1).
 - **Everything environment-specific is configuration** (section 10): the connection string, the public address, `ForwardedHeaders__Hops` (2 on both stacks), the payment and email modes and keys, the first admin. The repository holds none of it.
+
+### 15.1 CI
+
+Three workflows in `.github/workflows/`. Builds and tests run here: push a branch and open a draft pull request.
+
+| Workflow (file) | Runs on | What it does |
+|---|---|---|
+| `tests` (`test.yml`) | pull requests, `main` | TypeScript check, script tests, `dotnet test` against PostgreSQL. Its job, `test`, is the one check `main` requires. |
+| `images` (`images.yml`) | pull requests and `main`, unless only documents changed; by hand | Builds the image, scans it, runs the bundle twice, smoke-tests the container, runs the upgrade test. Only `main` publishes. |
+| `codeql` (`codeql.yml`; default setup off) | pull requests, `main`, weekly | CodeQL for Actions, C# and the scripts. |
+
+`images` does not wait for `tests`, and a branch need not be up to date before it merges, so `main` can break from two changes that each passed.
+
+**The scan.** Trivy, pinned in `.github/pins/Dockerfile`; read its security advisories before taking an update. A HIGH or CRITICAL vulnerability that has a fix fails the run, so nothing is published. Take the fix if there is one to take. If it cannot be taken yet, add an entry to `.trivyignore.yaml` with the reason and an `expired_at` date; after that date it blocks again.
+
+**The upgrade test** (`tools/upgrade-check.sh`, `tools/order-check.mjs`). A rollback puts the previous image back and does not undo a migration, so the previous image must work on the new schema. On a fresh database the previous version writes an order, this build migrates, reads it and writes, and then the previous bundle and site run on the new schema, read, order and clear a box. It does this for production's image and for the last image published from `main`, and prints `upgrade tested: <new tag> from: <production tag>`.
+
+- Production's version comes from the repository variables `PROD_TAG` and `PROD_APP_DIGEST`, set by the release to production. Without them the step fails.
+- When it fails on the schema, change the schema in two releases: add first, remove once production no longer uses the old one.
+- The same script drives the old and the new site, so a form's fields are added, not renamed. Admin pages and ZaloPay are not exercised.
+- To test a published build again after production has moved: run `images` by hand with its 12-character tag. It pulls the published images and builds and pushes nothing.
+
+**The digest line.** A push to `main` prints `ghcr.io/quaint666/peekbox@sha256:...` once in the run log, and the deployment reads it. Do not change its shape, and do not print another one: previous images are pulled quietly.
+
+**Updates.** Dependabot proposes updates weekly for Actions, NuGet, npm and Docker. Each tool version is written once: the scanner and the test database in `.github/pins/Dockerfile`, Node in the root `Dockerfile`, and `tools/pin.sh` reads them. New majors are done by hand.
 
 ## 16. Why this and not that
 

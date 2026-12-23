@@ -43,18 +43,19 @@ jobs:
       REGISTRY: ghcr.io
       APP_IMAGE: ghcr.io/${{ github.repository }}
       CI_NAME: peekbox-ci-${{ github.run_id }}
-      # The image scanner, pinned by version and digest. Dependabot does not see it: bump it by hand, after reading its
-      # security advisories (it had a compromised release in March 2026).
-      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 31 # the upgrade test looks back for the last published build
 
+      - name: Read the pinned Node version
+        id: pins
+        run: echo "node=$(tools/pin.sh node)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 26.15.1
+          node-version: ${{ steps.pins.outputs.node }}
 
       - name: Compute the image tag (first 12 characters of the commit)
         env:
@@ -68,18 +69,9 @@ jobs:
             -t "$APP_IMAGE:$TAG" .
 
       # A HIGH or CRITICAL finding that has a fix fails the build, so nothing is published. An exception goes in
-      # .trivyignore.yaml, with a reason and an end date. The scanner reads a saved copy of the image (no Docker socket),
-      # and runs before the registry login.
+      # .trivyignore.yaml, with a reason and an end date (tools/scan-image.sh). It runs before the registry login.
       - name: Scan the image for known vulnerabilities
-        run: |
-          docker save "$APP_IMAGE:$TAG" -o "$RUNNER_TEMP/image.tar"
-          mkdir -p "$RUNNER_TEMP/trivy"
-          docker run --rm -u "$(id -u):$(id -g)" \
-            -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy:/cache" \
-            -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
-            "$TRIVY_IMAGE" image --cache-dir /cache --input /image.tar \
-            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-            --ignorefile /trivyignore.yaml --exit-code 1
+        run: tools/scan-image.sh "$APP_IMAGE:$TAG"
 
       - name: Start a throwaway Postgres on a private network
         run: |
@@ -89,7 +81,7 @@ jobs:
           docker run -d --name "$CI_NAME-pg" --network "$CI_NAME" \
             --memory=512m --memory-swap=512m \
             -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=peekbox \
-            postgres:19
+            "$(tools/pin.sh postgres)"
           for i in $(seq 1 60); do
             docker exec "$CI_NAME-pg" pg_isready -h 127.0.0.1 -U peekbox -d peekbox && break
             sleep 1
@@ -212,9 +204,13 @@ jobs:
       CI_NAME: peekbox-ci-${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the pinned Node version
+        id: pins
+        run: echo "node=$(tools/pin.sh node)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 26.15.1
+          node-version: ${{ steps.pins.outputs.node }}
       - name: Upgrade test of the published image, from production's version
         env:
           TAG: ${{ inputs.tag }}
