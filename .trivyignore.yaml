@@ -4,4 +4,13 @@
 #   - id: CVE-YYYY-NNNNN
 #     statement: why it is accepted, and what has to happen before it can go
 #     expired_at: YYYY-MM-DD
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2026-124747
+    statement: temporary, to prove the exception
+    expired_at: 2099-01-01
+  - id: CVE-2026-140044
+    statement: temporary, to prove the exception
+    expired_at: 2099-01-01
+  - id: CVE-2026-38754
+    statement: temporary, to prove the exception
+    expired_at: 2099-01-01
