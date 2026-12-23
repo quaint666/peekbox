@@ -74,7 +74,10 @@ RUN ConnectionStrings__Default="Host=placeholder;Database=placeholder" \
 # The bundle starts the app's own host to find the DbContext, so the image holds what the app reads at start
 # (appsettings.json, Content/) and the sample content the seed reads (Seed/); they are all in /out/web.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-alpine3.24@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a AS web
-RUN apk add --no-cache icu-libs icu-data-full tzdata krb5-libs
+# The upgrade is for BusyBox fixes Alpine has published and the pinned base does not have yet (CI scans the image,
+# images.yml). Drop it when a newer base carries 1.37.0-r35 or later.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+ && apk add --no-cache icu-libs icu-data-full tzdata krb5-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 WORKDIR /app
 COPY --from=publish /out/web ./
