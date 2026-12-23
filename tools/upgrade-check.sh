@@ -31,6 +31,7 @@ WEB="$NET-web"
 PREVIOUS="$CI_NAME-previous:local"
 TOOLS=$(dirname "$0")
 STATE=$(mktemp -d)
+POSTGRES=$("$TOOLS/pin.sh" postgres)
 DB="Host=$PG;Username=peekbox;Password=ci;Database=peekbox"
 
 cleanup() {
@@ -55,7 +56,7 @@ fresh_database() {
   cleanup
   docker network create "$NET" >/dev/null
   docker run -d --name "$PG" --network "$NET" --memory=512m --memory-swap=512m \
-    -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=peekbox postgres:19 >/dev/null
+    -e POSTGRES_USER=peekbox -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=peekbox "$POSTGRES" >/dev/null
   for _ in $(seq 1 60); do
     if docker exec "$PG" pg_isready -q -h 127.0.0.1 -U peekbox -d peekbox; then return; fi
     sleep 1

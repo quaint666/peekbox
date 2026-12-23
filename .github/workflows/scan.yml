@@ -11,6 +11,7 @@ on:
     paths:
       - .github/workflows/scan.yml
       - tools/scan-image.sh
+      - .github/pins/**
 
 permissions:
   contents: read
@@ -19,9 +20,6 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # The same pin as images.yml.
-      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build the image

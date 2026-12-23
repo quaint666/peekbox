@@ -40,3 +40,11 @@ updates:
     ignore:
       - dependency-name: "dotnet/*"   # Dependabot names these images without the registry: dotnet/sdk, dotnet/aspnet
         update-types: ["version-update:semver-major"]
+
+  # The tool images CI runs (the scanner, the test database). Apart from the images the site is built from.
+  - package-ecosystem: docker
+    directory: /.github/pins
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

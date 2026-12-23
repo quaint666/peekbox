@@ -746,7 +746,7 @@ Three workflows in `.github/workflows/`. Builds and tests run here: push a branc
 
 `images` does not wait for `tests`, and a branch need not be up to date before it merges, so `main` can break from two changes that each passed.
 
-**The scan.** Trivy, pinned by version and digest in `TRIVY_IMAGE` at the top of `images.yml`, bumped by hand after reading its security advisories. A HIGH or CRITICAL vulnerability that has a fix fails the run, so nothing is published. Take the fix if there is one to take. If it cannot be taken yet, add an entry to `.trivyignore.yaml` with the reason and an `expired_at` date; after that date it blocks again.
+**The scan.** Trivy, pinned in `.github/pins/Dockerfile`; read its security advisories before taking an update. A HIGH or CRITICAL vulnerability that has a fix fails the run, so nothing is published. Take the fix if there is one to take. If it cannot be taken yet, add an entry to `.trivyignore.yaml` with the reason and an `expired_at` date; after that date it blocks again.
 
 **The upgrade test** (`tools/upgrade-check.sh`, `tools/order-check.mjs`). A rollback puts the previous image back and does not undo a migration, so the previous image must work on the new schema. On a fresh database the previous version writes an order, this build migrates, reads it and writes, and then the previous bundle and site run on the new schema, read, order and clear a box. It does this for production's image and for the last image published from `main`, and prints `upgrade tested: <new tag> from: <production tag>`.
 
@@ -757,7 +757,7 @@ Three workflows in `.github/workflows/`. Builds and tests run here: push a branc
 
 **The digest line.** A push to `main` prints `ghcr.io/quaint666/peekbox@sha256:...` once in the run log, and the deployment reads it. Do not change its shape, and do not print another one: previous images are pulled quietly.
 
-**Updates.** Dependabot proposes updates weekly for Actions, NuGet, npm and Docker.
+**Updates.** Dependabot proposes updates weekly for Actions, NuGet, npm and Docker. Each tool version is written once: the scanner and the test database in `.github/pins/Dockerfile`, Node in the root `Dockerfile`, and `tools/pin.sh` reads them. New majors are done by hand.
 
 ## 16. Why this and not that
 
