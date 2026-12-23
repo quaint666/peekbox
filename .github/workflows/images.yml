@@ -54,17 +54,19 @@ jobs:
             --build-arg GIT_SHA="$GITHUB_SHA" --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -t "$APP_IMAGE:$TAG" .
 
-      # Report only for now: it lists HIGH and CRITICAL findings that have a fix and fails nothing. The scanner reads a
-      # saved copy of the image (no Docker socket), and runs before the registry login.
-      - name: Scan the image for known vulnerabilities (report only)
-        continue-on-error: true
+      # A HIGH or CRITICAL finding that has a fix fails the build, so nothing is published. An exception goes in
+      # .trivyignore.yaml, with a reason and an end date. The scanner reads a saved copy of the image (no Docker socket),
+      # and runs before the registry login.
+      - name: Scan the image for known vulnerabilities
         run: |
           docker save "$APP_IMAGE:$TAG" -o "$RUNNER_TEMP/image.tar"
           mkdir -p "$RUNNER_TEMP/trivy"
           docker run --rm -u "$(id -u):$(id -g)" \
             -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy:/cache" \
+            -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
             "$TRIVY_IMAGE" image --cache-dir /cache --input /image.tar \
-            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+            --ignorefile /trivyignore.yaml --exit-code 1
 
       - name: Start a throwaway Postgres on a private network
         run: |

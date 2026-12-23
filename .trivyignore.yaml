@@ -1,0 +1,7 @@
+# Findings the image scan (.github/workflows/images.yml) may let through for a while, when a fix cannot be taken yet.
+# Every entry says why and until when; after that date the finding blocks again. An entry looks like this:
+#
+#   - id: CVE-YYYY-NNNNN
+#     statement: why it is accepted, and what has to happen before it can go
+#     expired_at: YYYY-MM-DD
+vulnerabilities: []
