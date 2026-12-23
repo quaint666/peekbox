@@ -100,6 +100,7 @@ upgrade_from_previous() {
   migrate "$NEW_IMAGE"
   with_site "$NEW_IMAGE" verify old write new
   echo "rollback: previous migration bundle, previous site on the new schema"
+  docker exec "$PG" psql -U peekbox -c 'alter table "Orders" rename column "RecipientName" to "Broken"'
   migrate "$PREVIOUS"
   with_site "$PREVIOUS" verify new
 }
