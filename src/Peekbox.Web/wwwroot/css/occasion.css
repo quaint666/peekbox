@@ -1,5 +1,5 @@
 /* The occasion pages (F15), from the round 2 mockup (option B, occ-B.html; Christmas as round 1). The accent class picks the
-   occasion's colours from tokens.css: ink (titles, chosen card, button borders), soft (the budget bar), line, and solid (the
+   occasion's colours from tokens.css: ink (titles, chosen card, button borders), soft, line, and solid (the
    accent itself, for the filled buttons). Sizes with no token are the mockup's own, written as plain values. */
 
 .occ--tet { --occ-ink: var(--occasion-ink-tet); --occ-panel: var(--occasion-panel-tet); --occ-tint: var(--occasion-tint-tet); --occ-soft: var(--occasion-soft-tet); --occ-line: var(--occasion-line-tet); --occ-solid: var(--accent-tet); }
@@ -31,7 +31,9 @@
     .occ-hero__start:hover { background: color-mix(in srgb, var(--occ-solid) 88%, black); border-color: color-mix(in srgb, var(--occ-solid) 88%, black); }
 }
 
-/* The budget bar (mockup .ot): it stays under the header while the cards scroll by. Its height is a 48 px button and 16 px above and below. */
+/* The budget bar (mockup .ot): it stays under the header while the cards scroll by. Its height is a 48 px button and 16 px above and below.
+   Neutral frosted glass: the occasion's colour is only on the heading and the chosen amount. It is 3 px wider than the cards on
+   each side, so the outline of the chosen card does not show beside it as it scrolls under. */
 .occ { --occ-bar-height: calc(48px + 2 * var(--space-4)); }
 .occ-budget {
     position: sticky;
@@ -40,12 +42,15 @@
     display: flex;
     align-items: center;
     gap: var(--space-3) 20px;
-    margin-bottom: var(--space-6);
-    padding: var(--space-4) 20px;
-    background: var(--occ-soft);
+    margin: 0 -3px var(--space-6);
+    padding: var(--space-4) 23px;
+    background: color-mix(in srgb, var(--color-surface) 68%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px var(--color-border), var(--shadow-card);
     border-radius: var(--radius-sm);
 }
-.occ-budget__title { margin: 0; font-size: var(--text-xl); line-height: 1.25; white-space: nowrap; }
+.occ-budget__title { margin: 0; font-size: var(--text-xl); line-height: 1.25; white-space: nowrap; color: var(--occ-ink); }
 .occ-budget__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .occ-budget__link {
     flex: none;
@@ -53,7 +58,7 @@
     align-items: center;
     min-height: 48px;
     padding: 0 20px;
-    border: 1px solid var(--occ-ink);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-text);
