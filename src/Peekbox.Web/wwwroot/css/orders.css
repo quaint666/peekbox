@@ -82,7 +82,7 @@
 .order-actions .btn { min-height: 48px; }
 .order-actions > form { display: contents; }
 .order-again__why { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
-.order-link { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.order-link { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Payment failed: one column, the cross and the words centred over the card. */
 .payfail { max-width: var(--narrow-column); margin-inline: auto; font-variant-numeric: tabular-nums; }

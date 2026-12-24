@@ -5,7 +5,7 @@
 .pick__title { font-size: var(--title-xl); line-height: 1.25; font-weight: 700; }
 .pick__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-top: var(--space-1); }
 .pick__facts strong { font-weight: 600; }
-.pick__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pick__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
 .pick > .ok-note { margin-bottom: var(--space-5); }
 
 /* The items and the slip side by side; on a phone the slip is the sheet behind the bar. */
@@ -114,7 +114,7 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
 /* Pointing at the photo or the name lifts the card and zooms the photo, as every card with a photo does (decision
    2026-11-21, components.css); only those two links trigger it, never "+ Thêm", as on the old builder card. */
 @media (hover: hover) {
-    .pick-card:has(.item-card__photo:hover, .item-card__link:hover) .item-card__link { color: var(--color-primary-text); text-decoration: underline; }
+    .pick-card:has(.item-card__photo:hover, .item-card__link:hover) .item-card__link { color: var(--color-primary-text); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .pick-card, .pick-card .item-card__img { transition: transform var(--motion-card) ease-out; }
@@ -162,7 +162,7 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
 .box-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .box-panel__title { font-size: var(--text-xl); }
 .box-panel__tools { display: flex; align-items: center; gap: var(--space-2); }
-.box-panel__clear { min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+.box-panel__clear { min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .box-panel__close { display: none; }
 .box-panel__from { margin-top: var(--space-2); font-size: var(--text-sm); }
 .box-panel__empty, .box-panel__locked { margin: var(--space-2) 0; font-size: var(--text-sm); color: var(--color-muted); }
@@ -328,7 +328,7 @@ html:has(.pick) { scroll-padding-top: calc(var(--site-header-height) + var(--spa
     .box-slip { padding-top: var(--space-4); padding-bottom: 30px; }
     .box-slip > .box-lines { max-height: none; flex: 1 1 auto; min-height: 60px; }
     .box-pack__line { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: var(--tap-min); font-size: var(--text-sm); border-bottom: 1px dashed var(--color-border); }
-    .box-pack__change { color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+    .box-pack__change { color: var(--color-primary-text); font-weight: 600; cursor: pointer; }
     .box-pack__toggle:focus-visible + .box-pack__line .box-pack__change { outline: 3px solid var(--color-focus); outline-offset: 2px; }
     .box-pack:not(:has(.box-pack__toggle:checked)) .box-pack__set { display: none; }
     .box-pack:has(.box-pack__toggle:checked) .box-pack__save { display: block; }

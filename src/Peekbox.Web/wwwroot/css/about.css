@@ -30,6 +30,7 @@
 .about-faq { max-width: 860px; border-top: 1px solid var(--color-border); }
 .about-faq__item { border-bottom: 1px solid var(--color-border); }
 .about-faq__question { min-height: 60px; padding: 17px 0; font-size: var(--text-lg); font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .about-faq__question:hover { background: var(--color-tint); color: var(--color-on-tint); } }
 .about-faq__answer { max-width: 70ch; margin: 0 0 20px; }
 
 .about-contact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin: 0 0 var(--space-3); padding: 0; list-style: none; overflow-wrap: anywhere; }

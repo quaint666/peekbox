@@ -61,10 +61,13 @@ if (section && list && isSeen(here)) {
     photo.width = 120;
     photo.height = 120;
     photo.loading = 'lazy';
+    const frame = document.createElement('span');
+    frame.className = 'recent__frame';
+    frame.append(photo);
     const name = document.createElement('span');
     name.className = 'recent__name';
     name.textContent = seen.name;
-    link.append(photo, name);
+    link.append(frame, name);
     item.append(link);
     list.append(item);
   }

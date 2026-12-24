@@ -42,7 +42,7 @@
 @media (forced-colors: active) { .chips > [aria-pressed='true'], .calendar__grid button[aria-pressed='true'] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; } }
 
 .start__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) 28px; }
-.start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.start__link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
 
 
 @media (max-width: 899px) {

@@ -20,10 +20,11 @@
 .hp-strip__item { min-width: 0; scroll-snap-align: start; }
 .hp-strip__link { display: block; color: inherit; text-decoration: none; }
 .hp-strip__link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.hp-strip__photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; margin-bottom: 6px; border-radius: 8px; background: var(--color-border-soft); }
+.hp-strip__frame { display: block; overflow: hidden; margin-bottom: 6px; border-radius: 8px; }   /* clips the photo when it grows on hover */
+.hp-strip__photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: var(--color-border-soft); }
 .hp-strip__name { display: block; font-size: var(--text-sm); line-height: 1.35; }
 @media (hover: hover) {
-    .hp-strip__link:hover .hp-strip__name { text-decoration: underline; }
+    .hp-strip__link:hover .hp-strip__name { color: var(--color-primary-text); }
 }
 
 /* The slip: what the occasion page's slip has, plus the kicker, a bigger name and two notes (mockup .kick, .sub, .after). */
@@ -39,7 +40,7 @@
 .hp-others { margin-top: 40px; }
 .hp-others__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-4); }
 .hp-others__title { margin: 0; font-size: var(--title-md); }
-.hp-others__all { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: 600; color: var(--color-primary-text); text-decoration: underline; }
+.hp-others__all { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: 600; color: var(--color-primary-text); }
 .hp-others__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; margin: 0; padding: 0; list-style: none; }
 
 /* The phone's buy bar: stays at the bottom of the screen until the end of the page (it is the last thing in the page, so it

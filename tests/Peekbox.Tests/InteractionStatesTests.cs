@@ -105,6 +105,7 @@ public class InteractionStatesTests
     [InlineData(".qty-add", true, true)]
     [InlineData(".filter-pin", false, true)]
     [InlineData(".cat-tabs__tab", true, false)]
+    [InlineData(".about-faq__question", true, false)]
     public void Each_control_has_its_hover_and_pressed_look(string control, bool hover, bool pressed)
     {
         var selectors = Rules().SelectMany(r => r.Selector.Split(',').Select(s => s.Trim())).ToList();

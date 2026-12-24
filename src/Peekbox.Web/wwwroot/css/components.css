@@ -372,6 +372,8 @@ select.input {
   .item-card:has(.item-card__photo:active, .item-card__link:active),
   .occ-card:active,
   .blog-card:active,
+  .occasion:active,
+  .home-hamper__link:active,
   .post-more__link:active {
     transform: scale(0.985);
     transition-duration: var(--motion-press);
@@ -385,10 +387,13 @@ select.input {
 @keyframes photo-in { from { opacity: 0; } }
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .occ-card, .blog-card, .occasion { transition: transform var(--motion-card) ease-out; }
-  .occ-card:hover, .blog-card:hover, .occasion:hover { transform: translateY(var(--card-lift)); }
-  .occ-card__photo, .blog-card__photo, .occasion__img { transition: transform var(--motion-card) ease-out; }
-  .occ-card:hover .occ-card__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img { transform: scale(var(--card-zoom)); }
+  .occ-card, .blog-card, .occasion, .home-hamper__link { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover, .blog-card:hover, .occasion:hover, .home-hamper__link:hover { transform: translateY(var(--card-lift)); }
+  .occ-card__photo, .blog-card__photo, .occasion__img, .home-hamper__photo { transition: transform var(--motion-card) ease-out; }
+  .occ-card:hover .occ-card__photo, .blog-card:hover .blog-card__photo, .occasion:hover .occasion__img, .home-hamper__link:hover .home-hamper__photo { transform: scale(var(--card-zoom)); }
+  /* The small strips scroll sideways, so their cards do not rise: only the photo zooms, inside its frame. */
+  .hp-strip__photo, .recent__photo { transition: transform var(--motion-card) ease-out; }
+  .hp-strip__link:hover .hp-strip__photo, .recent__link:hover .recent__photo { transform: scale(var(--card-zoom)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .occ-card__photo, .blog-card__photo, .occasion__img { animation: photo-in var(--motion-photo) ease-out; }
@@ -547,7 +552,14 @@ body:has(.float-top:not([hidden])) .contact-panel { bottom: calc(var(--floating-
 .box-meter.is-over::-moz-meter-bar { background: var(--color-field-error); }
 
 /* The "items expire before the delivery day" alert and its text buttons (Builder/_ReviewLateAlert, on the review page and the cart). */
-.rv-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.rv-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; cursor: pointer; }
 .rv-late { margin-bottom: 20px; padding: var(--space-3) 14px; }
 .rv-late__actions { display: flex; flex-wrap: wrap; column-gap: 20px; }
-.rv-late__actions .rv-link { color: inherit; }
+.rv-late__actions .rv-link { color: inherit; text-decoration: underline; }
+
+/* A text link that stands on its own has no underline until it is pointed at (decision 2026-12-24). A link inside a
+   sentence keeps the browser's underline: colour alone is easy to miss there. */
+:is(.cart-link-text, .checkout-link, .soldout-link, .order-link, .rv-link, .not-found__link, .start__link, .pick__link, .item-row__all, .box-panel__clear, .box-pack__change, .hp-others__all, .hero__link, .about-contact a) { text-decoration: none; text-underline-offset: 4px; }
+@media (hover: hover) {
+  :is(.cart-link-text, .checkout-link, .soldout-link, .order-link, .rv-link, .not-found__link, .start__link, .pick__link, .item-row__all, .box-panel__clear, .box-pack__change, .hp-others__all, .hero__link, .about-contact a):hover { text-decoration: underline; }
+}

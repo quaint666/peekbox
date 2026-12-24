@@ -5,7 +5,7 @@
 .cart .rv-late { margin-bottom: var(--space-5); }
 
 /* A text link or text button: "Sửa hộp", "Xóa hộp", "Đổi", "Bỏ mã", "Có mã giảm giá?". */
-.cart-link-text { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cart-link-text { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-weight: 600; cursor: pointer; }
 .cart-link-text--short { min-height: var(--space-5); }
 
 /* F40: the empty cart. */
