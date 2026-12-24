@@ -20,7 +20,7 @@
 .checkout textarea.input { min-height: 96px; padding-block: var(--space-3); resize: vertical; }
 .checkout-optional { font-weight: 400; color: var(--color-muted); }
 .checkout-fee { color: var(--color-text); }
-.checkout-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.checkout-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--color-primary-text); font-weight: 600; }
 .checkout-date { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin: 0; }
 .checkout-check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--tap-min); padding-block: var(--space-2); cursor: pointer; }
 .checkout-check input, .checkout-tile input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--color-primary); }

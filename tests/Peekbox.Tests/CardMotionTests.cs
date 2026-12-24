@@ -31,12 +31,12 @@ public class CardMotionTests
     public void Every_kind_of_photo_card_is_in_the_shared_hover_and_entrance_rules()
     {
         var components = Css("components.css");
-        foreach (var card in new[] { ".occ-card", ".blog-card", ".occasion" })
+        foreach (var card in new[] { ".occ-card", ".blog-card", ".occasion", ".home-hamper__link" })
         {
             Assert.Contains(card + ":hover", components);
         }
 
-        foreach (var photo in new[] { ".occ-card__photo", ".blog-card__photo", ".occasion__img" })
+        foreach (var photo in new[] { ".occ-card__photo", ".blog-card__photo", ".occasion__img", ".home-hamper__photo" })
         {
             Assert.Contains(photo, components);
         }
@@ -58,5 +58,27 @@ public class CardMotionTests
         Assert.Matches(trigger + @" \{ transform: translateY\(var\(--card-lift\)\); \}", css);
         Assert.Matches(trigger + @" \.item-card__img \{ transform: scale\(var\(--card-zoom\)\); \}", css);
         Assert.DoesNotMatch(@"\.pick-card:hover", css);
+    }
+
+    // The small photo strips (a hamper's items, "Đã xem gần đây") scroll sideways, so their cards do not rise: the photo only
+    // zooms inside its frame, and the name takes the link colour.
+    [Theory]
+    [InlineData("hp-strip", "hamper.css")]
+    [InlineData("recent", "item.css")]
+    public void A_small_photo_strip_zooms_the_photo_inside_its_frame_and_does_not_lift(string strip, string file)
+    {
+        var components = Css("components.css");
+        Assert.Matches($@"\.{strip}__link:hover \.{strip}__photo[^{{]*\{{ transform: scale\(var\(--card-zoom\)\); \}}", components);
+        Assert.DoesNotMatch($@"\.{strip}__link:hover[^{{]*\{{[^}}]*translateY", components);
+        Assert.Matches($@"\.{strip}__frame \{{[^}}]*overflow:\s*hidden", Css(file));
+        Assert.Matches($@"\.{strip}__link:hover \.{strip}__name \{{ color: var\(--color-primary-text\); \}}", Css(file));
+    }
+
+    [Theory]
+    [InlineData(".occasion:active")]
+    [InlineData(".home-hamper__link:active")]
+    public void A_home_page_card_shrinks_when_pressed_on_a_phone(string selector)
+    {
+        Assert.Contains(selector, Css("components.css"));
     }
 }

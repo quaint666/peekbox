@@ -98,10 +98,13 @@ Every control has five looks: default, hover, keyboard focus, pressed, disabled.
 - **Primary button**: hover `#2C4D3E` (dark mode: `#4A7A64`), pressed `#25513E` (dark mode: `#2C4D3E`) and 1 px down. **Secondary button**: the sage tint fills in on hover.
 - **Header link**: hover and keyboard focus turn it green and draw a 2 px line under it from the left in 250 ms (as Bloomy's header does; with "reduce motion" the line just appears). "Dịp" opens a small panel of the six occasions on hover and keyboard focus; Escape closes it.
 - **Text field**: the border darkens on hover, gets 2 px green plus the ring on focus, 2 px red `#A32A1E` (dark mode `#F4B8AF`) on error with a message.
-- **Item card (builder)**: the photo and the name are links to the item page; "Thêm" is its own button. On hover the card rises 2 px with a deeper shadow and a green border, the photo zooms to 105 % (like the occasion cards on the home page) and the name turns green and underlined; with "reduce motion" on, only the border, shadow and name change. Keyboard focus rings the link that has it. Once the item is in the box, "Thêm" becomes a − n + pill: − and + on the card colour, the number on the sage tint, and − at 1 takes the item out and brings "Thêm" back. A sold-out card is greyed and does not react.
+- **Item card (builder)**: the photo and the name are links to the item page; "Thêm" is its own button. On hover the card rises 2 px with a deeper shadow and a green border, the photo zooms to 104 % (like every card with a photo) and the name turns green; with "reduce motion" on, only the border, shadow and name change. Keyboard focus rings the link that has it. Once the item is in the box, "Thêm" becomes a − n + pill: − and + on the card colour, the number on the sage tint, and − at 1 takes the item out and brings "Thêm" back. A sold-out card is greyed and does not react.
 - **Table row (admin)**: hover tint `#F1F6F2` (dark mode `#202428`); the open row keeps the chosen tint. These two tints are the only new colours here.
-- **Occasion cards on the home page** rise 4 px, the photo zooms to 105 % and the arrow moves 4 px right.
-- **Pressed** on a phone: the same pressed colour, no movement.
+- **Cards with a photo** (occasion pages, blog, both kinds on the home page) rise 2 px and the photo zooms to 104 %; the title takes its colour and is never underlined. On the home page's occasion cards the arrow also moves 2 px right.
+- **Small photo strips** (a hamper's items, "Đã xem gần đây"): the photo zooms to 104 % inside its frame, with no rise, and the name turns green.
+- **Text link on its own** ("Sửa hộp", "Xem tất cả"): no underline until it is pointed at. A link inside a sentence stays underlined.
+- **FAQ question**: the sage tint fills in on hover.
+- **Pressed** on a phone: the same pressed colour, no movement, except cards with a photo, which shrink a little.
 
 ## Home: Cho từng dịp
 

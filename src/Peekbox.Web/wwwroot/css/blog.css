@@ -37,7 +37,7 @@
 .post-more__name { font-weight: 700; line-height: 1.4; }
 
 @media (hover: hover) {
-    .blog-card:hover .blog-card__title, .post-more__link:hover .post-more__name { color: var(--color-primary-text); text-decoration: underline; }
+    .blog-card:hover .blog-card__title, .post-more__link:hover .post-more__name { color: var(--color-primary-text); }
 }
 
 @media (min-width: 900px) {

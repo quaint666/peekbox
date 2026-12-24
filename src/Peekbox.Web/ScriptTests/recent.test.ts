@@ -30,6 +30,13 @@ describe('recent.ts', () => {
     expect(document.querySelector<HTMLAnchorElement>('.recent__link')!.getAttribute('href')).toBe('/items/a');
   });
 
+  it('puts each photo in a frame of its own, so that it can zoom without moving the name', async () => {
+    localStorage.setItem(KEY, JSON.stringify([seen('a')]));
+    await load('recent', page());
+    expect(document.querySelector('.recent__link > .recent__frame > .recent__photo')).not.toBeNull();
+    expect(document.querySelector('.recent__link > .recent__name')).not.toBeNull();
+  });
+
   it('keeps at most 8', async () => {
     localStorage.setItem(KEY, JSON.stringify(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(seen)));
     await load('recent', page());

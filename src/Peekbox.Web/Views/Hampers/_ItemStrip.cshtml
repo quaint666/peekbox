@@ -15,7 +15,7 @@
         <ul class="hp-strip__track" data-row-track data-edges tabindex="0" aria-labelledby="hp-strip-title">
             @foreach (var line in card.Lines)
             {
-                <li class="hp-strip__item"><a class="hp-strip__link" href="@SiteLinks.Item(line.Slug)"><img class="hp-strip__photo" src="@line.ImagePath" alt="" width="508" height="508" loading="lazy"><span class="hp-strip__name">@line.Name</span></a></li>
+                <li class="hp-strip__item"><a class="hp-strip__link" href="@SiteLinks.Item(line.Slug)"><span class="hp-strip__frame"><img class="hp-strip__photo" src="@line.ImagePath" alt="" width="508" height="508" loading="lazy"></span><span class="hp-strip__name">@line.Name</span></a></li>
             }
         </ul>
     </div>

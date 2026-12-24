@@ -64,7 +64,7 @@ public class HamperPageTests(PeekboxFixture fixture)
         Assert.Equal(4, Regex.Matches(strip, @"<li class=""hp-strip__item"">").Count);
         foreach (var (slug, name) in new[] { ("ca-phe-phin-giay", "Cà phê phin giấy"), ("keo-dua", "Kẹo dừa"), ("mit-say", "Mít sấy"), ("banh-gung", "Bánh gừng") })
         {
-            Assert.Matches($@"<a class=""hp-strip__link"" href=""/items/{slug}""><img class=""hp-strip__photo"" src=""[^""]+"" alt="""" [^>]*><span class=""hp-strip__name"">{name}</span></a>", strip);
+            Assert.Matches($@"<a class=""hp-strip__link"" href=""/items/{slug}""><span class=""hp-strip__frame""><img class=""hp-strip__photo"" src=""[^""]+"" alt="""" [^>]*></span><span class=""hp-strip__name"">{name}</span></a>", strip);
         }
     }
 
